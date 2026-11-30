@@ -102,6 +102,7 @@ motion or in previews). Keys live in `SharedKeys`:
 | Key | From → To |
 |-----|-----------|
 | `worth-mark` | Landing hero → Onboarding → Home top bar logo |
+| `section-{name}` | Home section card → section screen (M1 shell; replaced by real entry points as features land) |
 | `month-hero` | Home hero card → Insights header |
 | `income-{id}` | Income card → Income detail (container transform) |
 | `loan-{id}` | Loan card (Home strip or Loan list) → Loan detail |

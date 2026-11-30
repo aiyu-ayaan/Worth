@@ -32,7 +32,7 @@ update the diagrams in `02-ARCHITECTURE.md`.
 1. **All user-visible strings live in `ui/src/main/res/values/strings.xml`** (plus future locale folders). Never add
    string resources to `:app` or `:core`. No hardcoded text in composables. Use `<plurals>` and format arguments.
 2. Money is `Long` minor units; rates are basis points. No `Double`/`Float` for stored money.
-3. Colors only through `MaterialTheme.colorScheme`, `MoneyTones` and `CategoryTones`. No raw `Color(0x…)` in screens.
+3. Colors only through `MaterialTheme.colorScheme`, `MoneyTones` and `ToneKey`. No raw `Color(0x…)` in screens.
    Gain/loss is never shown by color alone (sign + icon).
 4. Spacing through `Dimens`, shapes through `MaterialTheme.shapes` / `MaterialShapes`, motion through
    `MaterialTheme.motionScheme`.

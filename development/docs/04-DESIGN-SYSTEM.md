@@ -51,19 +51,19 @@ asked Worth to match. MD3 rules win.
 | `errorContainer` | Overdue EMI, over budget, negative left, delete confirm |
 
 ### Money tones (`MoneyTones`)
-Income, EMI and spend need fixed meaning across dynamic themes. Like Findex `CategoryTones`, each is a hue rendered
+Income, EMI and spend need fixed meaning across dynamic themes. Like Findex `CategoryTones` (here `ToneKey`), each is a hue rendered
 as a container / on-container pair (light tone 90/30, dark tone 30/90) from material-color-utilities.
 
 | Meaning | Hue | Always paired with |
 |---------|-----|--------------------|
 | Income | Green | `+` sign, `ArrowDownward`/`SouthWest` "in" icon |
-| EMI | Indigo (primary) | `Event Repeat` icon |
+| EMI | Indigo (fixed `ToneKey.INDIGO`, not the dynamic primary) | `Event Repeat` icon |
 | Spend | Rose | `−` sign, `ArrowUpward`/`NorthEast` "out" icon |
 | Left (positive) | Primary | `Savings` icon |
 | Left (negative) | Error | `Warning` icon + "over by" text |
 
 ### Category tones
-Twelve fixed hues (`CategoryTones`), assigned to categories by `toneKey`. Every category shows its icon and name;
+Thirteen fixed hues (`ToneKey` in `theme/Tones.kt`), assigned to categories, loans and income sources by `toneKey`. Every category shows its icon and name;
 color is never the only signal. Charts use the same tone as the category everywhere (row, chip, donut slice, bar).
 
 ## 3. Typography
@@ -149,7 +149,7 @@ Same component and rules as the siblings:
 ## 8. Charts
 
 Drawn with Compose `Canvas`; no chart library. Every chart:
-- uses theme roles and `CategoryTones` / `MoneyTones`, never raw colors;
+- uses theme roles and `ToneKey` / `MoneyTones`, never raw colors;
 - has a visible legend and direct labels when there are 5 or fewer items;
 - shows the exact value on tap (tooltip chip), with a ≥ 48dp hit area per bar or slice;
 - has `Modifier.semantics { contentDescription = <one-sentence summary> }` and a "View as table" toggle;

@@ -24,7 +24,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Gradle: `settings.gradle.kts`, `libs.versions.toml` (copied from Findex), modules `:app`, `:core`, `:ui`
 - [x] Hilt app class, `MainActivity` edge-to-edge, splash screen, predictive back enabled
 - [x] `WorthTheme` (MaterialExpressiveTheme, dynamic color, indigo fallback light/dark schemes with full surface ladder)
-- [x] Typography with emphasized roles and tabular amounts, `Shapes`, `Dimens`, `MoneyTones`, `CategoryTones`
+- [x] Typography with emphasized roles and tabular amounts, `Shapes`, `Dimens`, `MoneyTones`, `ToneKey` tones
 - [x] `SharedKeys`, `sharedBoundsOrSelf`, `sharedElementOrSelf`, `rememberReducedMotion`; predictive back through the NavHost pop transition (Findex)
 - [x] `PushDrawer` shell + type-safe `NavHost` inside `SharedTransitionLayout`
 - [x] `strings.xml` in `:ui` only; `checkStringsOnlyInUi` Gradle task fails the build if `:app`/`:core` add string resources
