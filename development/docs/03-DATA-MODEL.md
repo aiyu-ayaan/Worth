@@ -31,7 +31,7 @@ erDiagram
 |-------|---------|-------|
 | `income_source` | `id`, `name`, `type` (SALARY, FREELANCE, RENTAL, INTEREST, OTHER), `amountMinor`, `recurrence` (MONTHLY, ONE_TIME), `payDay` (1–31), `startEpochDay`, `endEpochDay?`, `toneKey`, `archived`, `createdAt` | Expected income. |
 | `income_entry` | `id`, `sourceId?` → income_source (SET NULL), `amountMinor`, `receivedEpochDay`, `month` (yyyymm), `note` | Actual money received. One-off income has `sourceId = null` or a ONE_TIME source. |
-| `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `closedEpochDay?`, `toneKey`, `createdAt` | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. |
+| `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `paidBefore` (installments paid before tracking; Add loan defaults it to the dues already past), `autoDebit` (default true: an installment counts as paid on its due date), `closedEpochDay?`, `toneKey`, `createdAt` | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. |
 | `emi_payment` | `id`, `loanId` → loan (**CASCADE**), `installmentNo` (1..n), `paidEpochDay`, `amountMinor`, unique(`loanId`, `installmentNo`) | Only paid installments are stored. The schedule itself is computed, never stored. |
 | `category` | `id`, `name`, `iconKey`, `toneKey`, `sortOrder`, `archived`, `isDefault` | Seeded on first launch from string resources passed in by `:ui`. |
 | `expense` | `id`, `amountMinor`, `categoryId` → category (**RESTRICT**; archive instead of delete), `spentEpochDay`, `month` (yyyymm), `method` (CASH, UPI, CARD, BANK, OTHER), `incomeId?` → income_source (**SET NULL**), `note`, `createdAt` | Index on (`month`, `spentEpochDay`), `categoryId`, `incomeId`. `incomeId` = "paid from"; default is the last used income, else the first salary. |
@@ -67,7 +67,8 @@ Installment `k` is due in month `firstEmiMonth + (k − 1)` on `emiDay`, **clamp
 (EMI day 31 → 28/29 February, 30 April). **(test)** The same clamp applies to income `payDay`. **(test)**
 
 ### Loan status
-- `paidCount` = rows in `emi_payment`. `outstanding` = schedule balance after the highest paid installment.
+- An installment is PAID when `number ≤ paidBefore`, or it has an `emi_payment` row, or `autoDebit` and its due date ≤ today. **(test)**
+- `paidCount` = installments in state PAID. `outstanding` = schedule balance after the highest paid installment.
 - Installment state: PAID, DUE (due date this month, not paid), OVERDUE (due date < today, not paid),
   UPCOMING.
 - A loan is closed when the user closes it or when every installment is paid (auto-close sets

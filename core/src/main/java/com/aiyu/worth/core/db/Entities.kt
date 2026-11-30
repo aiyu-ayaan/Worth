@@ -1,0 +1,125 @@
+package com.aiyu.worth.core.db
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+enum class IncomeType { SALARY, FREELANCE, RENTAL, INTEREST, OTHER }
+enum class Recurrence { MONTHLY, ONE_TIME }
+enum class LoanType { HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER }
+enum class PayMethod { UPI, CARD, CASH, BANK, OTHER }
+
+/** Expected income. ONE_TIME sources use [startEpochDay] as their date. */
+@Entity(tableName = "income_source")
+data class IncomeSource(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val type: IncomeType,
+    val amountMinor: Long,
+    val recurrence: Recurrence,
+    val payDay: Int,
+    val startEpochDay: Long,
+    val endEpochDay: Long? = null,
+    val toneKey: String,
+    val archived: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+/** Money actually credited to the account. */
+@Entity(
+    tableName = "income_entry",
+    foreignKeys = [ForeignKey(IncomeSource::class, ["id"], ["sourceId"], onDelete = ForeignKey.SET_NULL)],
+    indices = [Index("sourceId"), Index("month")],
+)
+data class IncomeEntry(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sourceId: Long?,
+    val amountMinor: Long,
+    val receivedEpochDay: Long,
+    val month: Int,
+    val note: String = "",
+)
+
+/**
+ * A loan is an EMI plan. [linkedIncomeId] = the income that pays it (D8).
+ * [paidBefore] installments were paid before tracking started; with [autoDebit] an installment counts as paid on its due date.
+ */
+@Entity(
+    tableName = "loan",
+    foreignKeys = [ForeignKey(IncomeSource::class, ["id"], ["linkedIncomeId"], onDelete = ForeignKey.SET_NULL)],
+    indices = [Index("linkedIncomeId")],
+)
+data class Loan(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val lender: String = "",
+    val type: LoanType,
+    val principalMinor: Long,
+    val annualRateBps: Int,
+    val tenureMonths: Int,
+    val firstEmiEpochDay: Long,
+    val emiDay: Int,
+    val emiMinor: Long,
+    val emiOverridden: Boolean = false,
+    val linkedIncomeId: Long? = null,
+    val paidBefore: Int = 0,
+    val autoDebit: Boolean = true,
+    val closedEpochDay: Long? = null,
+    val toneKey: String,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+@Entity(
+    tableName = "emi_payment",
+    foreignKeys = [ForeignKey(Loan::class, ["id"], ["loanId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index(value = ["loanId", "installmentNo"], unique = true)],
+)
+data class EmiPayment(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val loanId: Long,
+    val installmentNo: Int,
+    val paidEpochDay: Long,
+    val amountMinor: Long,
+)
+
+@Entity(tableName = "category")
+data class Category(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val iconKey: String,
+    val toneKey: String,
+    val sortOrder: Int,
+    val archived: Boolean = false,
+    val isDefault: Boolean = false,
+)
+
+/** [incomeId] = "paid from" (D21). */
+@Entity(
+    tableName = "expense",
+    foreignKeys = [
+        ForeignKey(Category::class, ["id"], ["categoryId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(IncomeSource::class, ["id"], ["incomeId"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [Index("month", "spentEpochDay"), Index("categoryId"), Index("incomeId")],
+)
+data class Expense(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val amountMinor: Long,
+    val categoryId: Long,
+    val spentEpochDay: Long,
+    val month: Int,
+    val method: PayMethod,
+    val incomeId: Long?,
+    val note: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+@Entity(
+    tableName = "budget",
+    foreignKeys = [ForeignKey(Category::class, ["id"], ["categoryId"], onDelete = ForeignKey.CASCADE)],
+)
+data class Budget(
+    @PrimaryKey val categoryId: Long,
+    val monthlyLimitMinor: Long,
+)

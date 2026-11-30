@@ -34,13 +34,13 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Emulator check (API 37 image): tabs, fade-through, Settings hides the pill, back to Expenses, dark mode
 
 ## M2 — Core data and money math (#4)
-- [ ] Room entities, DAOs, `WorthDatabase`, exported schemas
-- [ ] Category seeding (names passed from `:ui` strings)
-- [ ] `Money`, `MonthKey`, currency formatter (ICU, Indian grouping)
-- [ ] `EmiCalculator` + amortization schedule + due-date clamp
-- [ ] Repositories: Income, Loan, Expense, Category, Summary (`MonthSummary`, `IncomeCycle`)
-- [ ] Settings DataStore
-- [ ] Unit tests for every **(test)** rule in `03-DATA-MODEL.md`
+- [x] Room entities, DAOs, `WorthDatabase`, exported schemas
+- [ ] Category seeding (names passed from `:ui` strings) — repository API done, called from `:ui` in M7
+- [x] `MonthKey`, due-date clamp (currency formatter lives in `:ui`, M4)
+- [x] `EmiCalculator` + amortization schedule + due-date clamp
+- [x] `WorthRepository` (one `Ledger` flow + writes) and pure summaries: `MonthSummary`, `IncomeCycle`, `LoanStatus`, `upcomingEmis`, `takeHome`
+- [x] Settings DataStore
+- [x] Unit tests for every **(test)** rule in `03-DATA-MODEL.md`
 
 ## M3 — Landing, onboarding, setup (#5)
 - [ ] Landing with morphing brand mark, shared `worth-mark`

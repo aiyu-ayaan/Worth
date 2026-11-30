@@ -1,0 +1,115 @@
+package com.aiyu.worth.core.money
+
+import com.aiyu.worth.core.db.Expense
+import com.aiyu.worth.core.db.IncomeEntry
+import com.aiyu.worth.core.db.IncomeSource
+import com.aiyu.worth.core.db.IncomeType
+import com.aiyu.worth.core.db.Loan
+import com.aiyu.worth.core.db.LoanType
+import com.aiyu.worth.core.db.PayMethod
+import com.aiyu.worth.core.db.Recurrence
+import java.time.LocalDate
+import java.time.YearMonth
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Every (test) rule of development/docs/03-DATA-MODEL.md. Amounts in paise. */
+class MoneyMathTest {
+    private val lakh = 100_000L * 100
+
+    @Test fun emiStandard() {
+        assertEquals(9_650_00L, EmiCalculator.emi(10 * lakh, 1000, 240))
+        assertEquals(26_035_00L, EmiCalculator.emi(30 * lakh, 850, 240))
+    }
+
+    @Test fun noCostEmiSplitsRemainderIntoLastInstallment() {
+        val emi = EmiCalculator.emi(10_000_00, 0, 3)
+        assertEquals(3_333_00L, emi)
+        val rows = EmiCalculator.schedule(10_000_00, 0, 3, emi, LocalDate.of(2026, 1, 5), 5)
+        assertEquals(listOf(3_333_00L, 3_333_00L, 3_334_00L), rows.map { it.amount })
+        assertEquals(0L, rows.last().balanceAfter)
+    }
+
+    @Test fun scheduleClosesAtZeroAndPrincipalSumsToLoan() {
+        val p = 30 * lakh
+        val emi = EmiCalculator.emi(p, 850, 240)
+        val rows = EmiCalculator.schedule(p, 850, 240, emi, LocalDate.of(2026, 1, 5), 5)
+        assertEquals(240, rows.size)
+        assertEquals(0L, rows.last().balanceAfter)
+        assertEquals(p, rows.sumOf { it.principal })
+    }
+
+    @Test fun overrideBelowFirstInterestIsRejected() {
+        val firstInterest = EmiCalculator.firstInterest(10 * lakh, 1200)
+        assertEquals(10_000_00L, firstInterest)
+        assertFalse(EmiCalculator.isValidOverride(firstInterest, 10 * lakh, 1200, 60))
+        assertTrue(EmiCalculator.isValidOverride(firstInterest + 100, 10 * lakh, 1200, 60))
+    }
+
+    @Test fun dueDatesClampToShortMonths() {
+        val first = LocalDate.of(2026, 1, 31)
+        assertEquals(LocalDate.of(2026, 2, 28), EmiCalculator.dueDate(first, 31, 2))
+        assertEquals(LocalDate.of(2026, 4, 30), EmiCalculator.dueDate(first, 31, 4))
+        assertEquals(LocalDate.of(2028, 2, 29), YearMonth.of(2028, 2).clampedDay(31))
+    }
+
+    @Test fun payCycleClampsPayday31() {
+        assertEquals(LocalDate.of(2026, 1, 31)..LocalDate.of(2026, 2, 27), payCycle(31, LocalDate.of(2026, 2, 10)))
+        assertEquals(LocalDate.of(2026, 2, 28)..LocalDate.of(2026, 3, 30), payCycle(31, LocalDate.of(2026, 3, 1)))
+        assertEquals(LocalDate.of(2026, 11, 1)..LocalDate.of(2026, 11, 30), payCycle(1, LocalDate.of(2026, 11, 30)))
+    }
+
+    private val salary = IncomeSource(id = 1, name = "Salary", type = IncomeType.SALARY, amountMinor = 1_20_000_00, recurrence = Recurrence.MONTHLY, payDay = 1, startEpochDay = LocalDate.of(2026, 1, 1).toEpochDay(), toneKey = "GREEN")
+    private fun loan(id: Long, emi: Long, linked: Long?, auto: Boolean = true) = Loan(id = id, name = "L$id", type = LoanType.PERSONAL, principalMinor = emi * 10, annualRateBps = 0, tenureMonths = 10, firstEmiEpochDay = LocalDate.of(2026, 11, 5).toEpochDay(), emiDay = 5, emiMinor = emi, linkedIncomeId = linked, autoDebit = auto, toneKey = "INDIGO")
+    private fun spend(amount: Long, day: LocalDate, income: Long? = 1) = Expense(amountMinor = amount, categoryId = 1, spentEpochDay = day.toEpochDay(), month = MonthKey.of(day).value, method = PayMethod.UPI, incomeId = income)
+
+    @Test fun takeHomeSubtractsLinkedActiveEmisOnly() {
+        val loans = listOf(loan(1, 26_035_00, 1), loan(2, 5_000_00, 1), loan(3, 9_999_00, null), loan(4, 1_000_00, 1).copy(closedEpochDay = 1))
+        assertEquals(88_965_00L, takeHome(salary, loans))
+    }
+
+    @Test fun monthUsesExpectedUntilReceivedAndLeftCanGoNegative() {
+        val today = LocalDate.of(2026, 11, 21)
+        val nov = MonthKey(202611)
+        val loans = listOf(loan(1, 50_000_00, 1))
+        val expenses = listOf(spend(80_000_00, LocalDate.of(2026, 11, 10)))
+        val expected = monthSummary(nov, today, listOf(salary), emptyList(), loans, emptyList(), expenses)
+        assertTrue(expected.incomeIsExpected)
+        assertEquals(1_20_000_00L, expected.income)
+        assertEquals(-10_000_00L, expected.left)
+        assertEquals(0L, expected.safeToSpendPerDay)
+
+        val received = listOf(IncomeEntry(sourceId = 1, amountMinor = 1_50_000_00, receivedEpochDay = LocalDate.of(2026, 11, 1).toEpochDay(), month = 202611))
+        val actual = monthSummary(nov, today, listOf(salary), received, loans, emptyList(), expenses)
+        assertFalse(actual.incomeIsExpected)
+        assertEquals(20_000_00L, actual.left)
+        assertEquals(10, actual.daysLeft) // 21..30 Nov, today counts
+        assertEquals(2_000_00L, actual.safeToSpendPerDay)
+        assertNull(monthSummary(MonthKey(202610), today, listOf(salary), received, loans, emptyList(), expenses).safeToSpendPerDay)
+    }
+
+    @Test fun incomeCycleSafeToSpendAndPace() {
+        val today = LocalDate.of(2026, 11, 11)
+        val cycle = incomeCycle(salary, today, today, emptyList(), listOf(loan(1, 40_000_00, 1), loan(2, 7_000_00, null)), emptyList(),
+            listOf(spend(50_000_00, LocalDate.of(2026, 11, 3)), spend(9_000_00, LocalDate.of(2026, 11, 4), income = null)))
+        assertNull(cycle.credited)
+        assertEquals(40_000_00L, cycle.emiTotal) // only the linked loan
+        assertEquals(50_000_00L, cycle.spent)   // only expenses paid from this income
+        assertEquals(30_000_00L, cycle.left)
+        assertEquals(20, cycle.daysLeft)        // 11..30 Nov
+        assertEquals(1_500_00L, cycle.safeToSpendPerDay)
+        assertTrue(cycle.paceWarning)           // 75 % used, 33 % of time gone
+    }
+
+    @Test fun manualLoanShowsOverdueAndAutoDebitDoesNot() {
+        val today = LocalDate.of(2026, 12, 20)
+        val manual = loanStatus(loan(1, 1_000_00, null, auto = false), emptyList(), today)
+        assertEquals(2, manual.overdue.size) // 5 Nov, 5 Dec
+        val auto = loanStatus(loan(2, 1_000_00, null), emptyList(), today)
+        assertEquals(2, auto.paidCount)
+        assertEquals(EmiState.UPCOMING, auto.next?.state)
+    }
+}

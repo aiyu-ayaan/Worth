@@ -31,8 +31,8 @@ graph TD
     end
 
     subgraph ":core"
-        Repos[Repositories<br/>Income · Loan · Expense · Category · Summary]
-        Money[money/<br/>Money · EmiCalculator · Amortization · MonthKey]
+        Repos[WorthRepository<br/>Ledger flow + writes]
+        Money[money/<br/>EmiCalculator · MonthKey · Summaries<br/>MonthSummary · IncomeCycle · LoanStatus]
         DB[(Room: worth.db<br/>income_source · income_entry · loan · emi_payment<br/>category · expense · budget)]
         Prefs[(DataStore<br/>settings only)]
         Port[backup/<br/>CsvExporter · JsonBackup]

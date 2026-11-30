@@ -1,0 +1,77 @@
+package com.aiyu.worth.core.data
+
+import com.aiyu.worth.core.db.Budget
+import com.aiyu.worth.core.db.Category
+import com.aiyu.worth.core.db.EmiPayment
+import com.aiyu.worth.core.db.Expense
+import com.aiyu.worth.core.db.ExpenseDao
+import com.aiyu.worth.core.db.IncomeDao
+import com.aiyu.worth.core.db.IncomeEntry
+import com.aiyu.worth.core.db.IncomeSource
+import com.aiyu.worth.core.db.Loan
+import com.aiyu.worth.core.db.LoanDao
+import com.aiyu.worth.core.money.MonthKey
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+
+/** Everything the app stores, as one snapshot; summaries are computed from it with the pure functions in `money/`. */
+data class Ledger(
+    val sources: List<IncomeSource> = emptyList(),
+    val entries: List<IncomeEntry> = emptyList(),
+    val loans: List<Loan> = emptyList(),
+    val payments: List<EmiPayment> = emptyList(),
+    val expenses: List<Expense> = emptyList(),
+    val categories: List<Category> = emptyList(),
+    val budgets: List<Budget> = emptyList(),
+)
+
+/**
+ * Single repository over the three DAOs. shortcut: the whole ledger is loaded into memory and recomputed on change,
+ * fine for one person's records (thousands of rows); move month/cycle sums into SQL if it ever gets slow.
+ */
+@Singleton
+class WorthRepository @Inject constructor(
+    private val income: IncomeDao,
+    private val loans: LoanDao,
+    private val expenses: ExpenseDao,
+) {
+    val ledger: Flow<Ledger> = combine(
+        combine(income.observeSources(), income.observeEntries(), loans.observeLoans(), loans.observePayments()) { s, e, l, p ->
+            Ledger(sources = s, entries = e, loans = l, payments = p)
+        },
+        expenses.observeAll(),
+        expenses.observeCategories(),
+        expenses.observeBudgets(),
+    ) { base, ex, cats, budgets -> base.copy(expenses = ex, categories = cats, budgets = budgets) }
+
+    suspend fun seedCategoriesIfEmpty(defaults: List<Category>) {
+        if (expenses.categoryCount() == 0) expenses.insertCategories(defaults)
+    }
+
+    // Income
+    suspend fun saveIncome(source: IncomeSource): Long = income.upsertSource(source).let { if (source.id != 0L) source.id else it }
+    suspend fun deleteIncome(source: IncomeSource) = income.deleteSource(source)
+    suspend fun markReceived(sourceId: Long?, amount: Long, day: LocalDate, note: String = "") =
+        income.insertEntry(IncomeEntry(sourceId = sourceId, amountMinor = amount, receivedEpochDay = day.toEpochDay(), month = MonthKey.of(day).value, note = note))
+    suspend fun deleteEntry(entry: IncomeEntry) = income.deleteEntry(entry)
+
+    // Loans and links
+    suspend fun saveLoan(loan: Loan): Long = loans.upsert(loan).let { if (loan.id != 0L) loan.id else it }
+    suspend fun deleteLoan(loan: Loan) = loans.delete(loan)
+    suspend fun setPaidFrom(loanId: Long, incomeId: Long?) = loans.setLink(loanId, incomeId)
+    suspend fun replaceLinks(incomeId: Long, loanIds: List<Long>) = loans.replaceLinks(incomeId, loanIds)
+    suspend fun markPaid(loan: Loan, number: Int, amount: Long, day: LocalDate) =
+        loans.insertPayment(EmiPayment(loanId = loan.id, installmentNo = number, paidEpochDay = day.toEpochDay(), amountMinor = amount))
+    suspend fun markUnpaid(loan: Loan, number: Int) = loans.deletePayment(loan.id, number)
+
+    // Expenses
+    suspend fun saveExpense(expense: Expense): Long = expenses.upsert(expense)
+    suspend fun deleteExpense(expense: Expense) = expenses.delete(expense)
+    suspend fun restoreExpense(expense: Expense) = expenses.restore(expense)
+    suspend fun saveCategory(category: Category) = expenses.upsertCategory(category)
+    suspend fun setBudget(categoryId: Long, limit: Long?) =
+        if (limit == null || limit <= 0) expenses.deleteBudget(categoryId) else expenses.upsertBudget(Budget(categoryId, limit))
+}
