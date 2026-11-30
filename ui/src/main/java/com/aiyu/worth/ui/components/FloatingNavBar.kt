@@ -56,6 +56,12 @@ class BottomBarInsets(content: Dp = 0.dp) {
 val LocalBottomBarInsets = compositionLocalOf { BottomBarInsets() }
 
 /**
+ * One app-level snackbar host, drawn above every screen. Screen Scaffolds would place it inside the collapsed
+ * FAB menu's touch area, which swallowed taps on Undo.
+ */
+val LocalSnackbar = androidx.compose.runtime.staticCompositionLocalOf { androidx.compose.material3.SnackbarHostState() }
+
+/**
  * Floating pill navigation (Rewire / Google Photos style, D19). The selected tab grows into icon + label;
  * the others stay icon-only so five tabs fit at 360dp in every language.
  */

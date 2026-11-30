@@ -39,8 +39,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -75,6 +73,7 @@ import com.aiyu.worth.ui.R
 import com.aiyu.worth.ui.components.EmiStateChip
 import com.aiyu.worth.ui.components.EmptyState
 import com.aiyu.worth.ui.components.LocalBottomBarInsets
+import com.aiyu.worth.ui.components.LocalSnackbar
 import com.aiyu.worth.ui.components.MoneyText
 import com.aiyu.worth.ui.components.MonthSwitcher
 import com.aiyu.worth.ui.components.SharedKeys
@@ -121,7 +120,7 @@ fun ExpensesScreen(
     var adding by rememberSaveable { mutableStateOf(false) }
     var addingIncome by rememberSaveable { mutableStateOf(false) }
     var fabOpen by rememberSaveable { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val deletedLabel = stringResource(R.string.expense_deleted)
     val undoLabel = stringResource(R.string.common_undo)
@@ -137,7 +136,6 @@ fun ExpensesScreen(
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.section_expenses)) }, actions = { MonthSwitcher(month, onMonth, Modifier.padding(end = Dimens.sm)) }) },
-        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = bottom)) },
         floatingActionButton = {
             AddFab(
                 visible = !isSharedTransitionRunning(),
@@ -208,6 +206,7 @@ fun ExpensesScreen(
             categories = ledger.categories,
             incomes = ledger.sources,
             lastPaidFrom = lastPaidFrom,
+            addIncome = { vm.repo.saveIncome(it) },
             onSave = { e ->
                 vm.act { saveExpense(e) }
                 vm.settings { setLastPaidFrom(e.incomeId) }

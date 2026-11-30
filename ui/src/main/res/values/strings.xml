@@ -55,6 +55,7 @@
     <string name="expense_category">Category</string>
     <string name="expense_paid_from">Paid from</string>
     <string name="expense_method">Paid with</string>
+    <string name="expense_paid_from_needed">Every expense comes out of an income. Add one first.</string>
     <string name="expense_note">Note (optional)</string>
     <string name="expense_deleted">Expense deleted</string>
     <string name="expense_empty_title">No expenses this month</string>
@@ -113,6 +114,8 @@
         <item quantity="other">Pays %1$d EMIs · %2$s</item>
     </plurals>
     <string name="income_no_emis">No EMIs linked</string>
+    <string name="income_emi_next">Next EMI %1$s</string>
+    <string name="income_emi_not_this_cycle">Next cycle</string>
     <string name="income_take_home">Take-home %1$s</string>
     <string name="income_empty_title">No income yet</string>
     <string name="income_empty_body">Add your salary as it lands in your account. Then link the EMIs it pays.</string>
@@ -224,7 +227,19 @@
     <string name="insights_emi_ratio">EMIs take %1$d%% of your income.</string>
     <string name="insights_emi_ratio_ok">Many lenders prefer under 50%%. You are within it.</string>
     <string name="insights_emi_ratio_high">That is above the 50%% most lenders prefer. Avoid new EMIs for now.</string>
-    <string name="insights_no_data">Nothing to chart yet for this month.</string>
+    <string name="insights_no_data">Add income and log a few expenses. Your month will show up here.</string>
+    <string name="insights_empty_title">Nothing to show yet</string>
+    <string name="insights_left">Left this month</string>
+    <string name="insights_over">Over this month by</string>
+    <string name="insights_of_income">of %1$s income</string>
+    <string name="insights_pace">Spending pace</string>
+    <string name="insights_pace_ahead">%1$s ahead of a safe pace. Slow down to last the month.</string>
+    <string name="insights_pace_under">%1$s under a safe pace. You are on track.</string>
+    <string name="insights_pace_summary">Spent %1$s so far against a safe pace of %2$s.</string>
+    <string name="insights_pace_you">You</string>
+    <string name="insights_pace_safe">Safe pace</string>
+    <string name="insights_trend_hint">Income against spending and EMIs, last six months.</string>
+    <string name="insights_emi_load">EMI load</string>
     <string name="insights_spend">Spend + EMIs</string>
     <string name="insights_other">Other</string>
 

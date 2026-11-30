@@ -70,7 +70,8 @@ class WorthRepository @Inject constructor(
     // Expenses
     suspend fun saveExpense(expense: Expense): Long = expenses.upsert(expense)
     suspend fun deleteExpense(expense: Expense) = expenses.delete(expense)
-    suspend fun restoreExpense(expense: Expense) = expenses.restore(expense)
+    /** Undo of a delete. Re-inserted under a new id: list rows keep saved swipe state per key, the old key would come back dismissed. */
+    suspend fun restoreExpense(expense: Expense) = expenses.restore(expense.copy(id = 0))
     suspend fun saveCategory(category: Category) = expenses.upsertCategory(category)
     suspend fun setBudget(categoryId: Long, limit: Long?) =
         if (limit == null || limit <= 0) expenses.deleteBudget(categoryId) else expenses.upsertBudget(Budget(categoryId, limit))

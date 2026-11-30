@@ -17,7 +17,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +59,7 @@ import com.aiyu.worth.core.settings.ThemeMode
 import com.aiyu.worth.ui.components.BottomBarInsets
 import com.aiyu.worth.ui.components.FloatingNavBar
 import com.aiyu.worth.ui.components.LocalBottomBarInsets
+import com.aiyu.worth.ui.components.LocalSnackbar
 import com.aiyu.worth.ui.components.LocalSharedTransitionScope
 import com.aiyu.worth.ui.components.ProvideNavAnimatedScope
 import com.aiyu.worth.ui.expenses.ExpensesScreen
@@ -117,13 +122,14 @@ fun WorthApp(onReady: () -> Unit) {
                 }
             }
         }
+        val snackbar = remember { SnackbarHostState() }
         val density = LocalDensity.current
         var pill by remember { mutableStateOf(0.dp) }
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
         Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
-            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp)) {
+            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp), LocalSnackbar provides snackbar) {
                 SharedTransitionLayout {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                         NavHost(
@@ -190,6 +196,8 @@ fun WorthApp(onReady: () -> Unit) {
                     modifier = Modifier.onSizeChanged { pill = with(density) { it.height.toDp() } },
                 )
             }
+            // Above the pill and the FAB, and last in z-order so it gets touches first.
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = (if (onTab) pill else 0.dp) + 80.dp))
         }
     }
     }

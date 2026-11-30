@@ -82,48 +82,69 @@ fun WaterfallChart(steps: List<WaterfallStep>, summary: String, modifier: Modifi
     }
 }
 
-/** Donut, slices sweep in clockwise. Values must be ≥ 0. */
+/** Donut with rounded, gapped slices that sweep in clockwise; [center] draws inside the hole (total, label). */
 @Composable
-fun DonutChart(values: List<Pair<Long, Color>>, summary: String, modifier: Modifier = Modifier, size: Dp = 160.dp, thickness: Dp = 22.dp) {
+fun DonutChart(
+    values: List<Pair<Long, Color>>,
+    summary: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 160.dp,
+    thickness: Dp = 22.dp,
+    center: (@Composable () -> Unit)? = null,
+) {
     val progress = rememberDrawIn(values.map { it.first })
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
-    Canvas(modifier.size(size).semantics { contentDescription = summary }) {
-        val stroke = thickness.toPx()
-        val inset = stroke / 2
-        val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
-        drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-        val total = values.sumOf { it.first }.toFloat()
-        if (total <= 0f) return@Canvas
-        var start = -90f
-        val gapDeg = if (values.size > 1) 2f else 0f
-        values.forEach { (v, color) ->
-            val sweep = 360f * v / total * progress
-            if (sweep > gapDeg) drawArc(color, start + gapDeg / 2, sweep - gapDeg, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
-            start += sweep
+    androidx.compose.foundation.layout.Box(modifier.size(size).semantics { contentDescription = summary }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val stroke = thickness.toPx()
+            val inset = stroke / 2
+            val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
+            drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            val total = values.sumOf { it.first }.toFloat()
+            if (total <= 0f) return@Canvas
+            // Round caps eat into the next slice; leave a gap of about one cap width in degrees.
+            val capDeg = if (values.count { it.first > 0 } > 1) Math.toDegrees((stroke / (arcSize.width / 2)).toDouble()).toFloat() else 0f
+            var start = -90f
+            values.forEach { (v, color) ->
+                val sweep = 360f * v / total * progress
+                val drawn = sweep - capDeg
+                if (drawn > 0.5f) drawArc(color, start + capDeg / 2, drawn, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                else if (sweep > 0f && capDeg == 0f) drawArc(color, start, sweep, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                start += sweep
+            }
         }
+        center?.invoke()
     }
 }
 
 data class BarGroup(val label: String, val a: Long, val b: Long)
 
-/** Grouped bars (income vs spend per month), growing from the baseline. */
+/**
+ * Grouped bars (income vs spend per month), growing from the baseline. The last group is the selected month and is
+ * drawn at full strength; earlier months are softer. Months without data show a faint stub so gaps read as "nothing".
+ */
 @Composable
 fun GroupedBarChart(groups: List<BarGroup>, colorA: Color, colorB: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 160.dp) {
     val progress = rememberDrawIn(groups)
-    val axis = MaterialTheme.colorScheme.outlineVariant
+    val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val stub = MaterialTheme.colorScheme.surfaceContainerHighest
     Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
         if (groups.isEmpty()) return@Canvas
-        val maxV = max(1L, groups.maxOf { max(it.a, it.b) }).toFloat()
+        val maxV = max(1L, groups.maxOf { max(it.a, it.b) }).toFloat() * 1.1f
+        listOf(0f, 0.5f, 1f).forEach { f ->
+            val gy = size.height * (1f - f / 1.1f)
+            drawLine(grid, Offset(0f, gy), Offset(size.width, gy), 1.dp.toPx(), pathEffect = if (f == 0f) null else PathEffect.dashPathEffect(floatArrayOf(4f, 8f)))
+        }
         val slot = size.width / groups.size
-        val bar = (slot * 0.28f).coerceAtMost(18.dp.toPx())
-        val r = CornerRadius(bar / 2)
-        drawLine(axis, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        val bar = (slot * 0.26f).coerceAtMost(16.dp.toPx())
         groups.forEachIndexed { i, g ->
             val cx = slot * i + slot / 2
+            val strong = i == groups.lastIndex
             listOf(g.a to colorA, g.b to colorB).forEachIndexed { j, (v, c) ->
-                val h = size.height * (v / maxV) * progress
                 val x = cx + (if (j == 0) -bar - 2.dp.toPx() else 2.dp.toPx())
-                if (h > 0f) drawRoundRect(c, Offset(x, size.height - h), Size(bar, h), r)
+                val h = size.height * (v / maxV) * progress
+                if (v <= 0L) drawRoundRect(stub, Offset(x, size.height - 4.dp.toPx()), Size(bar, 4.dp.toPx()), CornerRadius(2.dp.toPx()))
+                else drawRoundRect(if (strong) c else c.copy(alpha = 0.45f), Offset(x, size.height - h), Size(bar, h), CornerRadius(bar / 2))
             }
         }
     }
@@ -146,5 +167,79 @@ fun BalanceLineChart(points: List<Long>, marker: Int, color: Color, summary: Str
         drawPath(area, fill)
         drawPath(line, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         if (marker in 0..shown) drawCircle(dot, 6.dp.toPx(), pt(marker))
+    }
+}
+
+/** Income split into proportional rounded segments (EMIs | Spent | Left); grows in from the start. */
+@Composable
+fun SplitBar(segments: List<Pair<Long, Color>>, summary: String, modifier: Modifier = Modifier, height: Dp = 20.dp) {
+    val progress = rememberDrawIn(segments.map { it.first })
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
+        val r = CornerRadius(size.height / 2)
+        drawRoundRect(track, size = size, cornerRadius = r)
+        val total = segments.sumOf { it.first.coerceAtLeast(0) }.toFloat()
+        if (total <= 0f) return@Canvas
+        val gap = 3.dp.toPx()
+        var x = 0f
+        val visible = segments.filter { it.first > 0 }
+        visible.forEachIndexed { i, (v, c) ->
+            val w = (size.width - gap * (visible.size - 1)) * (v / total) * progress
+            if (w > 0f) drawRoundRect(c, Offset(x, 0f), Size(w, size.height), CornerRadius(minOf(r.x, w / 2)))
+            x += w + gap
+        }
+    }
+}
+
+/**
+ * Cumulative spend through the month against a dashed straight "safe pace" line from 0 to [budget] on the last day.
+ * Above the line = spending faster than the money lasts. Gridlines at 0/50/100 % of the max.
+ */
+@Composable
+fun PaceChart(cumulative: List<Long>, daysInMonth: Int, budget: Long, color: Color, paceColor: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 170.dp) {
+    val progress = rememberDrawIn(cumulative)
+    val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val fill = color.copy(alpha = 0.18f)
+    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
+        val maxV = max(1L, max(budget, cumulative.maxOrNull() ?: 0L)).toFloat() * 1.08f
+        fun x(day: Int) = size.width * (day.toFloat() / (daysInMonth - 1).coerceAtLeast(1))
+        fun y(v: Long) = size.height * (1f - v / maxV)
+        listOf(0f, 0.5f, 1f).forEach { f ->
+            val gy = size.height * (1f - f / 1.08f)
+            drawLine(grid, Offset(0f, gy), Offset(size.width, gy), 1.dp.toPx(), pathEffect = if (f == 0f) null else PathEffect.dashPathEffect(floatArrayOf(4f, 8f)))
+        }
+        if (budget > 0) drawLine(paceColor, Offset(0f, y(0)), Offset(size.width, y(budget)), 2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))
+        if (cumulative.isEmpty()) return@Canvas
+        val shown = ((cumulative.size - 1) * progress).toInt().coerceIn(0, cumulative.size - 1)
+        val line = Path().apply {
+            moveTo(x(0), y(cumulative[0]))
+            for (i in 1..shown) { lineTo(x(i), y(cumulative[i - 1])); lineTo(x(i), y(cumulative[i])) }
+        }
+        val area = Path().apply { addPath(line); lineTo(x(shown), size.height); lineTo(x(0), size.height); close() }
+        drawPath(area, fill)
+        drawPath(line, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawCircle(color, 6.dp.toPx(), Offset(x(shown), y(cumulative[shown])))
+        drawCircle(Color.White.copy(alpha = 0.9f), 2.5.dp.toPx(), Offset(x(shown), y(cumulative[shown])))
+    }
+}
+
+/** Semicircle gauge 0..1 (EMI load); [mark] draws a tick at a threshold such as 0.5. */
+@Composable
+fun GaugeChart(fraction: Float, color: Color, summary: String, modifier: Modifier = Modifier, mark: Float = 0.5f, size: Dp = 160.dp) {
+    val progress = rememberDrawIn(fraction)
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val tick = MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(modifier.size(size, size / 2 + 12.dp).semantics { contentDescription = summary }) {
+        val stroke = 18.dp.toPx()
+        val d = this.size.width - stroke
+        val tl = Offset(stroke / 2, stroke / 2)
+        drawArc(track, 180f, 180f, false, tl, Size(d, d), style = Stroke(stroke, cap = StrokeCap.Round))
+        val sweep = 180f * fraction.coerceIn(0f, 1f) * progress
+        if (sweep > 0.5f) drawArc(color, 180f, sweep, false, tl, Size(d, d), style = Stroke(stroke, cap = StrokeCap.Round))
+        val a = Math.toRadians(180.0 + 180.0 * mark)
+        val c = Offset(this.size.width / 2, stroke / 2 + d / 2)
+        val r1 = d / 2 - stroke * 0.9f
+        val r2 = d / 2 + stroke * 0.9f
+        drawLine(tick, Offset(c.x + (r1 * kotlin.math.cos(a)).toFloat(), c.y + (r1 * kotlin.math.sin(a)).toFloat()), Offset(c.x + (r2 * kotlin.math.cos(a)).toFloat(), c.y + (r2 * kotlin.math.sin(a)).toFloat()), 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }

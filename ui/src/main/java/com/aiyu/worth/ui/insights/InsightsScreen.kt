@@ -1,21 +1,28 @@
 package com.aiyu.worth.ui.insights
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,22 +41,31 @@ import com.aiyu.worth.core.money.monthSummary
 import com.aiyu.worth.ui.R
 import com.aiyu.worth.ui.charts.BarGroup
 import com.aiyu.worth.ui.charts.DonutChart
+import com.aiyu.worth.ui.charts.GaugeChart
 import com.aiyu.worth.ui.charts.GroupedBarChart
-import com.aiyu.worth.ui.charts.WaterfallChart
-import com.aiyu.worth.ui.charts.WaterfallStep
-import com.aiyu.worth.ui.components.LegendRow
+import com.aiyu.worth.ui.charts.PaceChart
+import com.aiyu.worth.ui.charts.SplitBar
+import com.aiyu.worth.ui.components.EmptyState
 import com.aiyu.worth.ui.components.LocalBottomBarInsets
+import com.aiyu.worth.ui.components.MoneyText
 import com.aiyu.worth.ui.components.MonthSwitcher
 import com.aiyu.worth.ui.components.SharedKeys
+import com.aiyu.worth.ui.components.ToneIcon
 import com.aiyu.worth.ui.components.sharedBoundsOrSelf
 import com.aiyu.worth.ui.theme.Dimens
 import com.aiyu.worth.ui.theme.MoneyTones
+import com.aiyu.worth.ui.theme.ToneKey
+import com.aiyu.worth.ui.theme.tabular
 import com.aiyu.worth.ui.util.LocalMoney
+import com.aiyu.worth.ui.util.icon
 import com.aiyu.worth.ui.util.tone
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Insights tab: month flow, category split, six-month trend, EMI load (05 §8). The only entry to Settings (D20). */
+/**
+ * Insights tab (05 §8): where the month stands, how fast money goes, where it went, the trend, and EMI load.
+ * The only entry to Settings (D20).
+ */
 @Composable
 fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit, onOpenSettings: () -> Unit) {
     val money = LocalMoney.current
@@ -61,9 +78,22 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
             BarGroup(m.yearMonth.format(DateTimeFormatter.ofPattern("MMM")), sum.income, sum.spent + sum.emiDue)
         }
     }
+    val days = month.yearMonth.lengthOfMonth()
+    val lastDay = when {
+        MonthKey.of(today) == month -> today.dayOfMonth
+        month < MonthKey.of(today) -> days
+        else -> 0
+    }
+    val cumulative = remember(ledger, month, lastDay) {
+        val perDay = LongArray(days)
+        ledger.expenses.filter { it.month == month.value }.forEach { perDay[LocalDate.ofEpochDay(it.spentEpochDay).dayOfMonth - 1] += it.amountMinor }
+        var run = 0L
+        (0 until lastDay).map { run += perDay[it]; run }
+    }
     val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
     val c = MaterialTheme.colorScheme
     val bottom = LocalBottomBarInsets.current.content
+    val nothing = s.income == 0L && s.spent == 0L && s.emiDue == 0L
 
     Scaffold(
         topBar = {
@@ -77,74 +107,154 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = padding.calculateTopPadding()).padding(horizontal = Dimens.gutter).padding(bottom = bottom + Dimens.xxl),
             verticalArrangement = Arrangement.spacedBy(Dimens.md),
         ) {
-            MonthSwitcher(month, onMonth, Modifier.align(Alignment.CenterHorizontally))
+            MonthSwitcher(month, onMonth)
+            if (nothing) {
+                InsightCard { EmptyState(Icons.Rounded.Insights, ToneKey.AMBER, stringResource(R.string.insights_empty_title), stringResource(R.string.insights_no_data), null, {}) }
+                return@Column
+            }
 
-            ChartCard(stringResource(R.string.insights_flow), Modifier.sharedBoundsOrSelf(SharedKeys.MONTH_HERO, MaterialTheme.shapes.extraLarge)) {
-                if (s.income == 0L && s.spent == 0L && s.emiDue == 0L) Empty()
-                else {
-                    WaterfallChart(
-                        listOf(
-                            WaterfallStep(s.income, MoneyTones.income.accent, true),
-                            WaterfallStep(-s.emiDue, MoneyTones.emi.accent, false),
-                            WaterfallStep(-s.spent, MoneyTones.spend.accent, false),
-                            WaterfallStep(s.left, if (s.left < 0) c.error else c.primary, true),
-                        ),
-                        summary = stringResource(R.string.insights_flow_summary, money.whole(s.income), money.whole(s.emiDue), money.whole(s.spent), money.whole(s.left)),
-                    )
-                    Row(Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
-                        listOf(R.string.money_income to s.income, R.string.money_emis to -s.emiDue, R.string.money_spent to -s.spent, R.string.money_left to s.left).forEach { (label, v) ->
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-                                Text(money.short(v), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            // 1. Where the month stands: one number, one bar.
+            InsightCard(Modifier.sharedBoundsOrSelf(SharedKeys.MONTH_HERO, MaterialTheme.shapes.extraLarge)) {
+                val over = s.left < 0
+                Text(stringResource(if (over) R.string.insights_over else R.string.insights_left), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                MoneyText(if (over) -s.left else s.left, style = MaterialTheme.typography.displaySmallEmphasized, color = if (over) c.error else c.primary)
+                Text(stringResource(R.string.insights_of_income, money.whole(s.income)), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Spacer(Modifier.height(Dimens.sm))
+                val emi = MoneyTones.emi.accent
+                val spend = MoneyTones.spend.accent
+                SplitBar(
+                    listOf(s.emiDue to emi, s.spent to spend, s.left.coerceAtLeast(0) to c.primary),
+                    stringResource(R.string.insights_flow_summary, money.whole(s.income), money.whole(s.emiDue), money.whole(s.spent), money.whole(s.left)),
+                )
+                Row(Modifier.fillMaxWidth().padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                    val base = s.income.coerceAtLeast(1)
+                    Stat(emi, stringResource(R.string.money_emis), money.whole(s.emiDue), (s.emiDue * 100 / base).toInt(), Modifier.weight(1f))
+                    Stat(spend, stringResource(R.string.money_spent), money.whole(s.spent), (s.spent * 100 / base).toInt(), Modifier.weight(1f))
+                    Stat(c.primary, stringResource(R.string.money_left), money.whole(s.left.coerceAtLeast(0)), (s.left.coerceAtLeast(0) * 100 / base).toInt(), Modifier.weight(1f))
+                }
+            }
+
+            // 2. Spending pace: am I running out before month end?
+            if (lastDay > 0) InsightCard {
+                val budget = (s.income - s.emiDue).coerceAtLeast(0)
+                val spentSoFar = cumulative.lastOrNull() ?: 0L
+                val paceNow = budget * lastDay / days
+                val diff = spentSoFar - paceNow
+                Text(stringResource(R.string.insights_pace), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (diff > 0) stringResource(R.string.insights_pace_ahead, money.whole(diff)) else stringResource(R.string.insights_pace_under, money.whole(-diff)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (diff > 0) c.tertiary else c.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Dimens.sm))
+                PaceChart(cumulative, days, budget, MoneyTones.spend.accent, c.primary, stringResource(R.string.insights_pace_summary, money.whole(spentSoFar), money.whole(paceNow)))
+                Row(Modifier.fillMaxWidth()) {
+                    listOf("1", "${(days + 1) / 2}", "$days").forEachIndexed { i, label ->
+                        Text(label, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.weight(1f), textAlign = when (i) { 0 -> TextAlign.Start; 1 -> TextAlign.Center; else -> TextAlign.End })
+                    }
+                }
+                Row(Modifier.padding(top = Dimens.xs), horizontalArrangement = Arrangement.spacedBy(Dimens.lg)) {
+                    Key(MoneyTones.spend.accent, stringResource(R.string.insights_pace_you))
+                    Key(c.primary, stringResource(R.string.insights_pace_safe), dashed = true)
+                }
+            }
+
+            // 3. Where it went.
+            if (s.byCategory.isNotEmpty()) InsightCard {
+                Text(stringResource(R.string.insights_categories), style = MaterialTheme.typography.titleMedium)
+                val top = s.byCategory.take(5)
+                val rest = s.byCategory.drop(5).sumOf { it.second }
+                val slices: List<Pair<Long, Color>> = top.map { (id, v) -> v to (categories[id]?.tone?.tone?.accent ?: c.outline) } +
+                    (if (rest > 0) listOf(rest to c.outline) else emptyList())
+                Box(Modifier.fillMaxWidth().padding(vertical = Dimens.md), contentAlignment = Alignment.Center) {
+                    DonutChart(slices, stringResource(R.string.insights_categories_summary, categories[top[0].first]?.name ?: "", money.whole(top[0].second)), size = 184.dp, thickness = 26.dp) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            MoneyText(s.spent, style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.money_spent), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+                        }
+                    }
+                }
+                top.forEach { (id, v) ->
+                    val cat = categories[id] ?: return@forEach
+                    val pct = (v * 100 / s.spent.coerceAtLeast(1)).toInt()
+                    Row(Modifier.fillMaxWidth().padding(vertical = Dimens.xs), verticalAlignment = Alignment.CenterVertically) {
+                        ToneIcon(cat.icon, cat.tone, size = 36.dp)
+                        Spacer(Modifier.width(Dimens.md))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(cat.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                Text("$pct%", style = MaterialTheme.typography.labelLarge.tabular(), color = c.onSurfaceVariant)
+                                Spacer(Modifier.width(Dimens.md))
+                                Text(money.whole(v), style = MaterialTheme.typography.bodyLarge.tabular())
                             }
+                            LinearProgressIndicator(progress = { pct / 100f }, color = cat.tone.tone.accent, trackColor = c.surfaceContainerHighest, gapSize = 0.dp, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().padding(top = Dimens.xs))
                         }
                     }
                 }
             }
 
-            ChartCard(stringResource(R.string.insights_categories)) {
-                if (s.byCategory.isEmpty()) Empty()
-                else {
-                    val top = s.byCategory.take(4)
-                    val rest = s.byCategory.drop(4).sumOf { it.second }
-                    val slices = top.map { (id, v) -> Triple(categories[id]?.name ?: "", v, categories[id]?.tone?.tone?.accent ?: c.outline) } +
-                        (if (rest > 0) listOf(Triple(stringResource(R.string.insights_other), rest, c.outline)) else emptyList())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DonutChart(slices.map { it.second to it.third }, stringResource(R.string.insights_categories_summary, slices[0].first, money.whole(slices[0].second)), size = 132.dp)
-                        Spacer(Modifier.width(Dimens.lg))
-                        Column(Modifier.weight(1f)) { slices.forEach { LegendRow(it.third, it.first, money.whole(it.second)) } }
-                    }
-                }
-            }
-
-            ChartCard(stringResource(R.string.insights_trend)) {
+            // 4. Six-month trend.
+            InsightCard {
+                Text(stringResource(R.string.insights_trend), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.insights_trend_hint), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Spacer(Modifier.height(Dimens.sm))
                 GroupedBarChart(trend, MoneyTones.income.accent, MoneyTones.spend.accent, stringResource(R.string.insights_trend_summary))
                 Row(Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
-                    trend.forEach { Text(it.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+                    trend.forEachIndexed { i, g ->
+                        Text(g.label, style = if (i == trend.lastIndex) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+                            color = if (i == trend.lastIndex) c.onSurface else c.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    }
                 }
-                LegendRow(MoneyTones.income.accent, stringResource(R.string.money_income), money.whole(s.income))
-                LegendRow(MoneyTones.spend.accent, stringResource(R.string.insights_spend), money.whole(s.spent + s.emiDue))
+                Row(Modifier.padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.lg)) {
+                    Key(MoneyTones.income.accent, stringResource(R.string.money_income))
+                    Key(MoneyTones.spend.accent, stringResource(R.string.insights_spend))
+                }
             }
 
-            if (s.income > 0 && s.emiDue > 0) {
+            // 5. EMI load.
+            if (s.income > 0 && s.emiDue > 0) InsightCard {
                 val ratio = (s.emiDue * 100 / s.income).toInt()
-                ChartCard(stringResource(R.string.insights_emi_ratio, ratio)) {
-                    Text(stringResource(if (ratio < 50) R.string.insights_emi_ratio_ok else R.string.insights_emi_ratio_high), style = MaterialTheme.typography.bodyLarge, color = if (ratio < 50) c.onSurfaceVariant else c.error)
+                val high = ratio >= 50
+                Text(stringResource(R.string.insights_emi_load), style = MaterialTheme.typography.titleMedium)
+                Box(Modifier.fillMaxWidth().padding(top = Dimens.md), contentAlignment = Alignment.BottomCenter) {
+                    GaugeChart(ratio / 100f, if (high) c.error else MoneyTones.emi.accent, stringResource(R.string.insights_emi_ratio, ratio), size = 200.dp)
+                    Text("$ratio%", style = MaterialTheme.typography.headlineMediumEmphasized.tabular(), color = if (high) c.error else c.onSurface)
                 }
+                Text(stringResource(R.string.insights_emi_ratio, ratio), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(top = Dimens.md), textAlign = TextAlign.Center)
+                Text(stringResource(if (high) R.string.insights_emi_ratio_high else R.string.insights_emi_ratio_ok), style = MaterialTheme.typography.bodyMedium,
+                    color = if (high) c.error else c.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }
 }
 
 @Composable
-private fun ChartCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), shape = MaterialTheme.shapes.extraLarge, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(Dimens.lg), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
+private fun InsightCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = MaterialTheme.shapes.extraLarge, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Dimens.xl)) { content() }
+    }
+}
+
+/** Dot + label above value + percent: one segment of the split bar. */
+@Composable
+private fun Stat(color: Color, label: String, value: String, percent: Int, modifier: Modifier) {
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(color, CircleShape))
+            Spacer(Modifier.width(Dimens.xs))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Text(value, style = MaterialTheme.typography.titleSmall.tabular(), maxLines = 1)
+        Text("$percent%", style = MaterialTheme.typography.labelSmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun Empty() = Text(stringResource(R.string.insights_no_data), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Key(color: Color, label: String, dashed: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (dashed) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { repeat(3) { Box(Modifier.size(5.dp, 3.dp).background(color, CircleShape)) } }
+        else Box(Modifier.size(width = 16.dp, height = 3.dp).background(color, CircleShape))
+        Spacer(Modifier.width(Dimens.xs))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

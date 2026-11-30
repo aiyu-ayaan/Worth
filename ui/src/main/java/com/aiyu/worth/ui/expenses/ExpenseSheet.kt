@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -27,7 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.aiyu.worth.ui.income.IncomeSheet
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +65,8 @@ fun ExpenseSheet(
     categories: List<Category>,
     incomes: List<IncomeSource>,
     lastPaidFrom: Long?,
+    /** Creates an income from inside the sheet and returns its id, so Paid from can never stay empty. */
+    addIncome: suspend (IncomeSource) -> Long,
     onSave: (Expense) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -68,11 +74,14 @@ fun ExpenseSheet(
     val today = LocalDate.now()
     var amount by rememberSaveable { mutableStateOf(initial?.let { money.toInput(it.amountMinor) } ?: "") }
     var categoryId by rememberSaveable { mutableLongStateOf(initial?.categoryId ?: categories.firstOrNull()?.id ?: 0L) }
-    val defaultIncome = initial?.incomeId
+    // Paid from is mandatory (D21): last used income by default, the user can pick another.
+    val defaultIncome = initial?.incomeId?.takeIf { id -> incomes.any { it.id == id } }
         ?: lastPaidFrom?.takeIf { id -> incomes.any { it.id == id } }
         ?: incomes.firstOrNull { it.type == IncomeType.SALARY }?.id
         ?: incomes.firstOrNull()?.id
-    var incomeId by rememberSaveable { mutableStateOf(if (initial == null) defaultIncome else initial.incomeId) }
+    var incomeId by rememberSaveable { mutableStateOf(defaultIncome) }
+    var addingIncome by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var day by rememberSaveable { mutableLongStateOf(initial?.spentEpochDay ?: today.toEpochDay()) }
     var method by rememberSaveable { mutableStateOf(initial?.method ?: PayMethod.UPI) }
     var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
@@ -110,12 +119,13 @@ fun ExpenseSheet(
                 Icon(c.icon, contentDescription = null)
                 Text(c.name)
             }
-            if (incomes.isNotEmpty()) {
-                Label(R.string.expense_paid_from)
-                ChipRow(listOf<IncomeSource?>(null) + incomes, { it?.id == incomeId }, { incomeId = it?.id }) { s ->
-                    if (s != null) Icon(s.type.icon, contentDescription = null)
-                    Text(s?.name ?: stringResource(R.string.common_none))
-                }
+            Label(R.string.expense_paid_from)
+            if (incomes.isEmpty()) {
+                Text(stringResource(R.string.expense_paid_from_needed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            }
+            ChipRow(incomes + listOf<IncomeSource?>(null), { it != null && it.id == incomeId }, { if (it == null) addingIncome = true else incomeId = it.id }) { s ->
+                Icon(s?.type?.icon ?: Icons.Rounded.Add, contentDescription = null)
+                Text(s?.name ?: stringResource(R.string.expense_add_income))
             }
             Label(R.string.expense_method)
             ChipRow(PayMethod.entries, { it == method }, { method = it }) { Text(stringResource(it.label)) }
@@ -145,11 +155,15 @@ fun ExpenseSheet(
                         )
                     )
                 },
-                enabled = (parsed ?: 0) > 0 && categoryId != 0L,
+                enabled = (parsed ?: 0) > 0 && categoryId != 0L && incomeId != null,
                 modifier = Modifier.fillMaxWidth().padding(top = Dimens.lg).heightIn(min = 56.dp),
             ) { Text(stringResource(R.string.common_save)) }
         }
     }
+    if (addingIncome) IncomeSheet(null, onSave = { src ->
+        addingIncome = false
+        scope.launch { incomeId = addIncome(src) }
+    }, onDismiss = { addingIncome = false })
 }
 
 

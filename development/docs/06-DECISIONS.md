@@ -16,7 +16,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D10 | Bottom sheets: `skipPartiallyExpanded = true` for forms (Clavis), default for pickers (Findex) | Both sibling patterns, each where it fits. |
 | D11 | Charts drawn with Compose `Canvas`, no chart library | Full control over theme tones, motion and accessibility; small APK; no extra dependency. |
 | D12 | No `INTERNET` permission in MVP | Finance data stays on device; nothing to update yet. A GitHub updater like Clavis D24 can be added later with a new decision. |
-| D13 | Default currency INR (from locale when region is IN), picker at setup; no conversion | First target user is in India; multi-currency is out of scope. |
+| D13 | Default currency **INR on every device** (revised: was locale-based, which showed $ on non-Indian locales); change it in Settings → Currency; no conversion | First target user is in India; multi-currency is out of scope. |
 | D14 | Seed color indigo `#4F46E5`, tertiary amber; dynamic color default on | Trust tone for finance; distinct from Findex teal on the launcher. |
 | D15 | `ui-ux-pro-max` glassmorphism / custom font suggestions rejected | Conflict with MD3 tonal surfaces and with the sibling look. |
 | D16 | Navigation Compose type-safe routes + one `SharedTransitionLayout` around the `NavHost` | Same as Clavis; enables container transforms between any two destinations. |
@@ -24,14 +24,14 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D18 | `android:allowBackup="false"` | Finance data leaves the device only through the user's own JSON backup (M9), never silently through cloud auto-backup. |
 | D19 | Navigation: **floating pill bottom bar** (Rewire `FloatingNavBar`) with four tabs Income · Loans · Expenses · Insights; **no Home tab or dashboard screen**; app opens on Expenses; Settings is a gear on the Insights top bar (D20); month summary sits at the top of Expenses, waterfall and donut in Insights | Owner asked for bottom navigation like `../Rewire` and for no extra Home screen. Rewire's pill keeps five-or-fewer tabs readable at 360dp and hides on scroll. Supersedes D9. |
 | D20 | Settings only from a gear on the **Insights** top bar | Owner request; other tabs keep their top bars clean. |
-| D21 | Expenses link to an income (`expense.incomeId`, SET NULL); income detail works per **pay cycle** (payday to payday), the global summary per calendar month | Lets each salary show credited → EMIs → spent → left; a pay cycle matches how a salaried person actually runs out of money. |
+| D21 | Expenses link to an income (`expense.incomeId`, SET NULL); **Paid from is mandatory in the UI** (default: last used income, user can pick another or add one inline); income detail works per **pay cycle** (payday to payday), the global summary per calendar month | Lets each salary show credited → EMIs → spent → left; a pay cycle matches how a salaried person actually runs out of money. |
 | D22 | Headline metric is **Safe to spend per day** | Designed for a user who loses track of money: one honest number beats totals. |
 
 ## Open (need the owner's sign-off; defaults applied until answered)
 
 | ID | Question | Default used now |
 |----|----------|------------------|
-| O1 | Default currency: always INR, or picked at onboarding? | Locale-based default (INR in India), picker at setup (D13). |
+| O1 | ~~Default currency~~ Answered: INR default, changeable in Settings (D13). | — |
 | O2 | The request said "create a book with proper animation". Was this the landing/onboarding flow, or a separate "book" feature (for example a ledger / passbook view)? | Treated as the animated landing + onboarding walkthrough. No separate book feature is planned until confirmed. |
 | O3 | MVP leaves out cloud sync, SMS parsing, multi-user, app lock. OK? | Out of MVP, listed as post-MVP in [`01-PRODUCT.md`](01-PRODUCT.md) §4. |
 | O4 | Should the app lock (biometric) be in MVP since it holds salary data? | Post-MVP. |

@@ -18,6 +18,13 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.aiyu.worth.core.db.Expense
+import com.aiyu.worth.core.money.loanStatus
+import com.aiyu.worth.ui.expenses.ExpenseSheet
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -97,6 +104,9 @@ fun IncomeDetailScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var addingExpense by rememberSaveable { mutableStateOf(false) }
+    var editingExpense by remember { mutableStateOf<Expense?>(null) }
+    val addExpenseLabel = stringResource(R.string.expense_add)
 
     Scaffold(
         modifier = Modifier.sharedBoundsOrSelf(SharedKeys.income(incomeId), MaterialTheme.shapes.large),
@@ -113,16 +123,31 @@ fun IncomeDetailScreen(
                 },
             )
         },
+        floatingActionButton = {
+            // Centralized: spend straight from this income; Paid from is preset to it.
+            ExtendedFloatingActionButton(
+                onClick = { addingExpense = true },
+                icon = { Icon(Icons.Rounded.Add, null) },
+                text = { Text(addExpenseLabel) },
+                modifier = Modifier.semantics { contentDescription = addExpenseLabel },
+            )
+        },
     ) { padding ->
         if (source == null) return@Scaffold
         val cycle = remember(ledger, cycleDay) {
             incomeCycle(source, LocalDate.ofEpochDay(cycleDay), today, ledger.entries, ledger.loans, ledger.payments, ledger.expenses)
         }
         val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
+        val linkedStatuses = remember(ledger, incomeId) {
+            ledger.loans.filter { it.linkedIncomeId == incomeId && it.closedEpochDay == null }.map { loanStatus(it, ledger.payments, today) }
+        }
+        val cycleExpenses = remember(ledger, cycle) {
+            ledger.expenses.filter { it.incomeId == incomeId && it.spentEpochDay in cycle.start.toEpochDay()..cycle.end.toEpochDay() }
+        }
         val c = MaterialTheme.colorScheme
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + Dimens.xxl),
+            contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(Dimens.xxs),
         ) {
             item {
@@ -207,22 +232,32 @@ fun IncomeDetailScreen(
                     }
                 }
             }
-            if (cycle.emis.isEmpty()) item { Text(stringResource(R.string.income_no_emis), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(Dimens.xs)) }
-            items(cycle.emis.size) { i ->
-                val due = cycle.emis[i]
-                val shape = groupedShape(i, cycle.emis.size)
+            // Every linked EMI, not only those due in this cycle: an EMI due 5 Dec still belongs to this salary.
+            if (linkedStatuses.isEmpty()) item { Text(stringResource(R.string.income_no_emis), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(Dimens.xs)) }
+            items(linkedStatuses.size, key = { "loan" + linkedStatuses[it].loan.id }) { i ->
+                val st = linkedStatuses[i]
+                val inCycle = cycle.emis.firstOrNull { it.loan.id == st.loan.id }
+                val shape = groupedShape(i, linkedStatuses.size)
                 ListItem(
-                    headlineContent = { Text(due.loan.name) },
-                    supportingContent = { Text(due.installment.dueDate.format(shortDate)) },
-                    leadingContent = { ToneIcon(due.loan.type.icon, toneOf(due.loan.toneKey), size = 40.dp) },
+                    headlineContent = { Text(st.loan.name) },
+                    supportingContent = {
+                        Text(
+                            when {
+                                inCycle != null -> inCycle.installment.dueDate.format(shortDate)
+                                st.next != null -> stringResource(R.string.income_emi_next, st.next!!.installment.dueDate.format(shortDate))
+                                else -> stringResource(R.string.loan_all_paid)
+                            }
+                        )
+                    },
+                    leadingContent = { ToneIcon(st.loan.type.icon, toneOf(st.loan.toneKey), size = 40.dp) },
                     trailingContent = {
                         Column(horizontalAlignment = Alignment.End) {
-                            MoneyText(due.installment.amount, style = MaterialTheme.typography.titleSmall, animate = false)
-                            EmiStateChip(due.state)
+                            MoneyText(inCycle?.installment?.amount ?: st.loan.emiMinor, style = MaterialTheme.typography.titleSmall, animate = false)
+                            if (inCycle != null) EmiStateChip(inCycle.state) else Text(stringResource(R.string.income_emi_not_this_cycle), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                         }
                     },
                     colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
-                    modifier = Modifier.clip(shape).clickable { onOpenLoan(due.loan.id) },
+                    modifier = Modifier.clip(shape).clickable { onOpenLoan(st.loan.id) },
                 )
             }
             item { SectionHeader(stringResource(R.string.income_spent_from)) }
@@ -240,8 +275,30 @@ fun IncomeDetailScreen(
                     }
                 }
             }
+            items(cycleExpenses.size, key = { "e" + cycleExpenses[it].id }) { i ->
+                val e = cycleExpenses[i]
+                val cat = categories[e.categoryId]
+                val shape = groupedShape(i, cycleExpenses.size)
+                ListItem(
+                    headlineContent = { Text(cat?.name ?: "") },
+                    supportingContent = { Text(listOfNotNull(java.time.LocalDate.ofEpochDay(e.spentEpochDay).format(shortDate), e.note.takeIf { it.isNotBlank() }).joinToString(" · ")) },
+                    leadingContent = { if (cat != null) ToneIcon(cat.icon, cat.tone, size = 36.dp) },
+                    trailingContent = { Text(money.negative(e.amountMinor), style = MaterialTheme.typography.titleSmall) },
+                    colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                    modifier = Modifier.padding(top = if (i == 0) Dimens.md else 0.dp).clip(shape).clickable { editingExpense = e },
+                )
+            }
         }
 
+        if (addingExpense || editingExpense != null) ExpenseSheet(
+            initial = editingExpense,
+            categories = ledger.categories,
+            incomes = ledger.sources,
+            lastPaidFrom = source.id,
+            addIncome = { vm.repo.saveIncome(it) },
+            onSave = { e -> vm.act { saveExpense(e) }; addingExpense = false; editingExpense = null },
+            onDismiss = { addingExpense = false; editingExpense = null },
+        )
         if (linking) LinkEmisSheet(source, ledger.loans, ledger.sources, onSave = { ids -> vm.act { replaceLinks(source.id, ids) }; linking = false }, onAddLoan = { linking = false; onAddLoan(source.id) }, onDismiss = { linking = false })
         if (receiving) ReceiveDialog(cycle.expected, defaultDay = if (today in cycle.start..cycle.end) today else cycle.start, onSave = { amount, day -> vm.act { markReceived(source.id, amount, day) }; receiving = false }, onDismiss = { receiving = false })
     }

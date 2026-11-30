@@ -136,7 +136,7 @@ animation). Undo snackbar after unlink and move.
   snackbar, 5 s); tap to edit in the quick-add sheet.
 - **Quick-add sheet** (`skipPartiallyExpanded`): the large amount display at the top (counts as digits are typed),
   custom keypad (digits, `.`, backspace; long-press backspace clears), category chips (recent first), **Paid from**
-  chip row (incomes; default last used, else the first salary; "None" allowed), date chip (Today / Yesterday /
+  chip row (**required**: incomes, default last used, else the first salary; a "+ Add income" chip creates one inline), date chip (Today / Yesterday /
   pick), method chips, optional note, Save. Save closes the sheet and the new row animates
   into the list.
 - **Categories**: grouped list, reorder by drag (with move up / down buttons as an alternative), add / edit sheet
