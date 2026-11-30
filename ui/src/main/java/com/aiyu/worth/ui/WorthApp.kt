@@ -14,26 +14,32 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -43,30 +49,62 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.aiyu.worth.core.money.MonthKey
+import com.aiyu.worth.core.settings.ThemeMode
 import com.aiyu.worth.ui.components.BottomBarInsets
 import com.aiyu.worth.ui.components.FloatingNavBar
 import com.aiyu.worth.ui.components.LocalBottomBarInsets
 import com.aiyu.worth.ui.components.LocalSharedTransitionScope
 import com.aiyu.worth.ui.components.ProvideNavAnimatedScope
+import com.aiyu.worth.ui.expenses.ExpensesScreen
+import com.aiyu.worth.ui.income.IncomeDetailScreen
+import com.aiyu.worth.ui.income.IncomeScreen
+import com.aiyu.worth.ui.insights.InsightsScreen
+import com.aiyu.worth.ui.loans.AddLoanScreen
+import com.aiyu.worth.ui.loans.LoanDetailScreen
+import com.aiyu.worth.ui.loans.LoansScreen
+import com.aiyu.worth.ui.navigation.AddLoanRoute
 import com.aiyu.worth.ui.navigation.ExpensesRoute
+import com.aiyu.worth.ui.navigation.IncomeDetailRoute
 import com.aiyu.worth.ui.navigation.IncomeRoute
 import com.aiyu.worth.ui.navigation.InsightsRoute
+import com.aiyu.worth.ui.navigation.LoanDetailRoute
 import com.aiyu.worth.ui.navigation.LoansRoute
-import com.aiyu.worth.ui.navigation.Section
 import com.aiyu.worth.ui.navigation.SettingsRoute
 import com.aiyu.worth.ui.navigation.Tab
-import com.aiyu.worth.ui.shell.SectionPlaceholderScreen
+import com.aiyu.worth.ui.settings.SettingsScreen
 import com.aiyu.worth.ui.theme.WorthTheme
+import com.aiyu.worth.ui.util.LocalMoney
+import com.aiyu.worth.ui.util.MoneyFormat
+import java.time.LocalDate
 
-/** App shell: theme, floating pill bottom navigation (D19), one SharedTransitionLayout around the NavHost (D16). */
+/** App shell: theme from settings, floating pill bottom navigation (D19), one SharedTransitionLayout around the NavHost (D16). */
 @Composable
 fun WorthApp(onReady: () -> Unit) {
-    WorthTheme {
-        LaunchedEffect(Unit) { onReady() }
+    val vm: AppViewModel = hiltViewModel()
+    val ledger by vm.ledger.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val l = ledger
+    val s = settings
+    // The system splash stays up until the first Room and DataStore values arrive, so no empty flash.
+    if (l == null || s == null) return
+    LaunchedEffect(Unit) { onReady() }
+
+    val dark = when (s.themeMode) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
+    val money = remember(s.currencyCode) { MoneyFormat(s.currencyCode) }
+    val context = LocalContext.current
+    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
+
+    WorthTheme(darkTheme = dark, dynamicColor = s.dynamicColor) {
+    CompositionLocalProvider(LocalMoney provides money) {
         val navController = rememberNavController()
         val entry by navController.currentBackStackEntryAsState()
         val current = entry?.destination
         val onTab = current.tab() != null
+        // Expenses and Insights look at the same month.
+        var monthValue by rememberSaveable { mutableIntStateOf(MonthKey.of(LocalDate.now()).value) }
+        val month = MonthKey(monthValue)
 
         // The pill floats over content (no reserved strip). Scrolling down tucks it away, scrolling up brings it back (Rewire).
         var scrolledAway by remember { mutableStateOf(false) }
@@ -86,32 +124,59 @@ fun WorthApp(onReady: () -> Unit) {
 
         Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
             CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp)) {
-            SharedTransitionLayout {
-                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = ExpensesRoute,
-                        enterTransition = {
-                            if (isTabSwitch()) fadeThroughIn(effects) else sharedAxisEnter(spatial, effects, forward = true)
-                        },
-                        exitTransition = {
-                            if (isTabSwitch()) fadeOut(effects) else sharedAxisExit(spatial, effects, forward = true)
-                        },
-                        popEnterTransition = {
-                            if (isTabSwitch()) fadeThroughIn(effects) else sharedAxisEnter(spatial, effects, forward = false)
-                        },
-                        // Predictive back: the outgoing screen shrinks while the gesture is dragged (Findex).
-                        popExitTransition = { scaleOut(targetScale = 0.9f, animationSpec = effects) + fadeOut(effects) },
-                    ) {
-                        val openSettings = { navController.navigate(SettingsRoute) }
-                        section<IncomeRoute>(Section.Income, onBack = null, onOpenSettings = openSettings)
-                        section<LoansRoute>(Section.Loans, onBack = null, onOpenSettings = openSettings)
-                        section<ExpensesRoute>(Section.Expenses, onBack = null, onOpenSettings = openSettings)
-                        section<InsightsRoute>(Section.Insights, onBack = null, onOpenSettings = openSettings)
-                        section<SettingsRoute>(Section.Settings, onBack = { navController.popBackStack() })
+                SharedTransitionLayout {
+                    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = ExpensesRoute,
+                            enterTransition = { if (isTabSwitch()) fadeThroughIn(effects) else sharedAxisEnter(spatial, effects, forward = true) },
+                            exitTransition = { if (isTabSwitch()) fadeOut(effects) else sharedAxisExit(spatial, effects, forward = true) },
+                            popEnterTransition = { if (isTabSwitch()) fadeThroughIn(effects) else sharedAxisEnter(spatial, effects, forward = false) },
+                            // Predictive back: the outgoing screen shrinks while the gesture is dragged (Findex).
+                            popExitTransition = { scaleOut(targetScale = 0.9f, animationSpec = effects) + fadeOut(effects) },
+                        ) {
+                            val openLoan = { id: Long -> navController.navigate(LoanDetailRoute(id)) }
+                            val openIncome = { id: Long -> navController.navigate(IncomeDetailRoute(id)) }
+                            composable<ExpensesRoute> {
+                                ProvideNavAnimatedScope(this) {
+                                    ExpensesScreen(vm, l, s.lastPaidFromIncomeId, month, { monthValue = it.value }, openLoan, { navController.navigate(AddLoanRoute()) })
+                                }
+                            }
+                            composable<IncomeRoute> {
+                                ProvideNavAnimatedScope(this) { IncomeScreen(vm, l, openIncome, onLinkUnlinked = openIncome) }
+                            }
+                            composable<LoansRoute> {
+                                ProvideNavAnimatedScope(this) {
+                                    LoansScreen(l, openLoan, onAdd = { navController.navigate(AddLoanRoute()) }, onLinkUnlinked = {
+                                        l.sources.firstOrNull()?.let { openIncome(it.id) } ?: navController.openTab(Tab.Income)
+                                    })
+                                }
+                            }
+                            composable<InsightsRoute> {
+                                ProvideNavAnimatedScope(this) { InsightsScreen(l, month, { monthValue = it.value }) { navController.navigate(SettingsRoute) } }
+                            }
+                            composable<SettingsRoute> {
+                                ProvideNavAnimatedScope(this) { SettingsScreen(vm, s, version) { navController.popBackStack() } }
+                            }
+                            composable<IncomeDetailRoute> { e ->
+                                val id = e.toRoute<IncomeDetailRoute>().id
+                                ProvideNavAnimatedScope(this) {
+                                    IncomeDetailScreen(vm, l, id, { navController.popBackStack() }, openLoan, onAddLoan = { navController.navigate(AddLoanRoute(incomeId = it)) })
+                                }
+                            }
+                            composable<LoanDetailRoute> { e ->
+                                val id = e.toRoute<LoanDetailRoute>().id
+                                ProvideNavAnimatedScope(this) {
+                                    LoanDetailScreen(vm, l, id, { navController.popBackStack() }, onEdit = { navController.navigate(AddLoanRoute(loanId = id)) }, onOpenIncome = openIncome)
+                                }
+                            }
+                            composable<AddLoanRoute> { e ->
+                                val r = e.toRoute<AddLoanRoute>()
+                                ProvideNavAnimatedScope(this) { AddLoanScreen(vm, l, r.loanId, r.incomeId) { navController.popBackStack() } }
+                            }
+                        }
                     }
                 }
-            }
             }
             AnimatedVisibility(
                 visible = onTab && !scrolledAway,
@@ -127,6 +192,7 @@ fun WorthApp(onReady: () -> Unit) {
             }
         }
     }
+    }
 }
 
 /** Standard bottom-nav behavior: one back stack per tab, reselect restores it, Back from a tab returns to Expenses (start). */
@@ -140,10 +206,6 @@ private fun NavDestination?.tab(): Tab? = this?.let { d -> Tab.entries.firstOrNu
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch() =
     initialState.destination.tab() != null && targetState.destination.tab() != null
-
-private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.section(
-    section: Section, noinline onBack: (() -> Unit)?, noinline onOpenSettings: (() -> Unit)? = null,
-) = composable<T> { ProvideNavAnimatedScope(this) { SectionPlaceholderScreen(section, onBack, onOpenSettings) } }
 
 /** M3 fade-through for peer destinations (tab switches): fade + slight scale up, no direction. */
 private fun fadeThroughIn(effects: FiniteAnimationSpec<Float>): EnterTransition =

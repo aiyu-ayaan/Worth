@@ -1,0 +1,205 @@
+package com.aiyu.worth.ui.loans
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.aiyu.worth.core.data.Ledger
+import com.aiyu.worth.core.money.EmiState
+import com.aiyu.worth.core.money.loanStatus
+import com.aiyu.worth.core.money.stateOf
+import com.aiyu.worth.ui.AppViewModel
+import com.aiyu.worth.ui.R
+import com.aiyu.worth.ui.charts.BalanceLineChart
+import com.aiyu.worth.ui.charts.DonutChart
+import com.aiyu.worth.ui.components.EmiStateChip
+import com.aiyu.worth.ui.components.LegendRow
+import com.aiyu.worth.ui.components.MoneyText
+import com.aiyu.worth.ui.components.SectionHeader
+import com.aiyu.worth.ui.components.SharedKeys
+import com.aiyu.worth.ui.components.groupedShape
+import com.aiyu.worth.ui.components.mediumDate
+import com.aiyu.worth.ui.components.sharedBoundsOrSelf
+import com.aiyu.worth.ui.components.shortDate
+import com.aiyu.worth.ui.income.IncomeSheet
+import com.aiyu.worth.ui.theme.Dimens
+import com.aiyu.worth.ui.util.LocalMoney
+import com.aiyu.worth.ui.util.label
+import java.time.LocalDate
+
+/** Loan detail: outstanding, payoff, principal vs interest, balance curve, paid-from link, schedule (05 §6). */
+@Composable
+fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () -> Unit, onEdit: () -> Unit, onOpenIncome: (Long) -> Unit) {
+    val money = LocalMoney.current
+    val today = remember { LocalDate.now() }
+    val loan = ledger.loans.firstOrNull { it.id == loanId }
+    var menu by remember { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var addingIncome by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+
+    Scaffold(
+        modifier = Modifier.sharedBoundsOrSelf(SharedKeys.loan(loanId), MaterialTheme.shapes.large),
+        topBar = {
+            TopAppBar(
+                title = { Text(loan?.name ?: "") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back)) } },
+                actions = {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more)) }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.common_edit)) }, onClick = { menu = false; onEdit() })
+                        if (loan != null) DropdownMenuItem(
+                            text = { Text(stringResource(if (loan.closedEpochDay == null) R.string.loan_close else R.string.loan_reopen)) },
+                            onClick = { menu = false; vm.act { saveLoan(loan.copy(closedEpochDay = if (loan.closedEpochDay == null) today.toEpochDay() else null)) } },
+                        )
+                        DropdownMenuItem(text = { Text(stringResource(R.string.common_delete)) }, onClick = { menu = false; deleting = true })
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        if (loan == null) return@Scaffold
+        val st = remember(ledger, loanId) { loanStatus(loan, ledger.payments, today) }
+        val paidNumbers = remember(ledger) { ledger.payments.filter { it.loanId == loanId }.map { it.installmentNo }.toSet() }
+        val c = MaterialTheme.colorScheme
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + Dimens.xxl),
+            verticalArrangement = Arrangement.spacedBy(Dimens.xxs),
+        ) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainerHigh), shape = MaterialTheme.shapes.extraLargeIncreased, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                        Text(stringResource(R.string.loan_outstanding), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                        MoneyText(st.outstanding, style = MaterialTheme.typography.displaySmallEmphasized, color = c.primary)
+                        Text(listOf(stringResource(loan.type.label), loan.lender).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                        LinearWavyProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth())
+                        Text(stringResource(R.string.loan_progress, st.paidCount, st.schedule.size), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            item {
+                val next = st.next
+                Card(colors = CardDefaults.cardColors(containerColor = if (next?.state == EmiState.OVERDUE) c.errorContainer else c.surfaceContainer), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth().padding(top = Dimens.md)) {
+                    Row(Modifier.padding(Dimens.lg), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.loan_next_due), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                            if (next == null) Text(stringResource(R.string.loan_all_paid), style = MaterialTheme.typography.titleLarge)
+                            else {
+                                MoneyText(next.installment.amount, style = MaterialTheme.typography.titleLarge, animate = false)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(next.installment.dueDate.format(mediumDate), style = MaterialTheme.typography.bodyMedium)
+                                    Spacer(Modifier.width(Dimens.sm))
+                                    EmiStateChip(next.state)
+                                }
+                            }
+                        }
+                        if (next != null) Button(onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            vm.act { markPaid(loan, next.installment.number, next.installment.amount, today) }
+                        }) { Text(stringResource(R.string.expense_mark_paid)) }
+                    }
+                }
+            }
+            item {
+                val income = loan.linkedIncomeId?.let { id -> ledger.sources.firstOrNull { it.id == id } }
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.loan_paid_from)) },
+                    supportingContent = { Text(income?.name ?: stringResource(R.string.loan_paid_from_none)) },
+                    trailingContent = { if (income != null) TextButton(onClick = { onOpenIncome(income.id) }) { Text(income.name) } },
+                    colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                    modifier = Modifier.padding(top = Dimens.md).clip(MaterialTheme.shapes.large).clickable { picking = true },
+                )
+            }
+            item {
+                SectionHeader(stringResource(R.string.loan_principal_paid) + " · " + stringResource(R.string.loan_interest))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    DonutChart(
+                        listOf(loan.principalMinor to c.primary, st.totalInterest to c.tertiary),
+                        summary = stringResource(R.string.loan_principal_paid) + " " + money.whole(loan.principalMinor) + ", " + stringResource(R.string.loan_interest) + " " + money.whole(st.totalInterest),
+                        size = 120.dp, thickness = 18.dp,
+                    )
+                    Spacer(Modifier.width(Dimens.lg))
+                    Column(Modifier.weight(1f)) {
+                        LegendRow(c.primary, stringResource(R.string.loan_principal_paid), money.whole(loan.principalMinor))
+                        LegendRow(c.tertiary, stringResource(R.string.loan_interest), money.whole(st.totalInterest))
+                        LegendRow(c.secondary, stringResource(R.string.loan_preview_total), money.whole(loan.principalMinor + st.totalInterest))
+                    }
+                }
+            }
+            item {
+                SectionHeader(stringResource(R.string.loan_balance))
+                BalanceLineChart(
+                    listOf(loan.principalMinor) + st.schedule.map { it.balanceAfter },
+                    marker = st.paidCount,
+                    color = c.primary,
+                    summary = stringResource(R.string.loan_progress, st.paidCount, st.schedule.size),
+                )
+            }
+            item { SectionHeader(stringResource(R.string.loan_schedule)) }
+            items(st.schedule.size, key = { st.schedule[it].number }) { i ->
+                val row = st.schedule[i]
+                val state = loan.stateOf(row, paidNumbers, today)
+                val manual = row.number in paidNumbers
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.loan_row, row.number, row.dueDate.format(shortDate)) + " · " + money.whole(row.amount)) },
+                    supportingContent = { Text(stringResource(R.string.loan_row_split, money.whole(row.principal), money.whole(row.interest), money.whole(row.balanceAfter)), style = MaterialTheme.typography.bodySmall) },
+                    trailingContent = { EmiStateChip(state) },
+                    colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                    modifier = Modifier.clip(groupedShape(i, st.schedule.size)).clickable(enabled = state != EmiState.PAID || manual) {
+                        vm.act { if (manual) markUnpaid(loan, row.number) else markPaid(loan, row.number, row.amount, today) }
+                    },
+                )
+            }
+        }
+        if (picking) PaidFromSheet(loan.linkedIncomeId, ledger.sources, ledger.loans, onPick = { id -> vm.act { setPaidFrom(loan.id, id) }; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
+        if (addingIncome) IncomeSheet(null, onSave = { s -> addingIncome = false; vm.act { val id = saveIncome(s); setPaidFrom(loan.id, id) } }, onDismiss = { addingIncome = false })
+        if (deleting) AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.loan_delete_title, loan.name)) },
+            text = { Text(stringResource(R.string.loan_delete_body)) },
+            confirmButton = { TextButton(onClick = { deleting = false; onBack(); vm.act { deleteLoan(loan) } }) { Text(stringResource(R.string.common_delete)) } },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+}

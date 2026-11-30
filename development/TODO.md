@@ -49,45 +49,50 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] `onboarded` start-destination switch
 
 ## M4 — Month summary on Expenses (#6)
-- [ ] Expenses top bar with month switcher + month picker sheet
-- [ ] Month hero card (safe to spend today, count-up left, income/EMI/spent tiles, wavy progress)
-- [ ] Upcoming EMI strip with long-press mark paid
-- [ ] FAB menu (expense / income / loan)
-- [ ] Empty states
+- [x] Expenses top bar with month switcher (‹ ›)
+- [ ] Month picker sheet
+- [x] Month hero card (safe to spend today, count-up left, income/EMI/spent tiles, wavy progress)
+- [x] Upcoming EMI strip with long-press mark paid
+- [x] FAB menu (expense / income / loan)
+- [x] Empty states
 
 ## M5 — Income and EMI linking (#7)
-- [ ] Income list + add/edit sheet
-- [ ] Income detail per pay cycle: credited vs expected, EMIs reserved, spent from this salary, left, safe to spend per day, pace warning
-- [ ] Link EMIs sheet (multi-select, move between incomes with confirm, live take-home preview, one transaction)
-- [ ] Unlinked-EMIs chip on Income and Loans tab headers
+- [x] Income list + add/edit sheet
+- [x] Income detail per pay cycle: credited vs expected, EMIs reserved, spent from this salary, left, safe to spend per day, pace warning
+- [x] Link EMIs sheet (multi-select, "will move" label, live take-home preview, one transaction)
+- [ ] Confirm dialog before moving an EMI from another income
+- [x] Unlinked-EMIs chip on Income and Loans tab headers
 - [ ] Setup prompt "Do you pay any EMIs from this salary?" → Add loan pre-filled
-- [ ] Mark month received + history
-- [ ] Delete with unlink warning
+- [x] Mark received per cycle (credited vs expected)
+- [ ] Received history list
+- [x] Delete with unlink warning
 
 ## M6 — Loans (#8)
-- [ ] Loan list (Active / Closed, totals)
-- [ ] Add/edit loan with live EMI preview and bank-EMI override
-- [ ] Paid-from sheet (single choice, None, + Add income inline) on add/edit loan and loan detail
-- [ ] Loan detail: payoff progress, principal/interest donut, balance line, schedule, mark paid / unpaid
-- [ ] Close / delete loan, auto-close when fully paid
+- [x] Loan list (Active / Closed, totals)
+- [x] Add/edit loan with live EMI preview and bank-EMI override
+- [x] Paid-from sheet (single choice, None, + Add income inline) on add/edit loan and loan detail
+- [x] Loan detail: payoff progress, principal/interest donut, balance line, schedule, mark paid / unpaid
+- [x] Close / delete loan, auto-close when fully paid
 
 ## M7 — Expenses and budgets (#9)
-- [ ] Quick-add sheet with keypad, category chips, paid-from income chips, date and method chips
-- [ ] Month list with day sections, filters, swipe delete + undo, edit
+- [x] Quick-add sheet with keypad, category chips, paid-from income chips, date and method chips
+- [x] Month list with day sections, swipe delete + undo, edit
+- [ ] Filters (category, method, paid from)
 - [ ] Categories screen (add/edit/archive/reorder) and category detail
 - [ ] Per-category monthly budget with progress and warnings
 
 ## M8 — Insights (#10)
-- [ ] Settings gear on the Insights top bar (only entry to Settings)
+- [x] Settings gear on the Insights top bar (only entry to Settings)
 - [ ] Month / 6M / 12M tabs
-- [ ] Waterfall (income → EMIs → spent → left), income vs spend bars, spend trend line, category donut, EMI-to-income gauge
+- [x] Waterfall (income → EMIs → spent → left), 6-month income vs spend bars, category donut, EMI-to-income ratio
+- [ ] Spend trend line
 - [ ] Chart tap tooltips, semantics summaries, "View as table"
 
 ## M9 — Settings and data (#11)
-- [ ] Theme, dynamic color, currency, budget start day
+- [x] Theme, dynamic color, currency (budget start day not yet)
 - [ ] CSV export, JSON backup and validated restore (SAF)
 - [ ] Erase all data with typed confirmation
-- [ ] About
+- [x] About
 
 ## M10 — Motion and polish (#12)
 - [ ] All shared transitions from the `02-ARCHITECTURE.md` §4 table, both directions

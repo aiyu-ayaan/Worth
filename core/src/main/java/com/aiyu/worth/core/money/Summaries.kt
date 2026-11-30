@@ -162,6 +162,8 @@ data class IncomeCycle(
     val spentByCategory: List<Pair<Long, Long>>,
     val daysLeft: Int,
     val timeFraction: Float,
+    /** Today falls inside this cycle; pace only means something then. */
+    val isCurrent: Boolean,
 ) {
     val expected: Long get() = source.amountMinor
     val base: Long get() = credited ?: expected
@@ -170,7 +172,7 @@ data class IncomeCycle(
     val safeToSpendPerDay: Long? get() = if (daysLeft > 0) left.coerceAtLeast(0) / daysLeft else null
     val usedFraction: Float get() = if (base > 0) (emiTotal + spent).toFloat() / base else 0f
     /** Spending runs ahead of the calendar by more than 15 points. */
-    val paceWarning: Boolean get() = daysLeft > 0 && usedFraction - timeFraction > 0.15f
+    val paceWarning: Boolean get() = isCurrent && usedFraction - timeFraction > 0.15f
 }
 
 fun incomeCycle(
@@ -204,6 +206,7 @@ fun incomeCycle(
         spentByCategory = spentHere.groupBy { it.categoryId }.map { (k, v) -> k to v.sumOf { it.amountMinor } }.sortedByDescending { it.second },
         daysLeft = daysLeft.toInt(),
         timeFraction = ((length - daysLeft).toFloat() / length).coerceIn(0f, 1f),
+        isCurrent = !today.isBefore(from) && !today.isAfter(to),
     )
 }
 

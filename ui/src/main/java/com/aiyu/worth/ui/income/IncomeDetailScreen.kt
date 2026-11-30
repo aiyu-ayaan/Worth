@@ -1,0 +1,278 @@
+package com.aiyu.worth.ui.income
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.aiyu.worth.core.data.Ledger
+import com.aiyu.worth.core.money.incomeCycle
+import com.aiyu.worth.ui.AppViewModel
+import com.aiyu.worth.ui.R
+import com.aiyu.worth.ui.charts.WaterfallChart
+import com.aiyu.worth.ui.charts.WaterfallStep
+import com.aiyu.worth.ui.components.EmiStateChip
+import com.aiyu.worth.ui.components.MoneyText
+import com.aiyu.worth.ui.components.SectionHeader
+import com.aiyu.worth.ui.components.SharedKeys
+import com.aiyu.worth.ui.components.ToneIcon
+import com.aiyu.worth.ui.components.groupedShape
+import com.aiyu.worth.ui.components.shortDate
+import com.aiyu.worth.ui.components.sharedBoundsOrSelf
+import com.aiyu.worth.ui.theme.Dimens
+import com.aiyu.worth.ui.theme.MoneyTones
+import com.aiyu.worth.ui.util.LocalMoney
+import com.aiyu.worth.ui.util.icon
+import com.aiyu.worth.ui.util.tone
+import com.aiyu.worth.ui.util.toneOf
+import java.time.LocalDate
+
+/**
+ * One income, one pay cycle at a time (05-SCREENS-AND-MOTION.md §5): safe to spend per day, credited vs expected,
+ * where the salary goes, EMIs reserved, and what was spent from it.
+ */
+@Composable
+fun IncomeDetailScreen(
+    vm: AppViewModel,
+    ledger: Ledger,
+    incomeId: Long,
+    onBack: () -> Unit,
+    onOpenLoan: (Long) -> Unit,
+    onAddLoan: (incomeId: Long) -> Unit,
+) {
+    val source = ledger.sources.firstOrNull { it.id == incomeId }
+    val money = LocalMoney.current
+    val today = remember { LocalDate.now() }
+    var cycleDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
+    var linking by rememberSaveable { mutableStateOf(false) }
+    var receiving by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+
+    Scaffold(
+        modifier = Modifier.sharedBoundsOrSelf(SharedKeys.income(incomeId), MaterialTheme.shapes.large),
+        topBar = {
+            TopAppBar(
+                title = { Text(source?.name ?: "") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back)) } },
+                actions = {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more)) }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.common_edit)) }, onClick = { menu = false; editing = true })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.common_delete)) }, onClick = { menu = false; deleting = true })
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        if (source == null) return@Scaffold
+        val cycle = remember(ledger, cycleDay) {
+            incomeCycle(source, LocalDate.ofEpochDay(cycleDay), today, ledger.entries, ledger.loans, ledger.payments, ledger.expenses)
+        }
+        val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
+        val c = MaterialTheme.colorScheme
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + Dimens.xxl),
+            verticalArrangement = Arrangement.spacedBy(Dimens.xxs),
+        ) {
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { cycleDay = cycle.start.minusDays(1).toEpochDay() }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.cd_previous_month)) }
+                    Text(stringResource(R.string.income_cycle, cycle.start.format(shortDate), cycle.end.format(shortDate)), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    IconButton(onClick = { cycleDay = cycle.end.plusDays(1).toEpochDay() }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_next_month)) }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainerHigh), shape = MaterialTheme.shapes.extraLargeIncreased, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                        val safe = cycle.safeToSpendPerDay
+                        Text(stringResource(if (safe != null) R.string.money_safe_per_day else R.string.money_left), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                        MoneyText(safe ?: cycle.left, style = MaterialTheme.typography.displayMediumEmphasized, color = if (cycle.left < 0) c.error else c.primary)
+                        if (cycle.left < 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Warning, null, tint = c.error)
+                                Spacer(Modifier.width(Dimens.sm))
+                                Text(stringResource(R.string.money_over_by, money.whole(-cycle.left)), color = c.error)
+                            }
+                        } else if (cycle.daysLeft > 0) {
+                            Text(pluralStringResource(R.plurals.money_days_to_payday, cycle.daysLeft, money.whole(cycle.left), cycle.daysLeft), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
+                        }
+                        LinearWavyProgressIndicator(progress = { cycle.usedFraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                        if (cycle.isCurrent) {
+                            val used = (cycle.usedFraction * 100).toInt()
+                            val time = (cycle.timeFraction * 100).toInt()
+                            Text(
+                                stringResource(if (cycle.paceWarning) R.string.money_pace_warning else R.string.money_pace_ok, used, time),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (cycle.paceWarning) c.tertiary else c.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainer), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth().padding(top = Dimens.md)) {
+                    Column(Modifier.padding(Dimens.lg), verticalArrangement = Arrangement.spacedBy(Dimens.xs)) {
+                        Text(stringResource(R.string.income_credited), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                        val credited = cycle.credited
+                        if (credited != null) {
+                            MoneyText(credited, style = MaterialTheme.typography.headlineMedium)
+                            val diff = credited - cycle.expected
+                            if (diff != 0L) Text(stringResource(if (diff < 0) R.string.income_diff_less else R.string.income_diff_more, money.whole(kotlin.math.abs(diff))), style = MaterialTheme.typography.bodyMedium, color = if (diff < 0) c.tertiary else c.primary)
+                            else Text(stringResource(R.string.income_expected_amount, money.whole(cycle.expected)), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                        } else {
+                            Text(stringResource(R.string.income_not_credited), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.income_expected_amount, money.whole(cycle.expected)), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                            Button(onClick = { receiving = true }, modifier = Modifier.padding(top = Dimens.xs)) { Text(stringResource(R.string.income_mark_received)) }
+                        }
+                    }
+                }
+            }
+            item {
+                SectionHeader(stringResource(R.string.income_flow))
+                val inc = MoneyTones.income.accent
+                val emi = MoneyTones.emi.accent
+                val spend = MoneyTones.spend.accent
+                WaterfallChart(
+                    listOf(
+                        WaterfallStep(cycle.base, inc, true),
+                        WaterfallStep(-cycle.emiTotal, emi, false),
+                        WaterfallStep(-cycle.spent, spend, false),
+                        WaterfallStep(cycle.left, if (cycle.left < 0) c.error else c.primary, true),
+                    ),
+                    summary = stringResource(R.string.insights_flow_summary, money.whole(cycle.base), money.whole(cycle.emiTotal), money.whole(cycle.spent), money.whole(cycle.left)),
+                )
+                Row(Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
+                    listOf(R.string.money_income, R.string.money_emis, R.string.money_spent, R.string.money_left).forEach {
+                        Text(stringResource(it), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
+            item {
+                SectionHeader(stringResource(R.string.income_emis_reserved)) {
+                    FilledTonalButton(onClick = { linking = true }) {
+                        Icon(Icons.Rounded.Link, null)
+                        Spacer(Modifier.width(Dimens.xs))
+                        Text(stringResource(R.string.income_link_emis))
+                    }
+                }
+            }
+            if (cycle.emis.isEmpty()) item { Text(stringResource(R.string.income_no_emis), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(Dimens.xs)) }
+            items(cycle.emis.size) { i ->
+                val due = cycle.emis[i]
+                val shape = groupedShape(i, cycle.emis.size)
+                ListItem(
+                    headlineContent = { Text(due.loan.name) },
+                    supportingContent = { Text(due.installment.dueDate.format(shortDate)) },
+                    leadingContent = { ToneIcon(due.loan.type.icon, toneOf(due.loan.toneKey), size = 40.dp) },
+                    trailingContent = {
+                        Column(horizontalAlignment = Alignment.End) {
+                            MoneyText(due.installment.amount, style = MaterialTheme.typography.titleSmall, animate = false)
+                            EmiStateChip(due.state)
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                    modifier = Modifier.clip(shape).clickable { onOpenLoan(due.loan.id) },
+                )
+            }
+            item { SectionHeader(stringResource(R.string.income_spent_from)) }
+            if (cycle.spentByCategory.isEmpty()) item { Text(stringResource(R.string.income_nothing_spent), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(Dimens.xs)) }
+            val top = cycle.spentByCategory.firstOrNull()?.second ?: 1L
+            items(cycle.spentByCategory.size) { i ->
+                val (catId, amount) = cycle.spentByCategory[i]
+                val cat = categories[catId] ?: return@items
+                Row(Modifier.fillMaxWidth().padding(vertical = Dimens.xs), verticalAlignment = Alignment.CenterVertically) {
+                    ToneIcon(cat.icon, cat.tone, size = 36.dp)
+                    Spacer(Modifier.width(Dimens.md))
+                    Column(Modifier.weight(1f)) {
+                        Row { Text(cat.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); MoneyText(amount, style = MaterialTheme.typography.bodyLarge, animate = false) }
+                        LinearProgressIndicator(progress = { amount.toFloat() / top }, color = cat.tone.tone.accent, modifier = Modifier.fillMaxWidth().padding(top = Dimens.xs))
+                    }
+                }
+            }
+        }
+
+        if (linking) LinkEmisSheet(source, ledger.loans, ledger.sources, onSave = { ids -> vm.act { replaceLinks(source.id, ids) }; linking = false }, onAddLoan = { linking = false; onAddLoan(source.id) }, onDismiss = { linking = false })
+        if (receiving) ReceiveDialog(cycle.expected, defaultDay = if (today in cycle.start..cycle.end) today else cycle.start, onSave = { amount, day -> vm.act { markReceived(source.id, amount, day) }; receiving = false }, onDismiss = { receiving = false })
+    }
+    if (editing && source != null) IncomeSheet(source, onSave = { vm.act { saveIncome(it) }; editing = false }, onDismiss = { editing = false })
+    if (deleting && source != null) {
+        val linked = ledger.loans.count { it.linkedIncomeId == source.id }
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.income_delete_title, source.name)) },
+            text = { Text(if (linked > 0) pluralStringResource(R.plurals.income_delete_body, linked, linked) else stringResource(R.string.income_delete_body_none)) },
+            confirmButton = { TextButton(onClick = { deleting = false; onBack(); vm.act { deleteIncome(source) } }) { Text(stringResource(R.string.common_delete)) } },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun ReceiveDialog(expected: Long, defaultDay: LocalDate, onSave: (Long, LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val money = LocalMoney.current
+    var text by rememberSaveable { mutableStateOf(money.toInput(expected)) }
+    val parsed = money.parse(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.income_mark_received)) },
+        text = {
+            Column {
+                OutlinedTextField(text, { text = it.filter { c -> c.isDigit() || c == '.' }.take(12) }, label = { Text(stringResource(R.string.income_received_amount)) }, prefix = { Text(money.symbol) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                Text(stringResource(R.string.income_received_on, defaultDay.format(shortDate)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = Dimens.sm))
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(parsed!!, defaultDay) }, enabled = (parsed ?: 0) > 0) { Text(stringResource(R.string.common_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}

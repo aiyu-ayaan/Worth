@@ -1,0 +1,221 @@
+package com.aiyu.worth.ui.loans
+
+import android.app.DatePickerDialog
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.aiyu.worth.core.data.Ledger
+import com.aiyu.worth.core.db.Loan
+import com.aiyu.worth.core.db.LoanType
+import com.aiyu.worth.core.money.EmiCalculator
+import com.aiyu.worth.ui.AppViewModel
+import com.aiyu.worth.ui.R
+import com.aiyu.worth.ui.components.LegendRow
+import com.aiyu.worth.ui.components.SharedKeys
+import com.aiyu.worth.ui.components.mediumDate
+import com.aiyu.worth.ui.components.sharedBoundsOrSelf
+import com.aiyu.worth.ui.income.IncomeSheet
+import com.aiyu.worth.ui.theme.Dimens
+import com.aiyu.worth.ui.theme.ToneKey
+import com.aiyu.worth.ui.util.LocalMoney
+import com.aiyu.worth.ui.util.icon
+import com.aiyu.worth.ui.util.label
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/** Add / edit a loan with a live EMI preview (05-SCREENS-AND-MOTION.md §6). [presetIncomeId] comes from "Link EMIs → Add a loan". */
+@Composable
+fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId: Long, onDone: () -> Unit) {
+    val money = LocalMoney.current
+    val existing = ledger.loans.firstOrNull { it.id == loanId }
+    val today = LocalDate.now()
+    val defaultIncome = presetIncomeId.takeIf { it != 0L } ?: ledger.sources.singleOrNull()?.id
+    var type by rememberSaveable { mutableStateOf(existing?.type ?: LoanType.PERSONAL) }
+    val typeName = stringResource(type.label)
+    var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
+    var lender by rememberSaveable { mutableStateOf(existing?.lender ?: "") }
+    var principal by rememberSaveable { mutableStateOf(existing?.let { money.toInput(it.principalMinor) } ?: "") }
+    var rate by rememberSaveable { mutableStateOf(existing?.let { BigDecimal(it.annualRateBps).movePointLeft(2).stripTrailingZeros().toPlainString() } ?: "") }
+    var years by rememberSaveable { mutableStateOf(false) }
+    var tenure by rememberSaveable { mutableStateOf(existing?.tenureMonths?.toString() ?: "") }
+    var firstDue by rememberSaveable { mutableLongStateOf(existing?.firstEmiEpochDay ?: today.plusMonths(1).withDayOfMonth(5).toEpochDay()) }
+    var incomeId by rememberSaveable { mutableStateOf(existing?.linkedIncomeId ?: defaultIncome) }
+    var autoDebit by rememberSaveable { mutableStateOf(existing?.autoDebit ?: true) }
+    var override by rememberSaveable { mutableStateOf(existing?.emiOverridden ?: false) }
+    var bankEmi by rememberSaveable { mutableStateOf(existing?.takeIf { it.emiOverridden }?.let { money.toInput(it.emiMinor) } ?: "") }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var addingIncome by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    val p = money.parse(principal)
+    val rateBps = rate.toBigDecimalOrNull()?.movePointRight(2)?.toInt()
+    val months = tenure.toIntOrNull()?.let { if (years) it * 12 else it }
+    val rateOk = rateBps != null && rateBps in 0..EmiCalculator.MAX_RATE_BPS
+    val tenureOk = months != null && months in 1..EmiCalculator.MAX_TENURE
+    val computed = if ((p ?: 0) > 0 && rateOk && tenureOk) EmiCalculator.emi(p!!, rateBps!!, months!!, money.minorPerUnit) else null
+    val overrideValue = money.parse(bankEmi)
+    val overrideOk = !override || (overrideValue != null && p != null && rateBps != null && months != null && EmiCalculator.isValidOverride(overrideValue, p, rateBps, months))
+    val emi = if (override) overrideValue?.takeIf { overrideOk } else computed
+    val first = LocalDate.ofEpochDay(firstDue)
+    val schedule = if (emi != null) EmiCalculator.schedule(p!!, rateBps!!, months!!, emi, first, first.dayOfMonth) else emptyList()
+    val valid = emi != null && schedule.isNotEmpty()
+
+    Scaffold(
+        modifier = Modifier.sharedBoundsOrSelf(if (existing != null) SharedKeys.loan(existing.id) else SharedKeys.ADD_LOAN, MaterialTheme.shapes.large),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(if (existing == null) R.string.loan_add else R.string.loan_edit)) },
+                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back)) } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Dimens.gutter).padding(bottom = Dimens.xxl),
+            verticalArrangement = Arrangement.spacedBy(Dimens.sm),
+        ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.sm), contentPadding = PaddingValues(vertical = Dimens.xs)) {
+                items(LoanType.entries) { t ->
+                    FilterChip(t == type, onClick = { type = t; if (t == LoanType.CONSUMER && rate.isBlank()) rate = "0" }, label = { Text(stringResource(t.label)) }, leadingIcon = { Icon(t.icon, null) })
+                }
+            }
+            OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.loan_name)) }, placeholder = { Text(typeName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(lender, { lender = it.take(40) }, label = { Text(stringResource(R.string.loan_lender)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                principal, { principal = it.filter { c -> c.isDigit() || c == '.' }.take(13) }, label = { Text(stringResource(R.string.loan_principal)) },
+                prefix = { Text(money.symbol) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                rate, { rate = it.filter { c -> c.isDigit() || c == '.' }.take(5) }, label = { Text(stringResource(R.string.loan_rate)) },
+                supportingText = { Text(stringResource(if (rate.isNotEmpty() && !rateOk) R.string.loan_error_rate else R.string.loan_rate_hint)) },
+                isError = rate.isNotEmpty() && !rateOk, suffix = { Text("%") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                OutlinedTextField(
+                    tenure, { tenure = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.loan_tenure)) },
+                    isError = tenure.isNotEmpty() && !tenureOk, singleLine = true,
+                    supportingText = { if (tenure.isNotEmpty() && !tenureOk) Text(stringResource(R.string.loan_error_tenure)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f),
+                )
+                SingleChoiceSegmentedButtonRow(Modifier.weight(1f).padding(top = Dimens.sm)) {
+                    listOf(false, true).forEachIndexed { i, y ->
+                        SegmentedButton(years == y, onClick = { years = y }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(if (y) R.string.loan_years else R.string.loan_months)) }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.loan_first_emi)) },
+                    supportingContent = { Text(first.format(mediumDate)) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.clickable {
+                        DatePickerDialog(context, { _, y, m, d -> firstDue = LocalDate.of(y, m + 1, d).toEpochDay() }, first.year, first.monthValue - 1, first.dayOfMonth).show()
+                    },
+                )
+            }
+            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.loan_paid_from)) },
+                    supportingContent = { Text(incomeId?.let { id -> ledger.sources.firstOrNull { it.id == id }?.name } ?: stringResource(R.string.loan_paid_from_none)) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.clickable { picking = true },
+                )
+            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.loan_auto_debit)) },
+                supportingContent = { Text(stringResource(R.string.loan_auto_debit_body)) },
+                trailingContent = { Switch(autoDebit, { autoDebit = it }) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.clip(MaterialTheme.shapes.large),
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.loan_use_bank_emi)) },
+                trailingContent = { Switch(override, { override = it; if (it && bankEmi.isEmpty() && computed != null) bankEmi = money.toInput(computed) }) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.clip(MaterialTheme.shapes.large),
+            )
+            if (override) {
+                OutlinedTextField(
+                    bankEmi, { bankEmi = it.filter { c -> c.isDigit() || c == '.' }.take(12) }, label = { Text(stringResource(R.string.loan_bank_emi)) },
+                    prefix = { Text(money.symbol) }, isError = !overrideOk, singleLine = true,
+                    supportingText = { if (!overrideOk && p != null && rateBps != null) Text(stringResource(R.string.loan_emi_too_low, money.whole(EmiCalculator.firstInterest(p, rateBps)))) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth().padding(top = Dimens.sm)) {
+                Column(Modifier.padding(Dimens.lg)) {
+                    Text(stringResource(R.string.loan_preview_emi), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(emi?.let { money.whole(it) } ?: "—", style = MaterialTheme.typography.displaySmallEmphasized, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    if (schedule.isNotEmpty()) {
+                        val interest = schedule.sumOf { it.interest }
+                        LegendRow(MaterialTheme.colorScheme.tertiary, stringResource(R.string.loan_preview_interest), money.whole(interest))
+                        LegendRow(MaterialTheme.colorScheme.primary, stringResource(R.string.loan_preview_total), money.whole(p!! + interest))
+                        LegendRow(MaterialTheme.colorScheme.secondary, stringResource(R.string.loan_preview_ends), schedule.last().dueDate.format(mediumDate))
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    val paidBefore = schedule.count { it.dueDate.isBefore(today) }
+                    val loan = (existing ?: Loan(name = "", type = type, principalMinor = 0, annualRateBps = 0, tenureMonths = 1, firstEmiEpochDay = 0, emiDay = 1, emiMinor = 0, toneKey = ToneKey.INDIGO.name)).copy(
+                        name = name.trim().ifEmpty { typeName }, lender = lender.trim(), type = type, principalMinor = p!!, annualRateBps = rateBps!!, tenureMonths = months!!,
+                        firstEmiEpochDay = firstDue, emiDay = first.dayOfMonth, emiMinor = emi!!, emiOverridden = override, linkedIncomeId = incomeId,
+                        autoDebit = autoDebit, paidBefore = existing?.paidBefore ?: paidBefore,
+                    )
+                    vm.act { saveLoan(loan) }
+                    onDone()
+                },
+                enabled = valid,
+                modifier = Modifier.fillMaxWidth().padding(top = Dimens.md).heightIn(min = 56.dp),
+            ) { Text(stringResource(R.string.common_save)) }
+        }
+    }
+    if (picking) PaidFromSheet(incomeId, ledger.sources, ledger.loans, onPick = { incomeId = it; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
+    if (addingIncome) IncomeSheet(null, onSave = { s ->
+        addingIncome = false
+        vm.act { val id = saveIncome(s); incomeId = id }
+    }, onDismiss = { addingIncome = false })
+}

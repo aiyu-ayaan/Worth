@@ -1,0 +1,154 @@
+package com.aiyu.worth.ui.components
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.aiyu.worth.core.money.EmiState
+import com.aiyu.worth.core.money.MonthKey
+import com.aiyu.worth.ui.R
+import com.aiyu.worth.ui.theme.Dimens
+import com.aiyu.worth.ui.theme.ToneKey
+import com.aiyu.worth.ui.theme.rememberReducedMotion
+import com.aiyu.worth.ui.theme.tabular
+import com.aiyu.worth.ui.util.LocalMoney
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** Grouped list rows: 16dp outer corners on the ends, 4dp inner corners (04-DESIGN-SYSTEM.md §4). */
+fun groupedShape(index: Int, count: Int): RoundedCornerShape {
+    val outer = Dimens.lg
+    val inner = Dimens.xs
+    val top = if (index == 0) outer else inner
+    val bottom = if (index == count - 1) outer else inner
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(top = Dimens.lg, bottom = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = Dimens.xs))
+        action?.invoke()
+    }
+}
+
+/** Icon in a cookie shape with a fixed tone (category, loan, income). */
+@Composable
+fun ToneIcon(icon: ImageVector, tone: ToneKey, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+    val t = tone.tone
+    ShapeIcon(icon, MaterialShapes.Cookie9Sided, t.container, t.onContainer, modifier, size = size, iconSize = size * 0.5f)
+}
+
+/**
+ * Amount in the current currency, tabular figures. Counts up to a new value with the expressive effects spring;
+ * shows the exact value once settled (floats are not exact for large paise values).
+ */
+@Composable
+fun MoneyText(
+    minor: Long,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyLarge,
+    color: Color = Color.Unspecified,
+    exact: Boolean = false,
+    animate: Boolean = true,
+) {
+    val money = LocalMoney.current
+    val reduced = rememberReducedMotion()
+    val anim = remember { Animatable(if (animate && !reduced) 0f else minor.toFloat()) }
+    val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(minor) { if (animate && !reduced) anim.animateTo(minor.toFloat(), spec) else anim.snapTo(minor.toFloat()) }
+    val shown = if (anim.isRunning) anim.value.toLong() else minor
+    Text(if (exact) money.exact(shown) else money.whole(shown), modifier, style = style.tabular(), color = color)
+}
+
+/** `‹ November 2026 ›` pill. */
+@Composable
+fun MonthSwitcher(month: MonthKey, onChange: (MonthKey) -> Unit, modifier: Modifier = Modifier) {
+    val label = remember(month) { month.yearMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")) }
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onChange(month - 1) }) {
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_month))
+            }
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            IconButton(onClick = { onChange(month + 1) }) {
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_month))
+            }
+        }
+    }
+}
+
+/** Paid / due / overdue / upcoming as icon-free text chip with a tone (state is in the words, not only the color). */
+@Composable
+fun EmiStateChip(state: EmiState, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    val (bg, fg, label) = when (state) {
+        EmiState.PAID -> Triple(c.secondaryContainer, c.onSecondaryContainer, R.string.emi_state_paid)
+        EmiState.DUE -> Triple(c.tertiaryContainer, c.onTertiaryContainer, R.string.emi_state_due)
+        EmiState.OVERDUE -> Triple(c.errorContainer, c.onErrorContainer, R.string.emi_state_overdue)
+        EmiState.UPCOMING -> Triple(c.surfaceContainerHighest, c.onSurfaceVariant, R.string.emi_state_upcoming)
+    }
+    Text(
+        stringResource(label),
+        style = MaterialTheme.typography.labelMedium,
+        color = fg,
+        modifier = modifier.background(bg, CircleShape).padding(horizontal = Dimens.sm, vertical = Dimens.xxs),
+    )
+}
+
+@Composable
+fun EmptyState(icon: ImageVector, tone: ToneKey, title: String, body: String, action: String?, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(Dimens.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.md),
+    ) {
+        ToneIcon(icon, tone, size = 88.dp)
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (action != null) FilledTonalButton(onClick = onAction) { Text(action) }
+    }
+}
+
+/** A colored dot + label + value line used in chart legends and tiles. */
+@Composable
+fun LegendRow(color: Color, label: String, value: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = Dimens.xs), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.size(10.dp).background(color, CircleShape))
+        Spacer(Modifier.size(Dimens.sm))
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium.tabular())
+    }
+}
+
+val shortDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")
+val mediumDate: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)

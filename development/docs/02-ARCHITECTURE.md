@@ -62,7 +62,9 @@ graph LR
 
 - Screens take `UiState` + lambdas and are previewable. The `...Route` composable gets the ViewModel through
   `hiltViewModel()`.
-- ViewModels expose one `StateFlow<UiState>` built with `combine` + `stateIn(WhileSubscribed(5_000))`.
+- MVP shortcut: one activity-scoped `AppViewModel` exposes the whole `Ledger` and `Settings` as `StateFlow`s and
+  a write helper (`act { }`); screens derive their state with the pure functions in `core/money` inside `remember`.
+  Split into per-feature ViewModels when a screen grows its own logic.
 - Repositories return `Flow` for reads and `suspend` functions for writes. All DB work is on `Dispatchers.IO`
   (Room handles this for suspend/Flow).
 - Money math is pure Kotlin in `:core/money` and is unit tested on the JVM.

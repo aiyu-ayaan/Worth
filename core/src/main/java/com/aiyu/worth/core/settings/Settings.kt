@@ -45,10 +45,10 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         )
     }
 
-    suspend fun setCurrency(code: String) = context.dataStore.edit { it[Keys.currency] = code }
-    suspend fun setThemeMode(mode: ThemeMode) = context.dataStore.edit { it[Keys.theme] = mode.name }
-    suspend fun setDynamicColor(on: Boolean) = context.dataStore.edit { it[Keys.dynamic] = on }
-    suspend fun setLastPaidFrom(id: Long?) = context.dataStore.edit { if (id == null) it.remove(Keys.lastIncome) else it[Keys.lastIncome] = id }
+    suspend fun setCurrency(code: String) { context.dataStore.edit { it[Keys.currency] = code } }
+    suspend fun setThemeMode(mode: ThemeMode) { context.dataStore.edit { it[Keys.theme] = mode.name } }
+    suspend fun setDynamicColor(on: Boolean) { context.dataStore.edit { it[Keys.dynamic] = on } }
+    suspend fun setLastPaidFrom(id: Long?) { context.dataStore.edit { if (id == null) it.remove(Keys.lastIncome) else it[Keys.lastIncome] = id } }
 
     /** INR in India, else the locale's currency (D13). */
     private fun defaultCurrency(): String =

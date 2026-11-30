@@ -4,20 +4,241 @@
     <string name="app_name">Worth</string>
 
     <!-- Common -->
-    <string name="common_coming_soon">Coming soon</string>
+    <string name="common_save">Save</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_undo">Undo</string>
+    <string name="common_none">None</string>
+    <string name="common_today">Today</string>
+    <string name="common_yesterday">Yesterday</string>
+    <string name="common_pick_date">Pick date</string>
+    <string name="common_more">More options</string>
+    <string name="common_expected">expected</string>
+    <string name="common_ok">OK</string>
     <string name="cd_back">Back</string>
+    <string name="cd_previous_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="cd_backspace">Delete last digit</string>
+    <string name="cd_add">Add</string>
+    <string name="cd_close_menu">Close menu</string>
 
     <!-- Sections (bottom navigation tabs + Settings) -->
     <string name="section_income">Income</string>
-    <string name="section_income_body">Your salary and other income, with the EMIs each one pays.</string>
     <string name="section_loans">Loans &amp; EMIs</string>
     <string name="tab_loans">Loans</string>
-    <string name="section_loans_body">Every loan, its EMI, schedule and payoff progress.</string>
     <string name="section_expenses">Expenses</string>
-    <string name="section_expenses_body">Daily spending by category, with monthly budgets.</string>
     <string name="section_insights">Insights</string>
-    <string name="section_insights_body">Charts of where your money goes, month after month.</string>
     <string name="section_settings">Settings</string>
-    <string name="section_settings_body">Theme, currency, backup and export.</string>
 
+    <!-- Money words -->
+    <string name="money_income">Income</string>
+    <string name="money_emis">EMIs</string>
+    <string name="money_spent">Spent</string>
+    <string name="money_left">Left</string>
+    <string name="money_safe_today">Safe to spend today</string>
+    <string name="money_safe_per_day">Safe to spend per day</string>
+    <string name="money_left_this_month">%1$s left this month</string>
+    <string name="money_over_by">Over by %1$s</string>
+    <string name="money_over_hint">EMIs and spending are more than your income this month.</string>
+    <string name="money_month_used">%1$d%% of income used</string>
+    <plurals name="money_days_to_payday">
+        <item quantity="one">%1$s left · %2$d day to payday</item>
+        <item quantity="other">%1$s left · %2$d days to payday</item>
+    </plurals>
+    <string name="money_pace_warning">%1$d%% used, %2$d%% of the month gone. Slow down a little.</string>
+    <string name="money_pace_ok">%1$d%% used, %2$d%% of the month gone. On track.</string>
+
+    <!-- Expenses -->
+    <string name="expense_add">Add expense</string>
+    <string name="expense_edit">Edit expense</string>
+    <string name="expense_category">Category</string>
+    <string name="expense_paid_from">Paid from</string>
+    <string name="expense_method">Paid with</string>
+    <string name="expense_note">Note (optional)</string>
+    <string name="expense_deleted">Expense deleted</string>
+    <string name="expense_empty_title">No expenses this month</string>
+    <string name="expense_empty_body">Log what you spend in two taps. Small UPI payments add up fast.</string>
+    <string name="expense_upcoming">EMIs coming up</string>
+    <string name="expense_mark_paid">Mark paid</string>
+    <string name="expense_due_in">%1$s · %2$s</string>
+    <string name="expense_no_income_title">Add your salary first</string>
+    <string name="expense_no_income_body">Worth shows what is safe to spend once it knows what you earn.</string>
+    <string name="expense_add_income">Add income</string>
+    <string name="expense_this_month">This month</string>
+    <string name="fab_add_expense">Expense</string>
+    <string name="fab_add_income">Income</string>
+    <string name="fab_add_loan">Loan or EMI</string>
+
+    <string name="cat_food">Food</string>
+    <string name="cat_groceries">Groceries</string>
+    <string name="cat_transport">Transport</string>
+    <string name="cat_fuel">Fuel</string>
+    <string name="cat_rent">Rent</string>
+    <string name="cat_bills">Bills &amp; utilities</string>
+    <string name="cat_shopping">Shopping</string>
+    <string name="cat_health">Health</string>
+    <string name="cat_education">Education</string>
+    <string name="cat_entertainment">Entertainment</string>
+    <string name="cat_travel">Travel</string>
+    <string name="cat_gifts">Gifts</string>
+    <string name="cat_personal">Personal care</string>
+    <string name="cat_other">Other</string>
+
+    <string name="method_upi">UPI</string>
+    <string name="method_card">Card</string>
+    <string name="method_cash">Cash</string>
+    <string name="method_bank">Bank</string>
+    <string name="method_other">Other</string>
+
+    <!-- Income -->
+    <string name="income_add">Add income</string>
+    <string name="income_edit">Edit income</string>
+    <string name="income_name">Name</string>
+    <string name="income_name_default">Salary</string>
+    <string name="income_amount">Monthly amount credited</string>
+    <string name="income_amount_hint">What reaches your account after tax and PF</string>
+    <string name="income_amount_one_time">Amount</string>
+    <string name="income_pay_day">Pay day (1–31)</string>
+    <string name="income_monthly">Every month</string>
+    <string name="income_one_time">One time</string>
+    <string name="income_total_expected">Expected every month</string>
+    <string name="income_type_salary">Salary</string>
+    <string name="income_type_freelance">Freelance</string>
+    <string name="income_type_rental">Rental</string>
+    <string name="income_type_interest">Interest</string>
+    <string name="income_type_other">Other</string>
+    <plurals name="income_pays_emis">
+        <item quantity="one">Pays %1$d EMI · %2$s</item>
+        <item quantity="other">Pays %1$d EMIs · %2$s</item>
+    </plurals>
+    <string name="income_no_emis">No EMIs linked</string>
+    <string name="income_take_home">Take-home %1$s</string>
+    <string name="income_empty_title">No income yet</string>
+    <string name="income_empty_body">Add your salary as it lands in your account. Then link the EMIs it pays.</string>
+    <plurals name="income_unlinked">
+        <item quantity="one">%1$d EMI not linked to any income</item>
+        <item quantity="other">%1$d EMIs not linked to any income</item>
+    </plurals>
+    <string name="income_cycle">%1$s – %2$s</string>
+    <string name="income_credited">Credited to account</string>
+    <string name="income_not_credited">Not marked received yet</string>
+    <string name="income_expected_amount">Expected %1$s</string>
+    <string name="income_diff_less">%1$s less than usual</string>
+    <string name="income_diff_more">%1$s more than usual</string>
+    <string name="income_mark_received">Mark received</string>
+    <string name="income_received_amount">Amount credited</string>
+    <string name="income_received_on">Received on %1$s</string>
+    <string name="income_flow">Where this salary goes</string>
+    <string name="income_emis_reserved">EMIs reserved</string>
+    <string name="income_link_emis">Link EMIs</string>
+    <string name="income_spent_from">Spent from this income</string>
+    <string name="income_nothing_spent">Nothing spent from this income in this cycle.</string>
+    <string name="income_delete_title">Delete %1$s?</string>
+    <plurals name="income_delete_body">
+        <item quantity="one">%1$d EMI will be unlinked. The loan stays, with its schedule and payments.</item>
+        <item quantity="other">%1$d EMIs will be unlinked. The loans stay, with their schedules and payments.</item>
+    </plurals>
+    <string name="income_delete_body_none">Expenses paid from it stay and become unlinked.</string>
+    <string name="link_title">Link EMIs to %1$s</string>
+    <string name="link_body">Pick every EMI paid from this income.</string>
+    <string name="link_from_other">Now paid from %1$s · will move</string>
+    <string name="link_preview">Take-home %1$s → %2$s</string>
+    <string name="link_empty">No active loans yet. Add one to link it.</string>
+    <string name="link_add_loan">Add a loan</string>
+
+    <!-- Loans -->
+    <string name="loan_add">Add loan or EMI</string>
+    <string name="loan_edit">Edit loan</string>
+    <string name="loan_type">Type</string>
+    <string name="loan_name">Name</string>
+    <string name="loan_lender">Lender (optional)</string>
+    <string name="loan_principal">Loan amount</string>
+    <string name="loan_rate">Interest rate (% per year)</string>
+    <string name="loan_rate_hint">0 for a no-cost EMI</string>
+    <string name="loan_tenure">Tenure</string>
+    <string name="loan_months">Months</string>
+    <string name="loan_years">Years</string>
+    <string name="loan_first_emi">First EMI date</string>
+    <string name="loan_paid_from">Paid from</string>
+    <string name="loan_paid_from_none">Not linked to an income</string>
+    <string name="loan_auto_debit">Auto-debit</string>
+    <string name="loan_auto_debit_body">The bank takes the EMI on its due date, so it counts as paid automatically.</string>
+    <string name="loan_use_bank_emi">Use the EMI from my bank</string>
+    <string name="loan_bank_emi">EMI amount</string>
+    <string name="loan_emi_too_low">EMI must be more than the first month\'s interest (%1$s)</string>
+    <string name="loan_preview_emi">Monthly EMI</string>
+    <string name="loan_preview_interest">Total interest</string>
+    <string name="loan_preview_total">Total payable</string>
+    <string name="loan_preview_ends">Last EMI</string>
+    <string name="loan_error_amount">Enter an amount</string>
+    <string name="loan_error_rate">Rate must be between 0 and 60</string>
+    <string name="loan_error_tenure">Tenure must be 1 to 480 months</string>
+    <string name="loan_error_name">Enter a name</string>
+    <string name="loan_type_home">Home</string>
+    <string name="loan_type_vehicle">Vehicle</string>
+    <string name="loan_type_personal">Personal</string>
+    <string name="loan_type_education">Education</string>
+    <string name="loan_type_consumer">No-cost EMI</string>
+    <string name="loan_type_gold">Gold</string>
+    <string name="loan_type_credit_card">Credit card EMI</string>
+    <string name="loan_type_other">Other</string>
+    <string name="loan_total_outstanding">Outstanding</string>
+    <string name="loan_total_emi">Monthly EMIs</string>
+    <string name="loan_active">Active</string>
+    <string name="loan_closed">Closed</string>
+    <string name="loan_progress">%1$d of %2$d paid</string>
+    <string name="loan_empty_title">No loans or EMIs</string>
+    <string name="loan_empty_body">Add home, vehicle, personal loans or no-cost EMIs to see what they really cost.</string>
+    <string name="loan_outstanding">Outstanding</string>
+    <string name="loan_principal_paid">Principal</string>
+    <string name="loan_interest">Interest</string>
+    <string name="loan_balance">Balance over time</string>
+    <string name="loan_next_due">Next EMI</string>
+    <string name="loan_schedule">Schedule</string>
+    <string name="loan_close">Close loan</string>
+    <string name="loan_reopen">Reopen loan</string>
+    <string name="loan_delete_title">Delete %1$s?</string>
+    <string name="loan_delete_body">Its schedule and payment history will be removed.</string>
+    <string name="loan_row">#%1$d · %2$s</string>
+    <string name="loan_row_split">Principal %1$s · Interest %2$s · Balance %3$s</string>
+    <string name="loan_mark_unpaid">Mark unpaid</string>
+    <string name="loan_all_paid">All EMIs paid</string>
+    <string name="paid_from_title">Paid from</string>
+    <string name="paid_from_body">Which income pays this EMI?</string>
+    <string name="paid_from_take_home">Take-home %1$s</string>
+    <string name="paid_from_add_income">Add income</string>
+
+    <string name="emi_state_paid">Paid</string>
+    <string name="emi_state_due">Due</string>
+    <string name="emi_state_overdue">Overdue</string>
+    <string name="emi_state_upcoming">Upcoming</string>
+
+    <!-- Insights -->
+    <string name="insights_flow">Month flow</string>
+    <string name="insights_flow_summary">Income %1$s, EMIs %2$s, spent %3$s, left %4$s.</string>
+    <string name="insights_categories">Where it went</string>
+    <string name="insights_categories_summary">Top spend: %1$s, %2$s.</string>
+    <string name="insights_trend">Income vs spend</string>
+    <string name="insights_trend_summary">Last six months of income and spending including EMIs.</string>
+    <string name="insights_emi_ratio">EMIs take %1$d%% of your income.</string>
+    <string name="insights_emi_ratio_ok">Many lenders prefer under 50%%. You are within it.</string>
+    <string name="insights_emi_ratio_high">That is above the 50%% most lenders prefer. Avoid new EMIs for now.</string>
+    <string name="insights_no_data">Nothing to chart yet for this month.</string>
+    <string name="insights_spend">Spend + EMIs</string>
+    <string name="insights_other">Other</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic">Dynamic color</string>
+    <string name="settings_dynamic_body">Use colors from your wallpaper</string>
+    <string name="settings_money">Money</string>
+    <string name="settings_currency">Currency</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_offline">Offline. Your data never leaves this phone.</string>
 </resources>

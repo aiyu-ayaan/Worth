@@ -102,6 +102,9 @@ class MoneyMathTest {
         assertEquals(20, cycle.daysLeft)        // 11..30 Nov
         assertEquals(1_500_00L, cycle.safeToSpendPerDay)
         assertTrue(cycle.paceWarning)           // 75 % used, 33 % of time gone
+        val future = incomeCycle(salary, LocalDate.of(2026, 12, 2), today, emptyList(), listOf(loan(1, 40_000_00, 1)), emptyList(), emptyList())
+        assertFalse(future.isCurrent)
+        assertFalse(future.paceWarning)         // no pace advice for a cycle that has not started
     }
 
     @Test fun manualLoanShowsOverdueAndAutoDebitDoesNot() {

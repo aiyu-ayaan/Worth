@@ -1,0 +1,111 @@
+package com.aiyu.worth.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import com.aiyu.worth.core.settings.Settings
+import com.aiyu.worth.core.settings.ThemeMode
+import com.aiyu.worth.ui.AppViewModel
+import com.aiyu.worth.ui.R
+import com.aiyu.worth.ui.components.SectionHeader
+import com.aiyu.worth.ui.components.groupedShape
+import com.aiyu.worth.ui.theme.Dimens
+import java.util.Currency
+
+private val CURRENCIES = listOf("INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD", "JPY")
+
+@Composable
+fun SettingsScreen(vm: AppViewModel, settings: Settings, versionName: String, onBack: () -> Unit) {
+    var pickingCurrency by rememberSaveable { mutableStateOf(false) }
+    val row = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.section_settings)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back)) } },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.gutter), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+            SectionHeader(stringResource(R.string.settings_appearance))
+            Column(Modifier.clip(groupedShape(0, 2))) {
+                ListItem(headlineContent = { Text(stringResource(R.string.settings_theme)) }, supportingContent = {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = Dimens.sm)) {
+                        ThemeMode.entries.forEachIndexed { i, m ->
+                            SegmentedButton(settings.themeMode == m, onClick = { vm.settings { setThemeMode(m) } }, shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size)) {
+                                Text(stringResource(when (m) { ThemeMode.SYSTEM -> R.string.settings_theme_system; ThemeMode.LIGHT -> R.string.settings_theme_light; ThemeMode.DARK -> R.string.settings_theme_dark }))
+                            }
+                        }
+                    }
+                }, colors = row)
+            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_dynamic)) },
+                supportingContent = { Text(stringResource(R.string.settings_dynamic_body)) },
+                trailingContent = { Switch(settings.dynamicColor, { on -> vm.settings { setDynamicColor(on) } }) },
+                colors = row, modifier = Modifier.clip(groupedShape(1, 2)),
+            )
+            SectionHeader(stringResource(R.string.settings_money))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_currency)) },
+                supportingContent = { Text(settings.currencyCode + " · " + Currency.getInstance(settings.currencyCode).displayName) },
+                colors = row, modifier = Modifier.clip(MaterialTheme.shapes.large).clickable { pickingCurrency = true },
+            )
+            SectionHeader(stringResource(R.string.settings_about))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.app_name)) },
+                supportingContent = { Text(stringResource(R.string.settings_version, versionName) + "\n" + stringResource(R.string.settings_offline)) },
+                colors = row, modifier = Modifier.clip(MaterialTheme.shapes.large),
+            )
+        }
+    }
+    if (pickingCurrency) AlertDialog(
+        onDismissRequest = { pickingCurrency = false },
+        title = { Text(stringResource(R.string.settings_currency)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                CURRENCIES.forEach { code ->
+                    ListItem(
+                        headlineContent = { Text(code) },
+                        supportingContent = { Text(Currency.getInstance(code).displayName) },
+                        leadingContent = { RadioButton(code == settings.currencyCode, null) },
+                        modifier = Modifier.selectable(code == settings.currencyCode, role = Role.RadioButton) { vm.settings { setCurrency(code) }; pickingCurrency = false },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { pickingCurrency = false }) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}
