@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
@@ -20,23 +21,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.aiyu.worth.ui.R
 import com.aiyu.worth.ui.components.ShapeIcon
-import com.aiyu.worth.ui.components.SharedKeys
-import com.aiyu.worth.ui.components.sharedBoundsOrSelf
 import com.aiyu.worth.ui.navigation.Section
 import com.aiyu.worth.ui.theme.Dimens
 
-/** Stand-in for a section until its milestone lands; the whole screen is the shared bounds target of the Home card. */
+/** Stand-in for a section until its milestone lands. */
 @Composable
-fun SectionPlaceholderScreen(section: Section, onBack: () -> Unit) {
+fun SectionPlaceholderScreen(section: Section, onBack: (() -> Unit)?, onOpenSettings: (() -> Unit)? = null) {
     val tone = section.tone.tone
     Scaffold(
-        modifier = Modifier.sharedBoundsOrSelf(SharedKeys.section(section.name), MaterialTheme.shapes.largeIncreased),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(section.title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    if (onBack != null) IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                    }
+                },
+                actions = {
+                    if (onOpenSettings != null) IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.section_settings))
                     }
                 },
             )

@@ -42,8 +42,8 @@ asked Worth to match. MD3 rules win.
 |------|--------------|
 | `surface` | Screen background |
 | `surfaceContainerLow` | List rows at rest, chart cards |
-| `surfaceContainer` | Drawer, section cards |
-| `surfaceContainerHigh` | Month hero card, bottom sheets |
+| `surfaceContainer` | Section cards |
+| `surfaceContainerHigh` | Month hero card, bottom sheets, floating nav pill |
 | `surfaceContainerHighest` | Selected rows, search field, keypad keys |
 | `primaryContainer` | "Left" amount, active month chip, selected item |
 | `secondaryContainer` | Chips, tonal buttons, FAB menu items |
@@ -93,8 +93,8 @@ truncating.
 | `small` | 8 | Text fields, menus |
 | `medium` | 12 | Chart cards, keypad keys |
 | `large` | 16 | List rows (outer corners), FAB |
-| `largeIncreased` | 20 | Section cards on Home |
-| `extraLarge` | 28 | Bottom sheets, dialogs, drawer |
+| `largeIncreased` | 20 | Section cards |
+| `extraLarge` | 28 | Bottom sheets, dialogs |
 | `extraLargeIncreased` | 32 | Month hero card |
 | `extraExtraLarge` | 48 | Landing illustration container |
 | `full` | — | Buttons, chips, month switcher, progress |
@@ -116,6 +116,8 @@ never ad-hoc `tween` durations (Findex rule), except chart draw-in which uses `d
 | Layout and size changes | `defaultSpatialSpec()` |
 | Color and alpha | `defaultEffectsSpec()` |
 | Forward navigation | Shared axis X (slide 10 % + fade) |
+| Tab switch | Fade-through (fade + scale from 0.92) |
+| Nav pill | Selected tab grows into icon + label (`animateContentSize`), icon pops with a bouncy twist; pill slides away on scroll down, back on scroll up |
 | Card → detail | Container transform with `sharedBounds` (see [`02-ARCHITECTURE.md`](02-ARCHITECTURE.md) §4) |
 | Back / predictive back | Outgoing screen scales to 0.9 with rounded corners while dragging (Clavis `PredictiveBackContainer`) |
 | Month switch | Content slides in the direction of the month (next = from right) + amounts count up |
@@ -158,8 +160,8 @@ Drawn with Compose `Canvas`; no chart library. Every chart:
 
 | Chart | Where | Type |
 |-------|-------|------|
-| Month flow | Home, Insights | Waterfall: income → −EMIs → −spent → left |
-| Category split | Home, Insights, Expenses | Donut, top 4 + Other (no more than 5 slices) |
+| Month flow | Insights | Waterfall: income → −EMIs → −spent → left |
+| Category split | Insights, category detail | Donut, top 4 + Other (no more than 5 slices) |
 | Income vs spend | Insights | Grouped bars per month (6 or 12) |
 | Spend trend | Insights | Line with a dashed average line |
 | Loan payoff | Loan detail | Line of outstanding balance + paid marker |
@@ -172,8 +174,8 @@ Drawn with Compose `Canvas`; no chart library. Every chart:
 |--------|----------------|
 | Landing | Morphing brand mark (`Morph` between `MaterialShapes`), `HorizontalPager` walkthrough with page indicator, large filled `Button` |
 | Setup | `OutlinedTextField`s, currency picker sheet, `ButtonGroup` for skip/continue |
-| Home | `LargeFlexibleTopAppBar` with mark + month switcher, hero `Card` with `LinearWavyProgressIndicator`, waterfall card, upcoming EMI `LazyRow`, donut card, recent grouped list, `FloatingActionButtonMenu` |
-| Drawer | `PushDrawer` (Findex), `NavigationDrawerItem` (full shape) |
+| Expenses (start tab) | `TopAppBar` with month switcher pill + settings gear, month hero `Card` with `LinearWavyProgressIndicator`, upcoming EMI `LazyRow`, day-grouped list, `FloatingActionButtonMenu` |
+| Navigation | Floating pill bottom bar (Rewire `FloatingNavBar`): `surfaceContainerHigh`, `CircleShape`, selected item `primaryContainer` with icon + label, others icon-only; outlined icons at rest, rounded when selected |
 | Income / Loans lists | Grouped rows with `MaterialShapes` icon, summary header card, `ExtendedFloatingActionButton` |
 | Loan detail | Large app bar, payoff wavy progress, charts, schedule list with paid check (shape morph), `SplitButton` mark paid / more |
 | Add loan | Full-screen form, live EMI preview card that animates on each change, `SegmentedButton` months/years |

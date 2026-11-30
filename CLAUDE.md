@@ -5,7 +5,7 @@ Android-only, offline personal finance tracker. Salary is the anchor: each incom
 Material 3 Expressive UI that matches the sibling apps Findex (`../Findex`), Clavis (`../Clavis`) and Domus
 (`../domus/apps/android`).
 
-Status: M1 scaffold done (three modules, theme, drawer shell, shared transitions). Feature milestones next. Tasks: `development/TODO.md`.
+Status: M1 scaffold done (three modules, theme, floating pill bottom navigation with 4 tabs, shared transitions). Feature milestones next. Tasks: `development/TODO.md`.
 
 ## Read first
 

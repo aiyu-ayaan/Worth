@@ -12,7 +12,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D6 | EMI rounded HALF_UP to whole currency unit; last installment absorbs remainder | Matches how Indian lenders quote EMIs; schedule always closes at 0. |
 | D7 | Schedule computed, only paid installments stored | No stale rows when loan terms are edited. |
 | D8 | Salary ↔ EMI link is `loan.linkedIncomeId` (many loans → one income, nullable, SET NULL on delete) | Simplest model for "a salary with multiple EMIs"; one loan is paid from one income. |
-| D9 | Navigation: **PushDrawer + Home hub + FAB menu**, no bottom navigation bar | The siblings use no bottom bar: Findex uses `PushDrawer`, Clavis uses `FloatingActionButtonMenu`. The user asked for the same UI. Home section cards also give natural shared-element entry points. |
+| D9 | ~~Navigation: PushDrawer + Home hub + FAB menu~~ **Superseded by D19.** | The siblings use no bottom bar: Findex uses `PushDrawer`, Clavis uses `FloatingActionButtonMenu`. The user asked for the same UI. Home section cards also give natural shared-element entry points. |
 | D10 | Bottom sheets: `skipPartiallyExpanded = true` for forms (Clavis), default for pickers (Findex) | Both sibling patterns, each where it fits. |
 | D11 | Charts drawn with Compose `Canvas`, no chart library | Full control over theme tones, motion and accessibility; small APK; no extra dependency. |
 | D12 | No `INTERNET` permission in MVP | Finance data stays on device; nothing to update yet. A GitHub updater like Clavis D24 can be added later with a new decision. |
@@ -22,6 +22,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D16 | Navigation Compose type-safe routes + one `SharedTransitionLayout` around the `NavHost` | Same as Clavis; enables container transforms between any two destinations. |
 | D17 | Commits `scope(Change) : Message`, no co-author trailer | Same convention as the siblings. |
 | D18 | `android:allowBackup="false"` | Finance data leaves the device only through the user's own JSON backup (M9), never silently through cloud auto-backup. |
+| D19 | Navigation: **floating pill bottom bar** (Rewire `FloatingNavBar`) with four tabs Income · Loans · Expenses · Insights; **no Home tab or dashboard screen**; app opens on Expenses; Settings is a gear on each tab's top bar; month summary sits at the top of Expenses, waterfall and donut in Insights | Owner asked for bottom navigation like `../Rewire` and for no extra Home screen. Rewire's pill keeps five-or-fewer tabs readable at 360dp and hides on scroll. Supersedes D9. |
 
 ## Open (need the owner's sign-off; defaults applied until answered)
 

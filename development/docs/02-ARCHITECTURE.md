@@ -24,8 +24,8 @@ graph TD
     subgraph ":ui"
         Strings[res/values/strings.xml<br/>all user text]
         Theme[WorthTheme<br/>MaterialExpressiveTheme]
-        Shell[WorthApp<br/>PushDrawer + SharedTransitionLayout + NavHost]
-        Screens[Landing · Onboarding · Home · Income · Loans · Expenses · Insights · Settings]
+        Shell[WorthApp<br/>FloatingNavBar pill + SharedTransitionLayout + NavHost]
+        Screens[Landing · Onboarding · Income · Loans · Expenses · Insights · Settings]
         Charts[charts/<br/>Waterfall · Donut · Bars · Line]
         VMs[ViewModels<br/>StateFlow UiState]
     end
@@ -73,25 +73,34 @@ Type-safe Navigation Compose (`@Serializable` routes).
 
 ```mermaid
 graph TD
-    Landing --> Onboarding --> Setup --> Home
-    Home --> IncomeList --> IncomeDetail
+    Landing --> Onboarding --> Setup --> Expenses
+    subgraph Tabs["Floating pill tabs"]
+        Income
+        Loans
+        Expenses
+        Insights
+    end
+    Income --> IncomeDetail
     IncomeDetail -. sheet .-> LinkEmiSheet
-    Home --> LoanList --> LoanDetail
-    Home --> AddLoan
-    LoanList --> AddLoan
-    Home --> ExpenseList
-    Home -. sheet .-> QuickAddExpense
-    ExpenseList -. sheet .-> QuickAddExpense
-    ExpenseList --> Categories --> CategoryDetail
-    Home --> Insights
-    Home --> Settings
+    Loans --> LoanDetail
+    LoanDetail -. sheet .-> PaidFromSheet
+    Loans --> AddLoan
+    AddLoan -. sheet .-> PaidFromSheet
+    Expenses -. sheet .-> QuickAddExpense
+    Expenses -. FAB menu .-> AddLoan
+    Expenses --> Categories --> CategoryDetail
+    Tabs -. gear .-> Settings
 ```
 
-- Top-level destinations (Home, Income, Loans, Expenses, Insights, Settings) are opened from the **PushDrawer**
-  (Findex pattern) and from the Home section cards.
+- Top-level destinations are the four tabs of the floating pill (D19, Rewire `FloatingNavBar`): Income, Loans,
+  Expenses (start), Insights. Each tab keeps its own back stack (`saveState` / `restoreState`); Back from another
+  tab returns to Expenses, Back on Expenses leaves the app. Tab switches use fade-through.
+- The pill floats over content and hides while scrolling down; screens add `LocalBottomBarInsets.content` to
+  their bottom scroll padding. It is hidden on non-tab screens (details, Settings, add forms).
+- Settings opens from the gear in every tab's top bar.
 - Landing/onboarding run once. A DataStore flag `onboarded` picks the start destination.
-- Sheets (`QuickAddExpense`, `LinkEmiSheet`, month picker, category picker, sort/filter) are `ModalBottomSheet`s
-  owned by the screen, not nav destinations.
+- Sheets (`QuickAddExpense`, `LinkEmiSheet`, `PaidFromSheet`, month picker, category picker, sort/filter) are
+  `ModalBottomSheet`s owned by the screen, not nav destinations.
 
 ## 4. Shared transitions
 
@@ -101,11 +110,10 @@ motion or in previews). Keys live in `SharedKeys`:
 
 | Key | From → To |
 |-----|-----------|
-| `worth-mark` | Landing hero → Onboarding → Home top bar logo |
-| `section-{name}` | Home section card → section screen (M1 shell; replaced by real entry points as features land) |
-| `month-hero` | Home hero card → Insights header |
-| `income-{id}` | Income card → Income detail (container transform) |
-| `loan-{id}` | Loan card (Home strip or Loan list) → Loan detail |
+| `worth-mark` | Landing hero → Onboarding → Setup |
+| `month-hero` | Expenses month hero card → Insights header |
+| `income-{id}` | Income row (Income tab, "Paid from" row on loan detail) → Income detail (container transform) |
+| `loan-{id}` | Loan row (Loans tab, upcoming EMI strip, linked EMIs on income detail) → Loan detail |
 | `add-loan` | FAB menu item → Add loan screen |
 | `category-{id}` | Category row / donut legend → Category detail |
 | `amount-{id}` | Amount text inside a card → detail headline (shared element) |
@@ -114,8 +122,8 @@ motion or in previews). Keys live in `SharedKeys`:
 
 ```mermaid
 sequenceDiagram
-    participant UI as HomeScreen
-    participant VM as HomeViewModel
+    participant UI as ExpensesScreen
+    participant VM as MonthViewModel
     participant SR as SummaryRepository
     participant DB as Room
     UI->>VM: month changed (MonthKey)

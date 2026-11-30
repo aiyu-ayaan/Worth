@@ -2,7 +2,7 @@
 
 Screen-by-screen spec. Visual tokens are in [`04-DESIGN-SYSTEM.md`](04-DESIGN-SYSTEM.md), data rules in
 [`03-DATA-MODEL.md`](03-DATA-MODEL.md). Every user-visible string goes into `ui/src/main/res/values/strings.xml`
-with a feature prefix (`landing_`, `home_`, `income_`, `loan_`, `expense_`, `insights_`, `settings_`, `common_`).
+with a feature prefix (`landing_`, `tab_`, `section_`, `income_`, `loan_`, `expense_`, `insights_`, `settings_`, `common_`).
 Plurals use `<plurals>`; amounts and dates are format arguments (`%1$s`), never concatenated.
 
 ---
@@ -32,29 +32,27 @@ Skip (text button) and Next / Continue (filled). Back gesture moves to the previ
 
 - Currency: row showing the current choice (default from locale; INR when the region is IN), tap opens a picker
   sheet with search.
-- Name (optional): used in the Home greeting.
+- Name (optional): used in the Expenses month greeting.
 - First salary (optional card): name (default "Salary"), monthly amount, pay day. "Skip for now" is allowed.
-- Finish sets `onboarded = true` and navigates to Home. The mark travels to the Home top bar.
+- Finish sets `onboarded = true` and opens the Expenses tab.
 
-## 4. Home
+## 4. Navigation and month summary
 
-Top to bottom:
-1. **Top bar**: mark (opens drawer; menu glyph morphs as in Findex), greeting, month switcher pill
-   (`‹ Nov 2026 ›`). Tapping the month opens the month picker sheet.
+There is no Home screen (D19). The floating pill has four tabs: **Income · Loans · Expenses · Insights**. The app
+opens on **Expenses**. Every tab's top bar has a settings gear on the right.
+
+The top of the **Expenses** tab is the month summary:
+1. **Top bar**: tab title, month switcher pill (`‹ Nov 2026 ›`; tap opens the month picker sheet), settings gear.
 2. **Hero card** (`month-hero`, `extraLargeIncreased`, `surfaceContainerHigh`): "Left this month" as a large
    amount that counts up. Three tiles below: Income, EMIs, Spent (each with icon + sign). A wavy progress shows
-   how much of income is used. Negative left shows "Over by ₹x" with a warning icon.
-3. **Month flow**: waterfall card. Tap opens Insights.
-4. **Upcoming EMIs**: `LazyRow` of loan chips (name, amount, "in 3 days" / "overdue 2 days"). Tap → loan
+   how much of income is used. Negative left shows "Over by ₹x" with a warning icon. Tap → Insights.
+3. **Upcoming EMIs**: `LazyRow` of loan chips (name, amount, "in 3 days" / "overdue 2 days"). Tap → loan
    detail (`loan-{id}`). Long press → mark paid with a haptic and a check morph.
-5. **Where it went**: donut + legend (top 4 + Other). Tap a slice → expenses filtered by that category.
-6. **Recent**: last 5 expenses as a grouped list. "See all" → Expenses.
-7. **Salaries**: small cards per salary with take-home after linked EMIs (`income-{id}`).
+4. The day-grouped expense list follows (§7).
 
-FAB menu: Add expense (opens the quick-add sheet), Add income (sheet), Add loan (screen, `add-loan` transform).
+FAB menu on Expenses: Add expense (quick-add sheet), Add income (sheet), Add loan (screen, `add-loan` transform).
 
-Empty states: no income → card "Add your salary to see what is left"; no expenses → donut replaced by a friendly
-empty card with an add button.
+Empty states: no income → hero card says "Add your salary to see what is left" with an Add income button.
 
 ## 5. Income
 
@@ -68,12 +66,56 @@ empty card with an add button.
   applies all changes in one transaction.
 - **Add / edit income**: sheet with name, type chips, amount, recurrence segmented button, pay day, start date.
 
+## 5a. Linking EMIs and income — every path
+
+A loan's EMI is paid from **at most one** income source (`loan.linkedIncomeId`, D8). One income can pay many EMIs.
+The user can create and change that link from either side, at any time, and always sees the effect on take-home.
+
+```mermaid
+flowchart TD
+    subgraph FromIncome["From an income"]
+        I1[Income tab] --> I2[Income detail]
+        I2 -->|Link EMIs| S1[Link EMIs sheet<br/>multi-select active loans]
+        S1 -->|loan linked elsewhere| C1{Move from<br/>other income?}
+        C1 -->|Move| SAVE
+        C1 -->|Keep| S1
+        S1 -->|+ Add loan| AL
+        S1 -->|Save| SAVE[(one transaction)]
+    end
+    subgraph FromLoan["From a loan"]
+        AL[Add / edit loan] -->|Paid from| S2[Paid from sheet<br/>single choice + None]
+        L1[Loans tab] --> L2[Loan detail] -->|Paid from row| S2
+        S2 -->|+ Add income| AI[Add income sheet] -->|created| S2
+        S2 -->|pick| SAVE
+    end
+    subgraph Prompts["Guided prompts"]
+        O1[Setup: first salary saved] -->|Have EMIs?| AL
+        U1[Unlinked chip on Income tab<br/>and Loans tab header] --> S1
+    end
+    SAVE --> R[Take-home and month summary<br/>update live]
+```
+
+| Path | Where | Behavior |
+|------|-------|----------|
+| Link many at once | Income detail → **Link EMIs** | Sheet (`skipPartiallyExpanded`) lists active loans with checkboxes, EMI amount and current link. Unchecking unlinks. A loan linked to another income asks "Move from Freelance?" once. Live preview line: "Take-home ₹71,500 → ₹66,500". Save applies everything in one Room transaction. |
+| Pick while adding a loan | Add / edit loan → **Paid from** | Row opens the single-choice sheet: each income with its take-home, plus **None** and **+ Add income**. If exactly one salary exists it is pre-selected. |
+| Change later from the loan | Loan detail → **Paid from** row | Same sheet. Shows the income's name and take-home; tap the income name → income detail (`income-{id}`). |
+| Add the missing side inline | Either sheet | **+ Add loan** / **+ Add income** opens its form and returns to the sheet with the new item selected, so the user never loses their place. |
+| First run | Setup, after the first salary | "Do you pay any EMIs from this salary?" → Add loan with **Paid from** pre-filled; "Not now" skips. |
+| Catch unlinked EMIs | Income tab and Loans tab headers | When active loans have no income: chip "2 EMIs not linked" → Link EMIs sheet of the main salary (or a picker if several incomes exist). |
+| Delete an income | Income detail overflow | Dialog: "3 EMIs will be unlinked. The loans stay." Loans keep their schedule and payments; links become empty and show in the unlinked chip. |
+| Close a loan | Loan detail | Link stays for history; closed loans stop counting in take-home. |
+
+Every list row of a linked loan shows "Paid from Salary" in its supporting text, and every income row shows
+"Pays 3 EMIs · ₹48,500". Link changes animate the take-home amount (count-up) and the linked list (item placement
+animation). Undo snackbar after unlink and move.
+
 ## 6. Loans
 
 - **List**: header with total outstanding and total monthly EMI. Tabs: Active / Closed. Row: shaped icon, name,
   lender, EMI, "18 of 60 paid" + thin wavy progress.
 - **Add loan** (full screen): type chips, name, lender, principal, rate (%), tenure with a months/years segmented
-  button, first EMI date, EMI day, link to salary (dropdown). The **live preview card** shows EMI, total
+  button, first EMI date, EMI day, **Paid from** row (sheet, §5a). The **live preview card** shows EMI, total
   interest, total payable and payoff month, animating on each change. "Use bank's EMI" switch reveals an
   override field. Validation errors sit under each field.
 - **Detail** (`loan-{id}`): large outstanding amount, payoff progress, principal vs interest donut, balance line
@@ -107,10 +149,10 @@ backup JSON, restore JSON, erase all data with a typed confirmation), About.
 ## 10. Global behaviors
 
 - Edge-to-edge, insets through the `Scaffold` padding.
-- Predictive back on every screen (`android:enableOnBackInvokedCallback="true"`), drawer close and sheet dismiss.
+- Predictive back on every screen (`android:enableOnBackInvokedCallback="true"`) and sheet dismiss.
 - Snackbars for undo; no toasts.
 - Haptics: confirm on mark paid, save expense, and long-press actions only.
-- Adaptive: on width ≥ 600dp, Home uses two columns, and list → detail uses a list-detail pane.
+- Adaptive: on width ≥ 600dp the pill stands upright on the left as a rail (Rewire), and list → detail uses a list-detail pane.
 - Accessibility: every icon button has a content description from strings; charts have summaries; amounts are read
   with currency ("2,300 rupees") via `NumberFormat` and not the symbol alone; focus order follows the visual order.
 
@@ -123,10 +165,11 @@ animations off:
 2. Add a home loan ₹30,00,000 @ 8.5 % / 240 months linked to salary → EMI ₹26,035; add a no-cost EMI ₹30,000 / 6
    linked to salary → ₹5,000.
 3. Salary detail shows 2 linked EMIs and take-home ₹88,965.
-4. Add 10 expenses across 5 categories; Home donut and waterfall update; left is correct.
-5. Mark an EMI paid from the Home strip; loan detail shows 1 of 240 paid.
+4. Add 10 expenses across 5 categories; the Expenses month hero and the Insights donut and waterfall update; left is correct.
+5. Mark an EMI paid from the upcoming EMI strip on Expenses; loan detail shows 1 of 240 paid.
 6. Switch months forward and back; future months show expected income.
-7. Delete the salary → loans remain, unlinked; undo works for expenses.
+7. Link and unlink EMIs from both sides (§5a): income detail sheet, loan Paid from sheet, move between two incomes,
+   inline add. Delete the salary → loans remain, unlinked, and the unlinked chip appears; undo works for expenses.
 8. Export CSV and backup JSON, erase, restore → data identical.
 9. Rotate, predictive back on each screen, shared transitions run in both directions.
 

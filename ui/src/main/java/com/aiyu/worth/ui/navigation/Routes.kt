@@ -2,6 +2,10 @@ package com.aiyu.worth.ui.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Payments
@@ -12,14 +16,21 @@ import com.aiyu.worth.ui.R
 import com.aiyu.worth.ui.theme.ToneKey
 import kotlinx.serialization.Serializable
 
-@Serializable data object HomeRoute
 @Serializable data object IncomeRoute
 @Serializable data object LoansRoute
 @Serializable data object ExpensesRoute
 @Serializable data object InsightsRoute
 @Serializable data object SettingsRoute
 
-/** Top-level sections opened from the drawer and from Home cards (D9). */
+/** Bottom navigation tabs (D19). No Home tab: the app opens on Expenses. Settings is a gear on every tab's top bar. Outlined at rest, rounded when selected. */
+enum class Tab(val route: Any, @StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
+    Income(IncomeRoute, R.string.section_income, Icons.Outlined.Payments, Icons.Rounded.Payments),
+    Loans(LoansRoute, R.string.tab_loans, Icons.Outlined.AccountBalance, Icons.Rounded.AccountBalance),
+    Expenses(ExpensesRoute, R.string.section_expenses, Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Rounded.ReceiptLong),
+    Insights(InsightsRoute, R.string.section_insights, Icons.Outlined.Insights, Icons.Rounded.Insights),
+}
+
+/** Screen content for each section until its milestone lands (placeholder title, icon, body). */
 enum class Section(
     val route: Any,
     @StringRes val title: Int,

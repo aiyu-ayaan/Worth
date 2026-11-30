@@ -30,19 +30,24 @@ personal loan, no-cost EMI on a phone) who wants to see what is really free to s
 - Setup: currency (default INR, picker for others), optional display name, first salary (skippable).
 - Shown only on first run.
 
-### Home (dashboard)
-- Month hero card: income, EMIs, spent, **left**; wavy progress for "month used".
+### Navigation
+- Floating pill bottom navigation (Rewire style) with four tabs: **Income · Loans · Expenses · Insights**.
+  No Home tab and no extra dashboard screen. The app opens on **Expenses**. Settings is a gear on every tab's top bar.
+
+### Month summary (top of the Expenses tab)
 - Month switcher (previous/next, tap opens a month picker sheet).
-- Waterfall chart for the month.
-- Upcoming EMIs strip (next 7 days, overdue first).
-- Category donut with top 4 categories + "Other".
-- Recent expenses (last 5).
+- Hero card: income, EMIs, spent, **left**; wavy progress for "month used".
+- Upcoming EMIs strip (next 7 days, overdue first), with mark paid.
 - FAB menu: Add expense, Add income, Add loan.
+- The waterfall (income → EMIs → spent → left) and the category donut live in **Insights**.
 
 ### Income
 - Income sources: Salary, Freelance, Rental, Interest, Other. Recurring monthly or one-time.
 - Salary detail: amount, pay day, **linked EMIs list**, take-home after EMIs, history of received entries.
 - Link / unlink EMIs through a bottom sheet (multi-select list of loans).
+- Linking works from both sides: from the income (Link EMIs sheet) and from the loan (Paid from sheet), with
+  inline add of the missing side, a first-run prompt and an unlinked-EMIs chip. Full flow:
+  [`05-SCREENS-AND-MOTION.md`](05-SCREENS-AND-MOTION.md) §5a.
 - Mark this month's salary as received (amount can differ from expected, e.g. bonus or deduction).
 
 ### Loans and EMIs

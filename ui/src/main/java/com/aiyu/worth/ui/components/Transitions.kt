@@ -17,7 +17,6 @@ object SharedKeys {
     const val MARK = "worth-mark"
     const val MONTH_HERO = "month-hero"
     const val ADD_LOAN = "add-loan"
-    fun section(name: String) = "section-$name"
     fun income(id: Long) = "income-$id"
     fun loan(id: Long) = "loan-$id"
     fun category(id: Long) = "category-$id"

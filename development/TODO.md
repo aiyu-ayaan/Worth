@@ -26,12 +26,12 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] `WorthTheme` (MaterialExpressiveTheme, dynamic color, indigo fallback light/dark schemes with full surface ladder)
 - [x] Typography with emphasized roles and tabular amounts, `Shapes`, `Dimens`, `MoneyTones`, `ToneKey` tones
 - [x] `SharedKeys`, `sharedBoundsOrSelf`, `sharedElementOrSelf`, `rememberReducedMotion`; predictive back through the NavHost pop transition (Findex)
-- [x] `PushDrawer` shell + type-safe `NavHost` inside `SharedTransitionLayout`
+- [x] Floating pill bottom navigation (Rewire) with 4 tabs + type-safe `NavHost` inside `SharedTransitionLayout` (D19; replaced the PushDrawer shell)
 - [x] `strings.xml` in `:ui` only; `checkStringsOnlyInUi` Gradle task fails the build if `:app`/`:core` add string resources
 - [x] Adaptive launcher icon + monochrome (brand mark)
 - [x] `run.sh` (build, install, launch on emulator)
 - [x] `./gradlew :app:assembleDebug` passes
-- [x] Emulator check (API 37 image): Home, drawer, card → section container transform both ways, back, dark mode
+- [x] Emulator check (API 37 image): tabs, fade-through, Settings hides the pill, back to Expenses, dark mode
 
 ## M2 — Core data and money math (#4)
 - [ ] Room entities, DAOs, `WorthDatabase`, exported schemas
@@ -48,25 +48,26 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Setup: currency picker sheet, name, first salary
 - [ ] `onboarded` start-destination switch
 
-## M4 — Home dashboard (#6)
-- [ ] Top bar with mark, greeting, month switcher + month picker sheet
-- [ ] Hero card (count-up left, income/EMI/spent tiles, wavy progress)
-- [ ] Waterfall chart card
+## M4 — Month summary on Expenses (#6)
+- [ ] Expenses top bar with month switcher + month picker sheet + settings gear
+- [ ] Month hero card (count-up left, income/EMI/spent tiles, wavy progress)
 - [ ] Upcoming EMI strip with long-press mark paid
-- [ ] Category donut card, recent expenses, salary cards
 - [ ] FAB menu (expense / income / loan)
 - [ ] Empty states
 
 ## M5 — Income and EMI linking (#7)
 - [ ] Income list + add/edit sheet
 - [ ] Income detail with take-home mini waterfall and linked EMIs
-- [ ] Link EMIs sheet (multi-select, move between salaries, one transaction)
+- [ ] Link EMIs sheet (multi-select, move between incomes with confirm, live take-home preview, one transaction)
+- [ ] Unlinked-EMIs chip on Income and Loans tab headers
+- [ ] Setup prompt "Do you pay any EMIs from this salary?" → Add loan pre-filled
 - [ ] Mark month received + history
 - [ ] Delete with unlink warning
 
 ## M6 — Loans (#8)
 - [ ] Loan list (Active / Closed, totals)
 - [ ] Add/edit loan with live EMI preview and bank-EMI override
+- [ ] Paid-from sheet (single choice, None, + Add income inline) on add/edit loan and loan detail
 - [ ] Loan detail: payoff progress, principal/interest donut, balance line, schedule, mark paid / unpaid
 - [ ] Close / delete loan, auto-close when fully paid
 
@@ -78,7 +79,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 
 ## M8 — Insights (#10)
 - [ ] Month / 6M / 12M tabs
-- [ ] Income vs spend bars, spend trend line, donut, EMI-to-income gauge
+- [ ] Waterfall (income → EMIs → spent → left), income vs spend bars, spend trend line, category donut, EMI-to-income gauge
 - [ ] Chart tap tooltips, semantics summaries, "View as table"
 
 ## M9 — Settings and data (#11)
@@ -92,7 +93,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Stagger, count-up, chart draw-in, month slide
 - [ ] Predictive back on every screen and sheet
 - [ ] Reduced-motion path verified
-- [ ] Two-column Home and list-detail on ≥ 600dp
+- [ ] Pill becomes a left rail and list-detail panes on ≥ 600dp
 - [ ] Accessibility pass (TalkBack, font scale 1.5, contrast, touch targets)
 
 ## M11 — Emulator QA (#13)
