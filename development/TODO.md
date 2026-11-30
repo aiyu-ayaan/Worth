@@ -57,7 +57,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Empty states
 
 ## M5 — Income and EMI linking (#7)
-- [x] Income list + add/edit sheet
+- [x] Income tab as a bento board (safe to spend, credited, take-home, EMIs, spent, sources with split bars) + add/edit sheet
 - [x] Income detail per pay cycle: credited vs expected, EMIs reserved, spent from this salary, left, safe to spend per day, pace warning
 - [x] Link EMIs sheet (multi-select, "will move" label, live take-home preview, one transaction)
 - [ ] Confirm dialog before moving an EMI from another income
@@ -85,7 +85,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Settings gear on the Insights top bar (only entry to Settings)
 - [ ] Month / 6M / 12M tabs
 - [x] Waterfall (income → EMIs → spent → left), 6-month income vs spend bars, category donut, EMI-to-income ratio
-- [ ] Spend trend line
+- [x] Spending pace chart (cumulative spend vs safe pace) and EMI load gauge
 - [ ] Chart tap tooltips, semantics summaries, "View as table"
 
 ## M9 — Settings and data (#11)

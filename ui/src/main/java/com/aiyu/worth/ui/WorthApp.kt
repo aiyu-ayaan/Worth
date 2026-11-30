@@ -149,7 +149,7 @@ fun WorthApp(onReady: () -> Unit) {
                                 }
                             }
                             composable<IncomeRoute> {
-                                ProvideNavAnimatedScope(this) { IncomeScreen(vm, l, openIncome, onLinkUnlinked = openIncome) }
+                                ProvideNavAnimatedScope(this) { IncomeScreen(vm, l, openIncome, onLinkUnlinked = openIncome, onOpenTab = { navController.openTab(it) }) }
                             }
                             composable<LoansRoute> {
                                 ProvideNavAnimatedScope(this) {

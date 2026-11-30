@@ -117,6 +117,13 @@
     <string name="income_emi_next">Next EMI %1$s</string>
     <string name="income_emi_not_this_cycle">Next cycle</string>
     <string name="income_take_home">Take-home %1$s</string>
+    <string name="income_take_home_label">Take-home</string>
+    <string name="income_after_emis">after all EMIs</string>
+    <string name="income_next_emi_short">Next: %1$s · %2$s</string>
+    <string name="income_no_emis_due">No EMIs due</string>
+    <string name="income_top_spend">Most on %1$s</string>
+    <string name="income_nothing_spent_short">Nothing spent yet</string>
+    <string name="income_sources">Your income</string>
     <string name="income_empty_title">No income yet</string>
     <string name="income_empty_body">Add your salary as it lands in your account. Then link the EMIs it pays.</string>
     <plurals name="income_unlinked">

@@ -56,7 +56,13 @@ Empty states: no income → hero card says "Add your salary to see what is left"
 
 ## 5. Income
 
-- **List**: header card with total expected monthly income. Grouped rows: icon, name, type, amount, "pays 3 EMIs".
+- **Tab (bento board)**, pulling from every area:
+  - Hero tile (`primaryContainer`): **Safe to spend today**, "₹x left · n days to payday", wavy progress.
+  - Tiles row: **Credited to account** (received or "not marked yet") | **Take-home** after all EMIs.
+  - Tiles row: **EMIs** this month with the next due (opens Loans) | **Spent** this month with the top category
+    (opens Expenses).
+  - Unlinked-EMIs chip, then **Your income**: one card per source with "Pays n EMIs · ₹x" and a split bar
+    EMIs | take-home. Tap → income detail.
 - **Detail** (`income-{id}` container transform), one pay cycle at a time (‹ › to move between cycles):
   1. Headline **Safe to spend per day** with "₹x left · n days to payday" and a pace line
      ("70 % used, 15 days left" in tertiary when ahead of time).
@@ -145,9 +151,18 @@ animation). Undo snackbar after unlink and move.
 
 ## 8. Insights
 
-Tabs: Month · 6 months · 12 months. Cards: waterfall (Month), income vs spend bars, spend trend line, category
-donut, EMI-to-income ratio gauge with a sentence ("EMIs take 38 % of your income. Many lenders prefer under 50 %.").
-Each card has "View as table".
+Settings gear in the top bar (D20), month switcher, then cards on `surfaceContainerLow`:
+1. **Left this month** (or "Over by") as one big number, "of ₹x income", and a rounded split bar EMIs | Spent | Left
+   with dot, amount and % for each part.
+2. **Spending pace**: cumulative spend per day (step line with area fill) against a dashed straight "safe pace"
+   line from 0 to income − EMIs on the last day, with a verdict ("₹x ahead of a safe pace" / "under").
+3. **Where it went**: donut with rounded, gapped slices and the total spent in the center; top five categories as
+   rows with icon, %, amount and a thin bar.
+4. **Income vs spend**: six months of paired bars with dashed gridlines; the selected month is full strength,
+   earlier months softer, empty months a faint stub.
+5. **EMI load**: semicircle gauge with a tick at 50 % and a plain verdict.
+
+Every chart has a one-sentence `contentDescription`. Empty month: one friendly empty card.
 
 ## 9. Settings
 
