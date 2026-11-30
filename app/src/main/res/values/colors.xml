@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand mark. Launcher colors are fixed; splash colors follow the fallback scheme (seed #4F46E5, tertiary #D97706). -->
+    <color name="launcher_background">#E2DFFF</color>
+    <color name="launcher_mark">#424178</color>
+    <color name="launcher_glyph">#FFDCC3</color>
+    <color name="splash_background">#FCF8FF</color>
+    <color name="splash_mark">#5A5892</color>
+    <color name="splash_glyph">#FFDCC3</color>
+</resources>

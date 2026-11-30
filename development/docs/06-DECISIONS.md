@@ -21,6 +21,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D15 | `ui-ux-pro-max` glassmorphism / custom font suggestions rejected | Conflict with MD3 tonal surfaces and with the sibling look. |
 | D16 | Navigation Compose type-safe routes + one `SharedTransitionLayout` around the `NavHost` | Same as Clavis; enables container transforms between any two destinations. |
 | D17 | Commits `scope(Change) : Message`, no co-author trailer | Same convention as the siblings. |
+| D18 | `android:allowBackup="false"` | Finance data leaves the device only through the user's own JSON backup (M9), never silently through cloud auto-backup. |
 
 ## Open (need the owner's sign-off; defaults applied until answered)
 

@@ -5,7 +5,7 @@ Android-only, offline personal finance tracker. Salary is the anchor: each incom
 Material 3 Expressive UI that matches the sibling apps Findex (`../Findex`), Clavis (`../Clavis`) and Domus
 (`../domus/apps/android`).
 
-Status: design complete, no code yet. Tasks: `development/TODO.md`.
+Status: M1 scaffold done (three modules, theme, drawer shell, shared transitions). Feature milestones next. Tasks: `development/TODO.md`.
 
 ## Read first
 
@@ -48,7 +48,7 @@ update the diagrams in `02-ARCHITECTURE.md`.
 - `development/` is for AI agents: docs in `development/docs/`, tasks in `development/TODO.md`.
 - Track work on the "Aiyu Dev Board" (GitHub project #4) under the `[tracking] Worth MVP` issue.
 
-## Commands (after M1)
+## Commands
 
 ```bash
 ./gradlew :app:assembleDebug        # debug APK

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All user-visible text of Worth lives here (CLAUDE.md hard rule 1). Prefix keys by feature. -->
+<resources>
+    <string name="app_name">Worth</string>
+
+    <!-- Common -->
+    <string name="common_coming_soon">Coming soon</string>
+    <string name="cd_open_menu">Open menu</string>
+    <string name="cd_back">Back</string>
+
+    <!-- Sections (drawer + Home cards) -->
+    <string name="section_home">Home</string>
+    <string name="section_income">Income</string>
+    <string name="section_income_body">Your salary and other income, with the EMIs each one pays.</string>
+    <string name="section_loans">Loans &amp; EMIs</string>
+    <string name="section_loans_body">Every loan, its EMI, schedule and payoff progress.</string>
+    <string name="section_expenses">Expenses</string>
+    <string name="section_expenses_body">Daily spending by category, with monthly budgets.</string>
+    <string name="section_insights">Insights</string>
+    <string name="section_insights_body">Charts of where your money goes, month after month.</string>
+    <string name="section_settings">Settings</string>
+    <string name="section_settings_body">Theme, currency, backup and export.</string>
+
+    <!-- Home -->
+    <string name="home_welcome_title">Know what your salary is really worth</string>
+    <string name="home_welcome_body">Add income, link your EMIs and log what you spend. Your month will show up here.</string>
+</resources>

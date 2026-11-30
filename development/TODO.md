@@ -21,16 +21,17 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Owner answers open sign-offs O1–O4
 
 ## M1 — Scaffold and design tokens (#3)
-- [ ] Gradle: `settings.gradle.kts`, `libs.versions.toml` (copied from Findex), modules `:app`, `:core`, `:ui`
-- [ ] Hilt app class, `MainActivity` edge-to-edge, splash screen, predictive back enabled
-- [ ] `WorthTheme` (MaterialExpressiveTheme, dynamic color, indigo fallback light/dark schemes with full surface ladder)
-- [ ] Typography with emphasized roles and tabular amounts, `Shapes`, `Dimens`, `MoneyTones`, `CategoryTones`
-- [ ] `SharedKeys`, `sharedBoundsOrSelf`, `sharedElementOrSelf`, `rememberReducedMotion`, `PredictiveBackContainer`
-- [ ] `PushDrawer` shell + type-safe `NavHost` inside `SharedTransitionLayout`
-- [ ] `strings.xml` in `:ui` only; lint check that `:app`/`:core` have no string resources
-- [ ] Adaptive launcher icon + monochrome (brand mark)
-- [ ] `run.sh` (build, install, launch on emulator)
-- [ ] `./gradlew :app:assembleDebug` passes
+- [x] Gradle: `settings.gradle.kts`, `libs.versions.toml` (copied from Findex), modules `:app`, `:core`, `:ui`
+- [x] Hilt app class, `MainActivity` edge-to-edge, splash screen, predictive back enabled
+- [x] `WorthTheme` (MaterialExpressiveTheme, dynamic color, indigo fallback light/dark schemes with full surface ladder)
+- [x] Typography with emphasized roles and tabular amounts, `Shapes`, `Dimens`, `MoneyTones`, `CategoryTones`
+- [x] `SharedKeys`, `sharedBoundsOrSelf`, `sharedElementOrSelf`, `rememberReducedMotion`; predictive back through the NavHost pop transition (Findex)
+- [x] `PushDrawer` shell + type-safe `NavHost` inside `SharedTransitionLayout`
+- [x] `strings.xml` in `:ui` only; `checkStringsOnlyInUi` Gradle task fails the build if `:app`/`:core` add string resources
+- [x] Adaptive launcher icon + monochrome (brand mark)
+- [x] `run.sh` (build, install, launch on emulator)
+- [x] `./gradlew :app:assembleDebug` passes
+- [x] Emulator check (API 37 image): Home, drawer, card → section container transform both ways, back, dark mode
 
 ## M2 — Core data and money math (#4)
 - [ ] Room entities, DAOs, `WorthDatabase`, exported schemas
