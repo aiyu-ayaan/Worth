@@ -38,7 +38,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Category seeding (names passed from `:ui` strings)
 - [ ] `Money`, `MonthKey`, currency formatter (ICU, Indian grouping)
 - [ ] `EmiCalculator` + amortization schedule + due-date clamp
-- [ ] Repositories: Income, Loan, Expense, Category, Summary (`MonthSummary`)
+- [ ] Repositories: Income, Loan, Expense, Category, Summary (`MonthSummary`, `IncomeCycle`)
 - [ ] Settings DataStore
 - [ ] Unit tests for every **(test)** rule in `03-DATA-MODEL.md`
 
@@ -49,15 +49,15 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] `onboarded` start-destination switch
 
 ## M4 — Month summary on Expenses (#6)
-- [ ] Expenses top bar with month switcher + month picker sheet + settings gear
-- [ ] Month hero card (count-up left, income/EMI/spent tiles, wavy progress)
+- [ ] Expenses top bar with month switcher + month picker sheet
+- [ ] Month hero card (safe to spend today, count-up left, income/EMI/spent tiles, wavy progress)
 - [ ] Upcoming EMI strip with long-press mark paid
 - [ ] FAB menu (expense / income / loan)
 - [ ] Empty states
 
 ## M5 — Income and EMI linking (#7)
 - [ ] Income list + add/edit sheet
-- [ ] Income detail with take-home mini waterfall and linked EMIs
+- [ ] Income detail per pay cycle: credited vs expected, EMIs reserved, spent from this salary, left, safe to spend per day, pace warning
 - [ ] Link EMIs sheet (multi-select, move between incomes with confirm, live take-home preview, one transaction)
 - [ ] Unlinked-EMIs chip on Income and Loans tab headers
 - [ ] Setup prompt "Do you pay any EMIs from this salary?" → Add loan pre-filled
@@ -72,12 +72,13 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Close / delete loan, auto-close when fully paid
 
 ## M7 — Expenses and budgets (#9)
-- [ ] Quick-add sheet with keypad, category chips, date and method chips
+- [ ] Quick-add sheet with keypad, category chips, paid-from income chips, date and method chips
 - [ ] Month list with day sections, filters, swipe delete + undo, edit
 - [ ] Categories screen (add/edit/archive/reorder) and category detail
 - [ ] Per-category monthly budget with progress and warnings
 
 ## M8 — Insights (#10)
+- [ ] Settings gear on the Insights top bar (only entry to Settings)
 - [ ] Month / 6M / 12M tabs
 - [ ] Waterfall (income → EMIs → spent → left), income vs spend bars, spend trend line, category donut, EMI-to-income gauge
 - [ ] Chart tap tooltips, semantics summaries, "View as table"

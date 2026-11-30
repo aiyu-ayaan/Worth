@@ -39,12 +39,12 @@ Skip (text button) and Next / Continue (filled). Back gesture moves to the previ
 ## 4. Navigation and month summary
 
 There is no Home screen (D19). The floating pill has four tabs: **Income · Loans · Expenses · Insights**. The app
-opens on **Expenses**. Every tab's top bar has a settings gear on the right.
+opens on **Expenses**. Settings is reached only from the gear on the **Insights** top bar (D20).
 
 The top of the **Expenses** tab is the month summary:
-1. **Top bar**: tab title, month switcher pill (`‹ Nov 2026 ›`; tap opens the month picker sheet), settings gear.
-2. **Hero card** (`month-hero`, `extraLargeIncreased`, `surfaceContainerHigh`): "Left this month" as a large
-   amount that counts up. Three tiles below: Income, EMIs, Spent (each with icon + sign). A wavy progress shows
+1. **Top bar**: tab title and month switcher pill (`‹ Nov 2026 ›`; tap opens the month picker sheet).
+2. **Hero card** (`month-hero`, `extraLargeIncreased`, `surfaceContainerHigh`): **"Safe to spend today"** as a large
+   amount that counts up, with "₹x left this month" under it. Three tiles below: Income, EMIs, Spent (each with icon + sign). A wavy progress shows
    how much of income is used. Negative left shows "Over by ₹x" with a warning icon. Tap → Insights.
 3. **Upcoming EMIs**: `LazyRow` of loan chips (name, amount, "in 3 days" / "overdue 2 days"). Tap → loan
    detail (`loan-{id}`). Long press → mark paid with a haptic and a check morph.
@@ -57,10 +57,16 @@ Empty states: no income → hero card says "Add your salary to see what is left"
 ## 5. Income
 
 - **List**: header card with total expected monthly income. Grouped rows: icon, name, type, amount, "pays 3 EMIs".
-- **Detail** (`income-{id}` container transform): headline take-home amount (`amount-{id}` shared element),
-  breakdown (salary − EMIs = take-home) as a mini waterfall, **Linked EMIs** section (rows → loan detail),
-  "Link EMIs" tonal button → sheet, received history by month with a "Mark this month received" button
-  (pre-filled with the expected amount, editable).
+- **Detail** (`income-{id}` container transform), one pay cycle at a time (‹ › to move between cycles):
+  1. Headline **Safe to spend per day** with "₹x left · n days to payday" and a pace line
+     ("70 % used, 15 days left" in tertiary when ahead of time).
+  2. **Credited to account** card: actual credited vs expected, "Mark received" button (pre-filled, editable)
+     when nothing is credited in this cycle.
+  3. Mini waterfall: credited → EMIs → spent → left.
+  4. **EMIs reserved** grouped list: each linked loan with amount, due date, paid / due / overdue chip; tap → loan
+     detail; "Link EMIs" tonal button → sheet.
+  5. **Spent from this salary**: category bars with totals; tap → Expenses filtered to this income and category.
+  6. Overflow: edit, delete (with unlink warning).
 - **Link EMIs sheet** (`skipPartiallyExpanded`): multi-select list of active loans with checkboxes (shape morph on
   check). A loan already linked to another salary shows "Linked to Freelance" and moves on selection. Save
   applies all changes in one transaction.
@@ -105,6 +111,7 @@ flowchart TD
 | Catch unlinked EMIs | Income tab and Loans tab headers | When active loans have no income: chip "2 EMIs not linked" → Link EMIs sheet of the main salary (or a picker if several incomes exist). |
 | Delete an income | Income detail overflow | Dialog: "3 EMIs will be unlinked. The loans stay." Loans keep their schedule and payments; links become empty and show in the unlinked chip. |
 | Close a loan | Loan detail | Link stays for history; closed loans stop counting in take-home. |
+| Expense paid from | Quick-add sheet → **Paid from** chips | Links the expense to an income; it then counts in that income's "Spent from this salary" and left. Editable later. |
 
 Every list row of a linked loan shows "Paid from Salary" in its supporting text, and every income row shows
 "Pays 3 EMIs · ₹48,500". Link changes animate the take-home amount (count-up) and the linked list (item placement
@@ -128,8 +135,9 @@ animation). Undo snackbar after unlink and move.
   headers with day totals; rows with category shape icon, note, method, amount. Swipe left to delete (undo
   snackbar, 5 s); tap to edit in the quick-add sheet.
 - **Quick-add sheet** (`skipPartiallyExpanded`): the large amount display at the top (counts as digits are typed),
-  custom keypad (digits, `.`, backspace; long-press backspace clears), category chips (recent first), date chip
-  (Today / Yesterday / pick), method chips, optional note, Save. Save closes the sheet and the new row animates
+  custom keypad (digits, `.`, backspace; long-press backspace clears), category chips (recent first), **Paid from**
+  chip row (incomes; default last used, else the first salary; "None" allowed), date chip (Today / Yesterday /
+  pick), method chips, optional note, Save. Save closes the sheet and the new row animates
   into the list.
 - **Categories**: grouped list, reorder by drag (with move up / down buttons as an alternative), add / edit sheet
   (name, icon grid, tone), archive.

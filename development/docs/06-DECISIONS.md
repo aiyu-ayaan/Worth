@@ -22,7 +22,10 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D16 | Navigation Compose type-safe routes + one `SharedTransitionLayout` around the `NavHost` | Same as Clavis; enables container transforms between any two destinations. |
 | D17 | Commits `scope(Change) : Message`, no co-author trailer | Same convention as the siblings. |
 | D18 | `android:allowBackup="false"` | Finance data leaves the device only through the user's own JSON backup (M9), never silently through cloud auto-backup. |
-| D19 | Navigation: **floating pill bottom bar** (Rewire `FloatingNavBar`) with four tabs Income · Loans · Expenses · Insights; **no Home tab or dashboard screen**; app opens on Expenses; Settings is a gear on each tab's top bar; month summary sits at the top of Expenses, waterfall and donut in Insights | Owner asked for bottom navigation like `../Rewire` and for no extra Home screen. Rewire's pill keeps five-or-fewer tabs readable at 360dp and hides on scroll. Supersedes D9. |
+| D19 | Navigation: **floating pill bottom bar** (Rewire `FloatingNavBar`) with four tabs Income · Loans · Expenses · Insights; **no Home tab or dashboard screen**; app opens on Expenses; Settings is a gear on the Insights top bar (D20); month summary sits at the top of Expenses, waterfall and donut in Insights | Owner asked for bottom navigation like `../Rewire` and for no extra Home screen. Rewire's pill keeps five-or-fewer tabs readable at 360dp and hides on scroll. Supersedes D9. |
+| D20 | Settings only from a gear on the **Insights** top bar | Owner request; other tabs keep their top bars clean. |
+| D21 | Expenses link to an income (`expense.incomeId`, SET NULL); income detail works per **pay cycle** (payday to payday), the global summary per calendar month | Lets each salary show credited → EMIs → spent → left; a pay cycle matches how a salaried person actually runs out of money. |
+| D22 | Headline metric is **Safe to spend per day** | Designed for a user who loses track of money: one honest number beats totals. |
 
 ## Open (need the owner's sign-off; defaults applied until answered)
 

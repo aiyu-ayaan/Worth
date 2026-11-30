@@ -174,7 +174,7 @@ Drawn with Compose `Canvas`; no chart library. Every chart:
 |--------|----------------|
 | Landing | Morphing brand mark (`Morph` between `MaterialShapes`), `HorizontalPager` walkthrough with page indicator, large filled `Button` |
 | Setup | `OutlinedTextField`s, currency picker sheet, `ButtonGroup` for skip/continue |
-| Expenses (start tab) | `TopAppBar` with month switcher pill + settings gear, month hero `Card` with `LinearWavyProgressIndicator`, upcoming EMI `LazyRow`, day-grouped list, `FloatingActionButtonMenu` |
+| Expenses (start tab) | `TopAppBar` with month switcher pill, month hero `Card` with `LinearWavyProgressIndicator`, upcoming EMI `LazyRow`, day-grouped list, `FloatingActionButtonMenu` |
 | Navigation | Floating pill bottom bar (Rewire `FloatingNavBar`): `surfaceContainerHigh`, `CircleShape`, selected item `primaryContainer` with icon + label, others icon-only; outlined icons at rest, rounded when selected |
 | Income / Loans lists | Grouped rows with `MaterialShapes` icon, summary header card, `ExtendedFloatingActionButton` |
 | Loan detail | Large app bar, payoff wavy progress, charts, schedule list with paid check (shape morph), `SplitButton` mark paid / more |

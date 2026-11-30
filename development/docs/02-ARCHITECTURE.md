@@ -89,7 +89,7 @@ graph TD
     Expenses -. sheet .-> QuickAddExpense
     Expenses -. FAB menu .-> AddLoan
     Expenses --> Categories --> CategoryDetail
-    Tabs -. gear .-> Settings
+    Insights -. gear .-> Settings
 ```
 
 - Top-level destinations are the four tabs of the floating pill (D19, Rewire `FloatingNavBar`): Income, Loans,
@@ -97,7 +97,7 @@ graph TD
   tab returns to Expenses, Back on Expenses leaves the app. Tab switches use fade-through.
 - The pill floats over content and hides while scrolling down; screens add `LocalBottomBarInsets.content` to
   their bottom scroll padding. It is hidden on non-tab screens (details, Settings, add forms).
-- Settings opens from the gear in every tab's top bar.
+- Settings opens from the gear on the **Insights** top bar only (D20).
 - Landing/onboarding run once. A DataStore flag `onboarded` picks the start destination.
 - Sheets (`QuickAddExpense`, `LinkEmiSheet`, `PaidFromSheet`, month picker, category picker, sort/filter) are
   `ModalBottomSheet`s owned by the screen, not nav destinations.

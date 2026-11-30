@@ -22,6 +22,7 @@ erDiagram
     INCOME_SOURCE ||--o{ INCOME_ENTRY : "received as"
     INCOME_SOURCE |o--o{ LOAN : "pays EMIs of (linkedIncomeId)"
     LOAN ||--o{ EMI_PAYMENT : "has"
+    INCOME_SOURCE |o--o{ EXPENSE : "pays (incomeId)"
     CATEGORY ||--o{ EXPENSE : "groups"
     CATEGORY ||--o| BUDGET : "limited by"
 ```
@@ -33,11 +34,11 @@ erDiagram
 | `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `closedEpochDay?`, `toneKey`, `createdAt` | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. |
 | `emi_payment` | `id`, `loanId` → loan (**CASCADE**), `installmentNo` (1..n), `paidEpochDay`, `amountMinor`, unique(`loanId`, `installmentNo`) | Only paid installments are stored. The schedule itself is computed, never stored. |
 | `category` | `id`, `name`, `iconKey`, `toneKey`, `sortOrder`, `archived`, `isDefault` | Seeded on first launch from string resources passed in by `:ui`. |
-| `expense` | `id`, `amountMinor`, `categoryId` → category (**RESTRICT**; archive instead of delete), `spentEpochDay`, `month` (yyyymm), `method` (CASH, UPI, CARD, BANK, OTHER), `note`, `createdAt` | Index on (`month`, `spentEpochDay`) and `categoryId`. |
+| `expense` | `id`, `amountMinor`, `categoryId` → category (**RESTRICT**; archive instead of delete), `spentEpochDay`, `month` (yyyymm), `method` (CASH, UPI, CARD, BANK, OTHER), `incomeId?` → income_source (**SET NULL**), `note`, `createdAt` | Index on (`month`, `spentEpochDay`), `categoryId`, `incomeId`. `incomeId` = "paid from"; default is the last used income, else the first salary. |
 | `budget` | `categoryId` (PK) → category (CASCADE), `monthlyLimitMinor` | Same limit every month (MVP). |
 
 Delete rules:
-- Delete an income source: its loans keep existing and lose the link (`linkedIncomeId = null`). Its entries keep
+- Delete an income source: its loans and expenses keep existing and lose the link (`linkedIncomeId` / `incomeId = null`). Its entries keep
   existing with `sourceId = null`. The UI warns how many EMIs will be unlinked. **(test)**
 - Delete a loan: its `emi_payment` rows are deleted (cascade). The UI confirms with an undo snackbar.
 - Categories with expenses cannot be deleted, only archived. Archived categories still show in history.
@@ -91,6 +92,26 @@ For a month `M`:
 Per-salary take-home: `salary.amountMinor − Σ emiMinor of active loans with linkedIncomeId = salary.id`. **(test)**
 
 Waterfall order: `income` → `−emiDue` → `−spent` → `left`.
+
+`safeToSpendPerDay` (Expenses hero) = `max(left, 0) / daysLeftInMonth` where `daysLeftInMonth` counts today; for a
+past month it is not shown. **(test)**
+
+## 4a. Pay cycle per income (`IncomeCycle`)
+
+An income with `payDay = d` has cycles `[payday_k, payday_{k+1} − 1 day]`, paydays clamped to the month's last day.
+The current cycle is the one containing today. **(test)** e.g. payDay 31: 31 Jan–27 Feb, 28 Feb–30 Mar.
+
+| Field | Rule |
+|-------|------|
+| `credited` | Sum of `income_entry` of this source received inside the cycle. `null` when nothing is marked received yet. |
+| `expected` | `income_source.amountMinor`. |
+| `base` | `credited ?: expected` (shown as "expected" when not credited). |
+| `emis` | Linked active loans with an installment due inside the cycle: name, amount, due date, state. |
+| `emiTotal` | Sum of those installments. |
+| `spent` | Sum of expenses with `incomeId = source.id` inside the cycle. |
+| `left` | `base − emiTotal − spent`. **(test)** |
+| `safeToSpendPerDay` | `max(left, 0) / daysLeftInCycle` (counts today). **(test)** |
+| `usedFraction` / `timeFraction` | `(emiTotal + spent) / base` and `daysElapsed / cycleLength`; the pace warning shows when used − time > 0.15. **(test)** |
 
 ## 5. Settings (DataStore)
 
