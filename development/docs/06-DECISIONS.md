@@ -1,0 +1,32 @@
+# Worth — Decisions
+
+Each decision has an id. Change a decision by adding a new entry that supersedes it; do not rewrite history.
+
+| ID | Decision | Why |
+|----|----------|-----|
+| D1 | Native Android, Kotlin, Compose, `androidx.compose.material3` `1.5.0-alpha26` (Expressive APIs) | Same stack and version as Findex and Clavis, which already compile with it. |
+| D2 | Modules `:app`, `:core`, `:ui`; **all strings in `:ui`** | Findex layout; one place for translations later. |
+| D3 | Package `com.aiyu.worth` | Matches sibling naming (`com.aiyu.findex`, `com.aiyu.clavis`). |
+| D4 | Room for all records, DataStore for settings only | Findex rule; records need queries, relations and transactions. |
+| D5 | Money as `Long` minor units, rates as basis points, `BigDecimal` only inside math | Avoids floating-point drift; exact sums. |
+| D6 | EMI rounded HALF_UP to whole currency unit; last installment absorbs remainder | Matches how Indian lenders quote EMIs; schedule always closes at 0. |
+| D7 | Schedule computed, only paid installments stored | No stale rows when loan terms are edited. |
+| D8 | Salary ↔ EMI link is `loan.linkedIncomeId` (many loans → one income, nullable, SET NULL on delete) | Simplest model for "a salary with multiple EMIs"; one loan is paid from one income. |
+| D9 | Navigation: **PushDrawer + Home hub + FAB menu**, no bottom navigation bar | The siblings use no bottom bar: Findex uses `PushDrawer`, Clavis uses `FloatingActionButtonMenu`. The user asked for the same UI. Home section cards also give natural shared-element entry points. |
+| D10 | Bottom sheets: `skipPartiallyExpanded = true` for forms (Clavis), default for pickers (Findex) | Both sibling patterns, each where it fits. |
+| D11 | Charts drawn with Compose `Canvas`, no chart library | Full control over theme tones, motion and accessibility; small APK; no extra dependency. |
+| D12 | No `INTERNET` permission in MVP | Finance data stays on device; nothing to update yet. A GitHub updater like Clavis D24 can be added later with a new decision. |
+| D13 | Default currency INR (from locale when region is IN), picker at setup; no conversion | First target user is in India; multi-currency is out of scope. |
+| D14 | Seed color indigo `#4F46E5`, tertiary amber; dynamic color default on | Trust tone for finance; distinct from Findex teal on the launcher. |
+| D15 | `ui-ux-pro-max` glassmorphism / custom font suggestions rejected | Conflict with MD3 tonal surfaces and with the sibling look. |
+| D16 | Navigation Compose type-safe routes + one `SharedTransitionLayout` around the `NavHost` | Same as Clavis; enables container transforms between any two destinations. |
+| D17 | Commits `scope(Change) : Message`, no co-author trailer | Same convention as the siblings. |
+
+## Open (need the owner's sign-off; defaults applied until answered)
+
+| ID | Question | Default used now |
+|----|----------|------------------|
+| O1 | Default currency: always INR, or picked at onboarding? | Locale-based default (INR in India), picker at setup (D13). |
+| O2 | The request said "create a book with proper animation". Was this the landing/onboarding flow, or a separate "book" feature (for example a ledger / passbook view)? | Treated as the animated landing + onboarding walkthrough. No separate book feature is planned until confirmed. |
+| O3 | MVP leaves out cloud sync, SMS parsing, multi-user, app lock. OK? | Out of MVP, listed as post-MVP in [`01-PRODUCT.md`](01-PRODUCT.md) §4. |
+| O4 | Should the app lock (biometric) be in MVP since it holds salary data? | Post-MVP. |

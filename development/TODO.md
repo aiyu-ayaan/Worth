@@ -1,0 +1,108 @@
+# Worth — Roadmap and tasks
+
+Tick items as they land, in the same commit. Docs: [`docs/01-PRODUCT.md`](docs/01-PRODUCT.md),
+[`docs/02-ARCHITECTURE.md`](docs/02-ARCHITECTURE.md), [`docs/03-DATA-MODEL.md`](docs/03-DATA-MODEL.md),
+[`docs/04-DESIGN-SYSTEM.md`](docs/04-DESIGN-SYSTEM.md), [`docs/05-SCREENS-AND-MOTION.md`](docs/05-SCREENS-AND-MOTION.md),
+[`docs/06-DECISIONS.md`](docs/06-DECISIONS.md).
+
+Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Worth MVP`. One sub-issue per milestone.
+
+---
+
+## M0 — Plan and design docs (#2)
+- [x] Product scope and MVP (`01-PRODUCT.md`)
+- [x] Architecture with module, layer, navigation and data-flow diagrams (`02-ARCHITECTURE.md`)
+- [x] Data model and money rules (`03-DATA-MODEL.md`)
+- [x] Design system (`04-DESIGN-SYSTEM.md`) from `material-3` + `ui-ux-pro-max` + siblings
+- [x] Screens, flows, motion and emulator checklist (`05-SCREENS-AND-MOTION.md`)
+- [x] Decisions and open sign-offs (`06-DECISIONS.md`)
+- [x] `CLAUDE.md`, `.gitignore`, this TODO
+- [x] GitHub tracking issue + milestone sub-issues on the board
+- [ ] Owner answers open sign-offs O1–O4
+
+## M1 — Scaffold and design tokens (#3)
+- [ ] Gradle: `settings.gradle.kts`, `libs.versions.toml` (copied from Findex), modules `:app`, `:core`, `:ui`
+- [ ] Hilt app class, `MainActivity` edge-to-edge, splash screen, predictive back enabled
+- [ ] `WorthTheme` (MaterialExpressiveTheme, dynamic color, indigo fallback light/dark schemes with full surface ladder)
+- [ ] Typography with emphasized roles and tabular amounts, `Shapes`, `Dimens`, `MoneyTones`, `CategoryTones`
+- [ ] `SharedKeys`, `sharedBoundsOrSelf`, `sharedElementOrSelf`, `rememberReducedMotion`, `PredictiveBackContainer`
+- [ ] `PushDrawer` shell + type-safe `NavHost` inside `SharedTransitionLayout`
+- [ ] `strings.xml` in `:ui` only; lint check that `:app`/`:core` have no string resources
+- [ ] Adaptive launcher icon + monochrome (brand mark)
+- [ ] `run.sh` (build, install, launch on emulator)
+- [ ] `./gradlew :app:assembleDebug` passes
+
+## M2 — Core data and money math (#4)
+- [ ] Room entities, DAOs, `WorthDatabase`, exported schemas
+- [ ] Category seeding (names passed from `:ui` strings)
+- [ ] `Money`, `MonthKey`, currency formatter (ICU, Indian grouping)
+- [ ] `EmiCalculator` + amortization schedule + due-date clamp
+- [ ] Repositories: Income, Loan, Expense, Category, Summary (`MonthSummary`)
+- [ ] Settings DataStore
+- [ ] Unit tests for every **(test)** rule in `03-DATA-MODEL.md`
+
+## M3 — Landing, onboarding, setup (#5)
+- [ ] Landing with morphing brand mark, shared `worth-mark`
+- [ ] 3-page pager with scroll-linked shape morph
+- [ ] Setup: currency picker sheet, name, first salary
+- [ ] `onboarded` start-destination switch
+
+## M4 — Home dashboard (#6)
+- [ ] Top bar with mark, greeting, month switcher + month picker sheet
+- [ ] Hero card (count-up left, income/EMI/spent tiles, wavy progress)
+- [ ] Waterfall chart card
+- [ ] Upcoming EMI strip with long-press mark paid
+- [ ] Category donut card, recent expenses, salary cards
+- [ ] FAB menu (expense / income / loan)
+- [ ] Empty states
+
+## M5 — Income and EMI linking (#7)
+- [ ] Income list + add/edit sheet
+- [ ] Income detail with take-home mini waterfall and linked EMIs
+- [ ] Link EMIs sheet (multi-select, move between salaries, one transaction)
+- [ ] Mark month received + history
+- [ ] Delete with unlink warning
+
+## M6 — Loans (#8)
+- [ ] Loan list (Active / Closed, totals)
+- [ ] Add/edit loan with live EMI preview and bank-EMI override
+- [ ] Loan detail: payoff progress, principal/interest donut, balance line, schedule, mark paid / unpaid
+- [ ] Close / delete loan, auto-close when fully paid
+
+## M7 — Expenses and budgets (#9)
+- [ ] Quick-add sheet with keypad, category chips, date and method chips
+- [ ] Month list with day sections, filters, swipe delete + undo, edit
+- [ ] Categories screen (add/edit/archive/reorder) and category detail
+- [ ] Per-category monthly budget with progress and warnings
+
+## M8 — Insights (#10)
+- [ ] Month / 6M / 12M tabs
+- [ ] Income vs spend bars, spend trend line, donut, EMI-to-income gauge
+- [ ] Chart tap tooltips, semantics summaries, "View as table"
+
+## M9 — Settings and data (#11)
+- [ ] Theme, dynamic color, currency, budget start day
+- [ ] CSV export, JSON backup and validated restore (SAF)
+- [ ] Erase all data with typed confirmation
+- [ ] About
+
+## M10 — Motion and polish (#12)
+- [ ] All shared transitions from the `02-ARCHITECTURE.md` §4 table, both directions
+- [ ] Stagger, count-up, chart draw-in, month slide
+- [ ] Predictive back on every screen and sheet
+- [ ] Reduced-motion path verified
+- [ ] Two-column Home and list-detail on ≥ 600dp
+- [ ] Accessibility pass (TalkBack, font scale 1.5, contrast, touch targets)
+
+## M11 — Emulator QA (#13)
+- [ ] Run the checklist in `05-SCREENS-AND-MOTION.md` §11 on an API 36 emulator
+- [ ] Light, dark, dynamic color; animations off; rotation
+- [ ] Screenshots in `docs/screens/`
+- [ ] Fix found bugs, re-run
+
+## Post-MVP
+- [ ] App lock and `FLAG_SECURE` toggle
+- [ ] Loan prepayment / rate change
+- [ ] Recurring bills and subscriptions
+- [ ] Widget, shortcuts, QS tile
+- [ ] Translations

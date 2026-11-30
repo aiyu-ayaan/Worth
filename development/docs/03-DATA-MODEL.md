@@ -1,0 +1,107 @@
+# Worth — Data model and money rules
+
+All records live in Room (`worth.db`, module `:core`). DataStore holds settings only. This file is the contract for
+the money math; unit tests in `:core` must cover every rule marked **(test)**.
+
+---
+
+## 1. Money representation
+
+- Amounts are `Long` **minor units** (paise for INR, cents for USD). Never `Double` or `Float` for stored money.
+- Rates are `Int` **basis points** per year (10.50 % = `1050`).
+- Dates are `java.time.LocalDate` stored as `epochDay: Long`. Months are `MonthKey(year, month)` stored as
+  `Int yyyymm` (e.g. `202611`).
+- Currency is one ISO 4217 code in settings (default `INR`). Display uses `android.icu.text.NumberFormat`
+  with the device locale, so INR shows Indian grouping (`₹1,00,000`). Fraction digits come from
+  `Currency.defaultFractionDigits`; the app shows whole units on summary cards and full precision in detail.
+
+## 2. Entities
+
+```mermaid
+erDiagram
+    INCOME_SOURCE ||--o{ INCOME_ENTRY : "received as"
+    INCOME_SOURCE |o--o{ LOAN : "pays EMIs of (linkedIncomeId)"
+    LOAN ||--o{ EMI_PAYMENT : "has"
+    CATEGORY ||--o{ EXPENSE : "groups"
+    CATEGORY ||--o| BUDGET : "limited by"
+```
+
+| Table | Columns | Notes |
+|-------|---------|-------|
+| `income_source` | `id`, `name`, `type` (SALARY, FREELANCE, RENTAL, INTEREST, OTHER), `amountMinor`, `recurrence` (MONTHLY, ONE_TIME), `payDay` (1–31), `startEpochDay`, `endEpochDay?`, `toneKey`, `archived`, `createdAt` | Expected income. |
+| `income_entry` | `id`, `sourceId?` → income_source (SET NULL), `amountMinor`, `receivedEpochDay`, `month` (yyyymm), `note` | Actual money received. One-off income has `sourceId = null` or a ONE_TIME source. |
+| `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `closedEpochDay?`, `toneKey`, `createdAt` | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. |
+| `emi_payment` | `id`, `loanId` → loan (**CASCADE**), `installmentNo` (1..n), `paidEpochDay`, `amountMinor`, unique(`loanId`, `installmentNo`) | Only paid installments are stored. The schedule itself is computed, never stored. |
+| `category` | `id`, `name`, `iconKey`, `toneKey`, `sortOrder`, `archived`, `isDefault` | Seeded on first launch from string resources passed in by `:ui`. |
+| `expense` | `id`, `amountMinor`, `categoryId` → category (**RESTRICT**; archive instead of delete), `spentEpochDay`, `month` (yyyymm), `method` (CASH, UPI, CARD, BANK, OTHER), `note`, `createdAt` | Index on (`month`, `spentEpochDay`) and `categoryId`. |
+| `budget` | `categoryId` (PK) → category (CASCADE), `monthlyLimitMinor` | Same limit every month (MVP). |
+
+Delete rules:
+- Delete an income source: its loans keep existing and lose the link (`linkedIncomeId = null`). Its entries keep
+  existing with `sourceId = null`. The UI warns how many EMIs will be unlinked. **(test)**
+- Delete a loan: its `emi_payment` rows are deleted (cascade). The UI confirms with an undo snackbar.
+- Categories with expenses cannot be deleted, only archived. Archived categories still show in history.
+
+## 3. EMI math (`EmiCalculator`)
+
+Monthly rate `r = annualRateBps / 10000 / 12`, tenure `n` months, principal `P` (minor units).
+Computed in `BigDecimal` with `MathContext.DECIMAL128`, rounded once at the end.
+
+- `r > 0`: `EMI = P · r · (1+r)^n / ((1+r)^n − 1)`, rounded **HALF_UP to the whole currency unit**
+  (₹, not paise), because Indian lenders quote whole-rupee EMIs. **(test)** e.g. P = ₹10,00,000, 10 %, 240 months
+  → ₹9,650.
+- `r = 0` (no-cost EMI): `EMI = floor(P / n)` to the whole unit; the **last installment absorbs the remainder**
+  so the sum equals `P` exactly. **(test)** e.g. ₹10,000 / 3 → 3,333 + 3,333 + 3,334.
+- If the user overrides the EMI (`emiOverridden = true`), the schedule uses the overridden value.
+- Validation: `P > 0`, `0 ≤ rate ≤ 60 %`, `1 ≤ n ≤ 480`. Reject an override smaller than the first month's
+  interest (the loan would never close). **(test)**
+
+### Amortization schedule
+For `k = 1..n`: `interest_k = round_half_up(balance · r)` (minor units), `principal_k = EMI − interest_k`,
+`balance -= principal_k`. The **last row** pays the remaining balance plus its interest, so the final balance is
+exactly 0. **(test)** Sum of principal parts equals `P`. **(test)**
+
+### Due dates
+Installment `k` is due in month `firstEmiMonth + (k − 1)` on `emiDay`, **clamped to the last day of that month**
+(EMI day 31 → 28/29 February, 30 April). **(test)** The same clamp applies to income `payDay`. **(test)**
+
+### Loan status
+- `paidCount` = rows in `emi_payment`. `outstanding` = schedule balance after the highest paid installment.
+- Installment state: PAID, DUE (due date this month, not paid), OVERDUE (due date < today, not paid),
+  UPCOMING.
+- A loan is closed when the user closes it or when every installment is paid (auto-close sets
+  `closedEpochDay`).
+
+## 4. Month summary (`MonthSummary`)
+
+For a month `M`:
+
+| Field | Rule |
+|-------|------|
+| `incomeReceived` | Sum of `income_entry` in `M`. |
+| `incomeExpected` | Sum of active MONTHLY sources whose start ≤ end of `M` and end (if any) ≥ start of `M`, plus ONE_TIME sources dated in `M`. |
+| `income` (shown) | `incomeReceived` if any entry exists in `M`, otherwise `incomeExpected` (labeled "expected"). Past months with no entries show 0 received and the expected figure in muted text. **(test)** |
+| `emiDue` | Sum of EMIs of every active loan with an installment due in `M`. |
+| `emiPaid` | Sum of `emi_payment.amountMinor` whose installment is due in `M`. |
+| `spent` | Sum of `expense` in `M`. |
+| `left` | `income − emiDue − spent`. Can be negative; shown with a minus sign, error tone and a warning icon (never color alone). **(test)** |
+| `byCategory` | Spent per category, sorted descending; donut groups everything after the top 4 into "Other". |
+| `upcoming` | Unpaid installments due from today through today + 7 days, overdue first. |
+
+Per-salary take-home: `salary.amountMinor − Σ emiMinor of active loans with linkedIncomeId = salary.id`. **(test)**
+
+Waterfall order: `income` → `−emiDue` → `−spent` → `left`.
+
+## 5. Settings (DataStore)
+
+`onboarded: Boolean`, `currencyCode: String`, `displayName: String`, `themeMode: SYSTEM|LIGHT|DARK`,
+`dynamicColor: Boolean`, `budgetStartDay: Int (1)`. Nothing else goes into DataStore.
+
+## 6. Backup and export
+
+- CSV: one file per table type, UTF-8, ISO dates, amounts in major units with `.` decimal point.
+- JSON backup: `{ "schema": 1, "exportedAt": ..., "incomeSources": [...], ... }`. Restore replaces all data after a
+  confirmation dialog, inside one Room transaction. Restore validates the schema version and every foreign key
+  before writing; a bad file changes nothing. **(test)**
+- Files are written through the Storage Access Framework (`CreateDocument` / `OpenDocument`); no storage
+  permission.

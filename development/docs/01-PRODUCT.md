@@ -1,0 +1,95 @@
+# Worth — Product
+
+Worth is an offline Android app that answers one question every month: **"After my salary pays my EMIs and my
+spending, how much is left?"** It tracks income (salary first), loans and their EMIs, and day-to-day expenses, and
+shows the money flow with clear charts.
+
+Status: design phase. No code yet. Task list: [`../TODO.md`](../TODO.md).
+
+---
+
+## 1. Who it is for
+
+A salaried person in India (first target), paid once a month, with one or more running EMIs (home loan, car loan,
+personal loan, no-cost EMI on a phone) who wants to see what is really free to spend.
+
+## 2. Core ideas
+
+| Idea | What it means in the app |
+|------|--------------------------|
+| **Salary is the anchor** | A month starts from income. Each salary (income source) can have **many EMIs linked** to it, so the user sees "Salary ₹1,20,000 → EMIs ₹48,500 → take-home ₹71,500". |
+| **Loan = EMI plan** | Every EMI belongs to a loan. A no-cost EMI is a loan at 0 %. The app computes the EMI, the amortization schedule, interest paid and payoff date. |
+| **Month view** | Everything is grouped by calendar month: income received, EMIs due/paid, expenses by category, money left. |
+| **Charts that explain** | Waterfall (salary → EMIs → expenses → left), donut (category split), bars (income vs spend per month), line (loan balance payoff). |
+| **Offline and private** | No account, no network, no analytics. Data stays in an on-device Room database. Export and backup are user-initiated files. |
+
+## 3. MVP features
+
+### Landing and onboarding
+- Animated landing (brand mark built from `MaterialShapes` that morphs), three-step feature walkthrough.
+- Setup: currency (default INR, picker for others), optional display name, first salary (skippable).
+- Shown only on first run.
+
+### Home (dashboard)
+- Month hero card: income, EMIs, spent, **left**; wavy progress for "month used".
+- Month switcher (previous/next, tap opens a month picker sheet).
+- Waterfall chart for the month.
+- Upcoming EMIs strip (next 7 days, overdue first).
+- Category donut with top 4 categories + "Other".
+- Recent expenses (last 5).
+- FAB menu: Add expense, Add income, Add loan.
+
+### Income
+- Income sources: Salary, Freelance, Rental, Interest, Other. Recurring monthly or one-time.
+- Salary detail: amount, pay day, **linked EMIs list**, take-home after EMIs, history of received entries.
+- Link / unlink EMIs through a bottom sheet (multi-select list of loans).
+- Mark this month's salary as received (amount can differ from expected, e.g. bonus or deduction).
+
+### Loans and EMIs
+- Loan types: Home, Vehicle, Personal, Education, Consumer (no-cost EMI), Gold, Credit card EMI, Other.
+- Add loan: principal, annual rate, tenure (months or years), start date, EMI day, optional linked salary.
+  Live EMI preview while typing; EMI can be overridden when the bank's figure differs by rounding.
+- Loan detail: payoff progress, principal vs interest donut, balance line chart, amortization schedule,
+  mark installment paid / unpaid, close loan.
+- Loans list: active and closed, total outstanding, total monthly EMI.
+
+### Expenses
+- Quick-add bottom sheet: amount keypad first, category chips, date, payment method, note.
+- Month list grouped by day with day totals; swipe or long-press for edit / delete with undo snackbar.
+- Filters: category, payment method, search note.
+- Categories: seeded defaults (Food, Groceries, Transport, Fuel, Rent, Bills & utilities, Shopping, Health,
+  Education, Entertainment, Travel, Gifts, Personal care, Other); user can add, rename, re-icon, archive.
+- Monthly budget per category (optional) with progress and over-budget warning.
+
+### Insights
+- Month and 6/12-month ranges.
+- Income vs spend bars, spend trend line, category donut, EMI-to-income ratio (with a plain-language hint,
+  e.g. "EMIs use 40 % of your salary").
+- Every chart has a text summary and an accessible table fallback.
+
+### Settings
+- Theme (system / light / dark), dynamic color toggle, currency, first day of month for budgets (default 1).
+- Export CSV (expenses, income, loans) and JSON backup / restore through the system file picker.
+- About, version, licenses.
+
+## 4. Post-MVP (not now)
+
+- App lock (biometric / screen lock) and `FLAG_SECURE` toggle.
+- Loan prepayment / part-payment and rate change events.
+- Recurring bills and subscriptions (rent, OTT) as auto-expenses.
+- Bank SMS / notification parsing.
+- Home-screen widget, quick-settings tile, app shortcuts.
+- Translations beyond English (strings are ready for it).
+- Cloud sync, multi-user, shared wallets.
+- Savings goals and investments.
+
+## 5. Non-goals
+
+- No bank account linking, no network access at all in MVP (no `INTERNET` permission).
+- No ads, analytics or crash SDKs.
+- Not an accounting tool: single user, single currency per install (currency can be changed, amounts are not
+  converted).
+
+## 6. Open sign-offs
+
+Tracked in [`06-DECISIONS.md`](06-DECISIONS.md) §Open.
