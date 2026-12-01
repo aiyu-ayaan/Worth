@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.loans
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -37,7 +39,7 @@ import com.aiyu.worth.ui.util.toneOf
 fun PaidFromSheet(selected: Long?, incomes: List<IncomeSource>, loans: List<Loan>, onPick: (Long?) -> Unit, onAddIncome: () -> Unit, onDismiss: () -> Unit) {
     val money = LocalMoney.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
             Text(stringResource(R.string.paid_from_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.paid_from_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Dimens.md))
             val rows: List<IncomeSource?> = incomes + null

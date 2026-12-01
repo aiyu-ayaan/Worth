@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.expenses
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.aiyu.worth.ui.components.rememberDialogPresenter
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Arrangement
@@ -93,7 +95,7 @@ fun ExpenseSheet(
     val showDialog = rememberDialogPresenter()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg)) {
             Text(
                 stringResource(if (initial == null) R.string.expense_add else R.string.expense_edit),
                 style = MaterialTheme.typography.titleMedium,

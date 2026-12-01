@@ -144,7 +144,8 @@ Same component and rules as the siblings:
   (quick-add expense, link EMIs, add income entry): Clavis pattern.
 - Default `ModalBottomSheet` (partial first) for **pickers and lists** (month picker, category picker, sort and
   filter): Findex pattern.
-- Content: `Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.xl))`,
+- Content: `Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.xl))`.
+  Every sheet scrolls, so no field or button is lost on short screens, landscape or large fonts. Then:
   `headlineSmall` title, grouped `ListItem`s on `surfaceContainerLow`, primary action as a full-width `Button`
   (min height 48dp).
 - A sheet with unsaved input asks before dismiss ("Discard this expense?").
