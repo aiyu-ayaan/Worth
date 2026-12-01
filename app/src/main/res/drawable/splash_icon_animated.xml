@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash animation, part by part (API 31+). Geometry: development/brand/logo/keep.py, 256 grid; last frame = splash_icon.
+       0-300ms   pocket rises and fades in
+     140-540ms   coin drops in from above the icon circle and bounces into the notch (first impact ~266ms)
+     250-470ms   pocket gives under the coin's weight and springs back
+     540-700ms   whole mark breathes once (1.0 > 1.06 > 1.0)
+     Keep windowSplashScreenAnimationDuration (values-v31/themes.xml) and SPLASH_MS (MainActivity) at 700. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <!-- 256 grid scaled 0.25: pocket tips reach 93 x 0.25 = 23dp, inside the 36dp icon circle. -->
+            <group
+                android:scaleX="0.25"
+                android:scaleY="0.25"
+                android:translateX="22"
+                android:translateY="22">
+                <group
+                    android:name="mark"
+                    android:pivotX="128"
+                    android:pivotY="128">
+                    <!-- Separate groups per motion, so no two animators drive the same property. -->
+                    <group android:name="catch">
+                        <group
+                            android:name="pocket"
+                            android:pivotX="128"
+                            android:pivotY="196"
+                            android:scaleX="0.7"
+                            android:scaleY="0.7"
+                            android:translateY="40">
+                            <path
+                                android:name="pocket_fill"
+                                android:fillAlpha="0"
+                                android:fillColor="@color/splash_mark"
+                                android:pathData="M38,106 H68 A60,60 0 0 0 188,106 H218 A90,90 0 0 1 38,106 Z" />
+                        </group>
+                    </group>
+                    <!-- Starts 190 units up: fully outside the icon circle, so the coin falls in rather than appears. -->
+                    <group
+                        android:name="coin"
+                        android:translateY="-190">
+                        <path
+                            android:fillColor="@color/splash_coin"
+                            android:pathData="M82,106 A46,46 0 1 0 174,106 A46,46 0 1 0 82,106 Z" />
+                    </group>
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="pocket_fill">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="160"
+                android:interpolator="@android:interpolator/linear"
+                android:propertyName="fillAlpha"
+                android:valueFrom="0"
+                android:valueTo="1" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="pocket">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@interpolator/emphasized_decelerate"
+                    android:propertyName="translateY"
+                    android:valueFrom="40"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@interpolator/emphasized_decelerate"
+                    android:propertyName="scaleX"
+                    android:valueFrom="0.7"
+                    android:valueTo="1" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@interpolator/emphasized_decelerate"
+                    android:propertyName="scaleY"
+                    android:valueFrom="0.7"
+                    android:valueTo="1" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="coin">
+        <aapt:attr name="android:animation">
+            <!-- Bounce stands in for gravity plus a landing: AVDs have no spring physics. -->
+            <objectAnimator
+                android:duration="400"
+                android:interpolator="@android:anim/bounce_interpolator"
+                android:propertyName="translateY"
+                android:startOffset="140"
+                android:valueFrom="-190"
+                android:valueTo="0" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="catch">
+        <aapt:attr name="android:animation">
+            <!-- The pocket dips as the coin first lands, then springs back. Keyframes keep 0 at both ends. -->
+            <objectAnimator
+                android:duration="220"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:startOffset="250">
+                <propertyValuesHolder android:propertyName="translateY">
+                    <keyframe android:fraction="0" android:value="0" />
+                    <keyframe android:fraction="0.3" android:value="10" />
+                    <keyframe android:fraction="1" android:value="0" />
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+
+    <target android:name="mark">
+        <aapt:attr name="android:animation">
+            <!-- One breath via keyframes, so no second animator can apply its start value early. -->
+            <objectAnimator
+                android:duration="160"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:startOffset="540">
+                <propertyValuesHolder android:propertyName="scaleX">
+                    <keyframe android:fraction="0" android:value="1" />
+                    <keyframe android:fraction="0.5" android:value="1.06" />
+                    <keyframe android:fraction="1" android:value="1" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="scaleY">
+                    <keyframe android:fraction="0" android:value="1" />
+                    <keyframe android:fraction="0.5" android:value="1.06" />
+                    <keyframe android:fraction="1" android:value="1" />
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+</animated-vector>

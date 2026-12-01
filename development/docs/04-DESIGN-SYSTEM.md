@@ -35,7 +35,7 @@ asked Worth to match. MD3 rules win.
 - Fallback brand scheme from seed **`#4F46E5` (indigo)**, secondary derived, tertiary **`#D97706` (amber)** for
   attention (due soon, budget nearly used). The seed is deliberately different from Findex teal so the apps are
   told apart on the launcher.
-- **Brand mark** "Keep" (D27): a coin settling into a cupped pocket. Launcher: pale pocket and amber coin on indigo ink; splash: primary pocket and tertiary coin on the background colour. One source of geometry: `development/brand/logo/keep.py`.
+- **Brand mark** "Keep" (D27): a coin settling into a cupped pocket. Launcher: pale pocket and amber coin on indigo ink; splash: primary pocket and tertiary coin on the background colour. One source of geometry: `development/brand/logo/keep.py`. Splash on API 31+ (`splash_icon_animated.xml`, 700 ms): the pocket rises, the coin drops in and bounces into the notch, the pocket gives under it, the mark breathes once; `MainActivity` fades out as soon as the mark ends (or at once with animations off), but never before the first Room and DataStore values arrive. API 28-30 show the static mark.
 - Generate the full light and dark schemes (including the surface container ladder) with Material Theme Builder /
   material-color-utilities and paste them into `Color.kt`, as Findex does.
 
