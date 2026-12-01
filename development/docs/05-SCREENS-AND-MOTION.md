@@ -186,7 +186,9 @@ Settings gear in the top bar (D20), month switcher, then cards on `surfaceContai
    earlier months softer, empty months a faint stub.
 5. **EMI load**: semicircle gauge with a tick at 50 % and a plain verdict.
 
-Every chart has a one-sentence `contentDescription`. Empty month: one friendly empty card.
+Every chart has a one-sentence `contentDescription`. Pace, Income vs spend and the loan balance line take a tap or a
+sideways drag to show an inverse-surface tooltip for the nearest day / month / installment (vertical scroll still
+works); tapping the same point again clears it. Donut and split bars already label every value directly. Empty month: one friendly empty card.
 
 ## 9. Settings
 

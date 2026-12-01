@@ -1,6 +1,15 @@
 package com.aiyu.worth.ui.charts
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextLayoutResult
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,13 +92,20 @@ data class BarGroup(val label: String, val a: Long, val b: Long)
  * drawn at full strength; earlier months are softer. Months without data show a faint stub so gaps read as "nothing".
  */
 @Composable
-fun GroupedBarChart(groups: List<BarGroup>, colorA: Color, colorB: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 160.dp, scaleLabel: ((Long) -> String)? = null) {
+fun GroupedBarChart(groups: List<BarGroup>, colorA: Color, colorB: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 160.dp, scaleLabel: ((Long) -> String)? = null, tooltip: ((Int) -> String)? = null) {
     val progress = rememberDrawIn(groups)
+    var sel by remember(groups) { mutableStateOf<Int?>(null) }
+    val tipStyle = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.inverseOnSurface)
+    val tipBg = MaterialTheme.colorScheme.inverseSurface
+    val tipLine = MaterialTheme.colorScheme.onSurfaceVariant
     val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     val stub = MaterialTheme.colorScheme.surfaceContainerHighest
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
+    Canvas(
+        modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }
+            .chartSelect(groups, tooltip != null && groups.isNotEmpty(), { x, w -> (x / (w / groups.size)).toInt().coerceIn(0, groups.lastIndex) }, { sel = it }, { sel }),
+    ) {
         if (groups.isEmpty()) return@Canvas
         val peak = max(1L, groups.maxOf { max(it.a, it.b) })
         val maxV = peak.toFloat() * 1.1f
@@ -106,7 +122,7 @@ fun GroupedBarChart(groups: List<BarGroup>, colorA: Color, colorB: Color, summar
         val bar = (slot * 0.26f).coerceAtMost(16.dp.toPx())
         groups.forEachIndexed { i, g ->
             val cx = slot * i + slot / 2
-            val strong = i == groups.lastIndex
+            val strong = if (sel != null) i == sel else i == groups.lastIndex
             listOf(g.a to colorA, g.b to colorB).forEachIndexed { j, (v, c) ->
                 val x = cx + (if (j == 0) -bar - 2.dp.toPx() else 2.dp.toPx())
                 val h = size.height * (v / maxV) * progress
@@ -114,16 +130,25 @@ fun GroupedBarChart(groups: List<BarGroup>, colorA: Color, colorB: Color, summar
                 else drawRoundRect(if (strong) c else c.copy(alpha = 0.45f), Offset(x, size.height - h), Size(bar, h), CornerRadius(bar / 2))
             }
         }
+        sel?.let { i -> if (tooltip != null) drawTooltip(measurer.measure(tooltip(i), tipStyle), slot * i + slot / 2, size.height, tipBg, tipLine) }
     }
 }
 
 /** Outstanding balance over installments; [marker] = index of the last paid installment. */
 @Composable
-fun BalanceLineChart(points: List<Long>, marker: Int, color: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 140.dp) {
+fun BalanceLineChart(points: List<Long>, marker: Int, color: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 140.dp, tooltip: ((Int) -> String)? = null) {
     val progress = rememberDrawIn(points.size)
+    var sel by remember(points) { mutableStateOf<Int?>(null) }
+    val measurer = rememberTextMeasurer()
+    val tipStyle = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.inverseOnSurface)
+    val tipBg = MaterialTheme.colorScheme.inverseSurface
+    val tipLine = MaterialTheme.colorScheme.onSurfaceVariant
     val fill = color.copy(alpha = 0.16f)
     val dot = MaterialTheme.colorScheme.tertiary
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
+    Canvas(
+        modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }
+            .chartSelect(points, tooltip != null && points.size >= 2, { x, w -> (x / (w / (points.size - 1))).roundToInt().coerceIn(0, points.lastIndex) }, { sel = it }, { sel }),
+    ) {
         if (points.size < 2) return@Canvas
         val maxV = max(1L, points.max()).toFloat()
         val dx = size.width / (points.size - 1)
@@ -134,6 +159,7 @@ fun BalanceLineChart(points: List<Long>, marker: Int, color: Color, summary: Str
         drawPath(area, fill)
         drawPath(line, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         if (marker in 0..shown) drawCircle(dot, 6.dp.toPx(), pt(marker))
+        sel?.let { i -> if (tooltip != null) { drawTooltip(measurer.measure(tooltip(i), tipStyle), pt(i).x, size.height, tipBg, tipLine); drawCircle(color, 5.dp.toPx(), pt(i)) } }
     }
 }
 
@@ -159,6 +185,31 @@ fun SplitBar(segments: List<Pair<Long, Color>>, summary: String, modifier: Modif
 }
 
 /** Text drawn on a [PaceChart]; all in the theme's text ink, never the series color. */
+/**
+ * Tap or drag sideways on a chart to select the nearest data index (tooltip). Horizontal drag only, so the screen's
+ * vertical scroll keeps working. Tapping the selected index again clears it. [indexAt] maps x (px) and width to an index.
+ */
+private fun Modifier.chartSelect(key: Any?, enabled: Boolean, indexAt: (x: Float, width: Float) -> Int?, onSelect: (Int?) -> Unit, selected: () -> Int?): Modifier =
+    if (!enabled) this else this
+        .pointerInput(key) { detectTapGestures { o -> val i = indexAt(o.x, size.width.toFloat()); onSelect(if (i == selected()) null else i) } }
+        .pointerInput(key) {
+            detectHorizontalDragGestures(
+                onDragStart = { o -> onSelect(indexAt(o.x, size.width.toFloat())) },
+                onHorizontalDrag = { change, _ -> onSelect(indexAt(change.position.x, size.width.toFloat())) },
+            )
+        }
+
+/** Inverse-surface tooltip chip centred on [x], clamped inside the chart, plus a hairline down to the baseline. */
+private fun DrawScope.drawTooltip(text: TextLayoutResult, x: Float, bottom: Float, bg: Color, line: Color) {
+    drawLine(line, Offset(x, text.size.height + 12.dp.toPx()), Offset(x, bottom), 1.dp.toPx())
+    val pad = 8.dp.toPx()
+    val w = text.size.width + pad * 2
+    val h = text.size.height + pad
+    val left = (x - w / 2).coerceIn(0f, size.width - w)
+    drawRoundRect(bg, Offset(left, 0f), Size(w, h), CornerRadius(h / 2))
+    drawText(text, topLeft = Offset(left + pad, pad / 2))
+}
+
 data class PaceLabels(val budget: String, val start: String, val today: String?, val end: String)
 
 /**
@@ -180,8 +231,13 @@ fun PaceChart(
     summary: String,
     modifier: Modifier = Modifier,
     height: Dp = 200.dp,
+    /** Tooltip text for a 0-based day index (day 1 = 0); null disables selection. */
+    tooltip: ((Int) -> String)? = null,
 ) {
     val progress = rememberDrawIn(cumulative)
+    var sel by remember(cumulative) { mutableStateOf<Int?>(null) }
+    val tipStyle = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.inverseOnSurface)
+    val tipBg = MaterialTheme.colorScheme.inverseSurface
     val c = MaterialTheme.colorScheme
     val grid = c.outlineVariant
     val ink = c.onSurfaceVariant
@@ -189,7 +245,10 @@ fun PaceChart(
     val danger = c.error
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = ink)
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
+    Canvas(
+        modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }
+            .chartSelect(cumulative, tooltip != null && cumulative.isNotEmpty(), { x, w -> ((x / w * daysInMonth).roundToInt()).coerceIn(1, cumulative.size) - 1 }, { sel = it }, { sel }),
+    ) {
         val band = 20.dp.toPx()
         val plotH = size.height - band
         val top = max(1L, maxOf(budget, projected ?: 0L, cumulative.maxOrNull() ?: 0L)).toFloat() * 1.15f
@@ -241,6 +300,11 @@ fun PaceChart(
         if (todayLeft == null || todayLeft > start.size.width + gap) drawText(start, topLeft = Offset(0f, ly))
         if (todayLeft == null || todayLeft + todayText.size.width + gap < size.width - end.size.width) drawText(end, topLeft = Offset(size.width - end.size.width, ly))
         if (todayText != null && todayLeft != null) drawText(todayText, topLeft = Offset(todayLeft, ly))
+        sel?.let { i -> if (tooltip != null && i < cumulative.size) {
+            val p = Offset(x(i + 1), y(cumulative[i]))
+            drawTooltip(measurer.measure(tooltip(i), tipStyle), p.x, plotH, tipBg, ink)
+            drawCircle(color, 5.dp.toPx(), p)
+        } }
     }
 }
 

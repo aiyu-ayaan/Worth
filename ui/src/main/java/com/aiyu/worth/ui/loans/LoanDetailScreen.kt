@@ -170,8 +170,12 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () 
             }
             item {
                 SectionHeader(stringResource(R.string.loan_balance))
+                val tipStart = stringResource(R.string.chart_tip_balance_start)
+                val tipEmi = stringResource(R.string.chart_tip_balance)
+                val balances = listOf(loan.principalMinor) + st.schedule.map { it.balanceAfter }
                 BalanceLineChart(
-                    listOf(loan.principalMinor) + st.schedule.map { it.balanceAfter },
+                    balances,
+                    tooltip = { i -> if (i == 0) tipStart.format(money.whole(balances[0])) else tipEmi.format(i, money.whole(balances[i])) },
                     marker = st.paidCount,
                     color = c.primary,
                     summary = stringResource(R.string.loan_progress, st.paidCount, st.schedule.size),

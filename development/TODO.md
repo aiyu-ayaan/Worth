@@ -104,7 +104,8 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Month / 6M / 12M tabs
 - [x] Month flow (income → EMIs → spent → left) as stacked bar + labelled rows, 6-month income vs spend bars, category donut, EMI-to-income ratio
 - [x] Spending pace chart (cumulative spend vs safe pace) and EMI load gauge
-- [ ] Chart tap tooltips, semantics summaries, "View as table"
+- [x] Chart tap / horizontal-drag tooltips (pace, income vs spend, loan balance); semantics summaries
+- [ ] "View as table"
 
 ## M9 — Settings and data (#11)
 - [x] Theme, dynamic color, currency (budget start day not yet)

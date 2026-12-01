@@ -156,6 +156,7 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                 val f = remember(perDay, budget) { spendForecast(perDay, days, budget) }
                 val current = MonthKey.of(today) == month
                 val dayFmt = remember { DateTimeFormatter.ofPattern("d MMM") }
+                val tipPace = stringResource(R.string.chart_tip_pace)
                 fun dayLabel(d: Int) = month.yearMonth.atDay(d).format(dayFmt)
                 Text(stringResource(R.string.insights_pace), style = MaterialTheme.typography.titleMedium)
                 val headline = when {
@@ -183,6 +184,7 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                         end = dayLabel(days),
                     ),
                     summary = stringResource(R.string.insights_pace_summary, money.whole(f.spentSoFar), money.whole(budget), money.whole(f.projected)),
+                    tooltip = { i -> tipPace.format(dayLabel(i + 1), money.whole(cumulative[i])) },
                 )
                 Row(Modifier.fillMaxWidth().padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                     Figure(stringResource(R.string.insights_spent_so_far), money.whole(f.spentSoFar), Modifier.weight(1f))
@@ -194,6 +196,7 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                     if (showProjection) Key(MoneyTones.spend.accent.copy(alpha = 0.7f), stringResource(R.string.insights_pace_projection), dashed = true)
                     Key(c.primary, stringResource(R.string.insights_pace_budget_key), dashed = true)
                 }
+                Text(stringResource(R.string.chart_hint), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = Dimens.xs))
             }
 
             // 3. Where it went.
@@ -232,10 +235,11 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
 
             // 4. Six-month trend.
             InsightCard {
+                val tipMonth = stringResource(R.string.chart_tip_month)
                 Text(stringResource(R.string.insights_trend), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.insights_trend_hint), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                 Spacer(Modifier.height(Dimens.sm))
-                GroupedBarChart(trend, MoneyTones.income.accent, MoneyTones.spend.accent, stringResource(R.string.insights_trend_summary), height = 180.dp, scaleLabel = { money.short(it) })
+                GroupedBarChart(trend, MoneyTones.income.accent, MoneyTones.spend.accent, stringResource(R.string.insights_trend_summary), height = 180.dp, scaleLabel = { money.short(it) }, tooltip = { i -> trend[i].let { g -> tipMonth.format(g.label, money.whole(g.a), money.whole(g.b)) } })
                 Row(Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
                     trend.forEachIndexed { i, g ->
                         Text(g.label, style = if (i == trend.lastIndex) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
