@@ -109,6 +109,18 @@ cd Worth
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
+### Releases
+
+Start a commit subject on `master` with `!alpha`, `!beta`, `!stable`, `!fix`, `!feat` or `!major`. CI opens a release
+PR; merging it publishes a signed `Worth-<version>.apk` on GitHub Releases. [`VERSION`](VERSION) is the only version
+source. Local release builds are signed when a git-ignored `keystore.properties` exists.
+
+```bash
+node scripts/release-version.mjs --check
+node scripts/release-notes.mjs --check
+./gradlew :app:assembleRelease
+```
+
 ### Emulator runner (`run.sh`)
 
 [`run.sh`](run.sh) builds `:app:installDebug`, launches `com.aiyu.worth.debug/com.aiyu.worth.MainActivity`, and can boot the first available AVD automatically if no device is connected:

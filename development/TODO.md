@@ -138,6 +138,12 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Screenshots in `docs/screens/`
 - [ ] Fix found bugs, re-run
 
+## Releases (D30)
+- [x] Release workflow, version and notes scripts, signing config from env or `keystore.properties`
+- [x] Release (R8) build walked on the emulator
+- [ ] `worth` signing key and the four `ANDROID_*` repository secrets
+- [ ] First alpha `v0.0.1-alpha.1`
+
 ## Post-MVP
 - [ ] Loan prepayment / rate change
 - [ ] Recurring bills and subscriptions
