@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.settings
 
+import androidx.compose.foundation.layout.PaddingValues
 import com.aiyu.worth.ui.components.rememberDialogPresenter
 import com.aiyu.worth.ui.reminder.DailyReminder
 import androidx.compose.ui.platform.LocalContext
@@ -89,8 +90,8 @@ fun SettingsScreen(
                 ListItem(headlineContent = { Text(stringResource(R.string.settings_theme)) }, supportingContent = {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = Dimens.sm)) {
                         ThemeMode.entries.forEachIndexed { i, m ->
-                            SegmentedButton(settings.themeMode == m, onClick = { vm.settings { setThemeMode(m) } }, shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size)) {
-                                Text(stringResource(when (m) { ThemeMode.SYSTEM -> R.string.settings_theme_system; ThemeMode.LIGHT -> R.string.settings_theme_light; ThemeMode.DARK -> R.string.settings_theme_dark }))
+                            SegmentedButton(settings.themeMode == m, onClick = { vm.settings { setThemeMode(m) } }, shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size), icon = {}, contentPadding = PaddingValues(horizontal = Dimens.xs)) {
+                                Text(stringResource(when (m) { ThemeMode.SYSTEM -> R.string.settings_theme_system; ThemeMode.LIGHT -> R.string.settings_theme_light; ThemeMode.DARK -> R.string.settings_theme_dark }), maxLines = 1)
                             }
                         }
                     }

@@ -369,7 +369,7 @@ private fun Tile(icon: androidx.compose.ui.graphics.vector.ImageVector, tone: co
             Icon(icon, contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(16.dp))
         }
         Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 1)
-        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = c.onSurface, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
+        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = c.onSurface, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
         if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, maxLines = 1)
     }
 }

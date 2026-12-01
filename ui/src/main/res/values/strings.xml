@@ -323,9 +323,9 @@
     <string name="insights_of_income">of %1$s income</string>
     <string name="insights_pace">Will it last the month?</string>
     <string name="insights_pace_you">You</string>
-    <string name="insights_trend_hint">Income against spending and EMIs, last six months.</string>
+    <string name="insights_trend_hint">Income against spending, EMIs and subscriptions, last six months.</string>
     <string name="insights_emi_load">EMI load</string>
-    <string name="insights_spend">Spend + EMIs</string>
+    <string name="insights_spend">Outgoing</string>
     <string name="insights_other">Other</string>
 
     <!-- Settings -->

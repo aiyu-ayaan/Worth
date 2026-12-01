@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.expenses
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.aiyu.worth.ui.components.rememberDialogPresenter
@@ -136,7 +137,7 @@ fun ExpenseSheet(
             Label(R.string.expense_method)
             ChipRow(PayMethod.entries, { it == method }, { method = it }) { Text(stringResource(it.label)) }
 
-            Row(Modifier.padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(Modifier.padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm), itemVerticalAlignment = Alignment.CenterVertically) {
                 val date = LocalDate.ofEpochDay(day)
                 FilterChip(date == today, onClick = { day = today.toEpochDay() }, label = { Text(stringResource(R.string.common_today)) })
                 FilterChip(date == today.minusDays(1), onClick = { day = today.minusDays(1).toEpochDay() }, label = { Text(stringResource(R.string.common_yesterday)) })

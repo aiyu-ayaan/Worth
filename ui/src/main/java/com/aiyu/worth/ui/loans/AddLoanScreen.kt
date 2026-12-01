@@ -183,16 +183,17 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
                 isError = rate.isNotEmpty() && !rateOk, suffix = { Text("%") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
             )
-            if (solve != Solve.TENURE) Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+            // Stacked, so neither the field nor the unit labels are squeezed on narrow screens or large fonts.
+            if (solve != Solve.TENURE) Column {
                 OutlinedTextField(
                     tenure, { tenure = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.loan_tenure)) },
                     isError = tenure.isNotEmpty() && !tenureOk, singleLine = true,
                     supportingText = { if (tenure.isNotEmpty() && !tenureOk) Text(stringResource(R.string.loan_error_tenure)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
-                SingleChoiceSegmentedButtonRow(Modifier.weight(1f).padding(top = Dimens.sm)) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     listOf(false, true).forEachIndexed { i, y ->
-                        SegmentedButton(years == y, onClick = { years = y }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(if (y) R.string.loan_years else R.string.loan_months)) }
+                        SegmentedButton(years == y, onClick = { years = y }, shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}) { Text(stringResource(if (y) R.string.loan_years else R.string.loan_months), maxLines = 1) }
                     }
                 }
             }

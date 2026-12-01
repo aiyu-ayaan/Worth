@@ -1,5 +1,8 @@
 package com.aiyu.worth.ui.loans
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
 import com.aiyu.worth.ui.components.ToneIcon
 import com.aiyu.worth.ui.util.toneOf
 import com.aiyu.worth.ui.util.icon
@@ -144,9 +147,9 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, loansInVaul
                             if (next == null) Text(stringResource(R.string.loan_all_paid), style = MaterialTheme.typography.titleLarge)
                             else {
                                 MoneyText(next.installment.amount, style = MaterialTheme.typography.titleLarge, animate = false)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                // The chip drops under the date when the button leaves no room beside it.
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.sm), itemVerticalAlignment = Alignment.CenterVertically) {
                                     Text(next.installment.dueDate.format(mediumDate), style = MaterialTheme.typography.bodyMedium)
-                                    Spacer(Modifier.width(Dimens.sm))
                                     EmiStateChip(next.state)
                                 }
                             }
@@ -190,14 +193,14 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, loansInVaul
             }
             item {
                 SectionHeader(stringResource(R.string.loan_principal_paid) + " · " + stringResource(R.string.loan_interest))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // The legend drops under the donut when it would not fit beside it.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.lg), itemVerticalAlignment = Alignment.CenterVertically) {
                     DonutChart(
                         listOf(loan.principalMinor to c.primary, st.totalInterest to c.tertiary),
                         summary = stringResource(R.string.loan_principal_paid) + " " + money.whole(loan.principalMinor) + ", " + stringResource(R.string.loan_interest) + " " + money.whole(st.totalInterest),
                         size = 120.dp, thickness = 18.dp,
                     )
-                    Spacer(Modifier.width(Dimens.lg))
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).widthIn(min = 200.dp * LocalDensity.current.fontScale)) {
                         LegendRow(c.primary, stringResource(R.string.loan_principal_paid), money.whole(loan.principalMinor))
                         LegendRow(c.tertiary, stringResource(R.string.loan_interest), money.whole(st.totalInterest))
                         LegendRow(c.secondary, stringResource(R.string.loan_preview_total), money.whole(loan.principalMinor + st.totalInterest))

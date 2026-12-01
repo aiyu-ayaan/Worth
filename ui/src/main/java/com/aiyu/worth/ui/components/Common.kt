@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.components
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.DisposableEffect
@@ -97,15 +99,17 @@ fun MoneyText(
     val shown = if (anim.isRunning) anim.value.toLong() else minor
     // Shrinks instead of wrapping or colliding: large amounts must fit narrow screens and large fonts.
     Text(
-        if (exact) money.exact(shown) else money.whole(shown), modifier, style = style.tabular(), color = color, maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize),
+        if (exact) money.exact(shown) else money.whole(shown), modifier, style = style.tabular(), color = color, maxLines = 1, softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
     )
 }
 
 /** `‹ November 2026 ›` pill. */
 @Composable
 fun MonthSwitcher(month: MonthKey, onChange: (MonthKey) -> Unit, modifier: Modifier = Modifier) {
-    val label = remember(month) { month.yearMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")) }
+    // Short month name when width in text units is tight, so the screen title beside it stays readable.
+    val roomy = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale >= 360
+    val label = remember(month, roomy) { month.yearMonth.format(DateTimeFormatter.ofPattern(if (roomy) "MMMM yyyy" else "MMM yyyy")) }
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onChange(month - 1) }) {
@@ -133,6 +137,8 @@ fun EmiStateChip(state: EmiState, modifier: Modifier = Modifier) {
         stringResource(label),
         style = MaterialTheme.typography.labelMedium,
         color = fg,
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier.background(bg, CircleShape).padding(horizontal = Dimens.sm, vertical = Dimens.xxs),
     )
 }
@@ -173,7 +179,7 @@ fun BreakdownRow(icon: ImageVector, tone: Tone, label: String, value: String, sh
             Icon(icon, contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(Dimens.md))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = Dimens.sm))
         Column(horizontalAlignment = Alignment.End) {
             Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = valueColor)
             if (share != null) Text(

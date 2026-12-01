@@ -190,7 +190,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, loansInVault: Boolean, onOpen:
                                     item.rateBps?.takeIf { item.grows }?.let { stringResource(R.string.vault_rate_short, java.math.BigDecimal(it).movePointLeft(2).stripTrailingZeros().toPlainString()) },
                                     item.goalMinor?.let { g -> val v = vaultValueOn(item, today); if (v >= g) stringResource(R.string.vault_goal_done, money.whole(g)) else stringResource(R.string.vault_goal_progress, money.whole(v), money.whole(g), money.whole(g - v)) },
                                     item.note.takeIf { it.isNotBlank() && item.goalMinor == null },
-                                    stringResource(R.string.vault_updated, updated.format(mediumDate)).takeIf { !item.grows && item.goalMinor == null },
+                                    stringResource(R.string.vault_updated, updated.format(mediumDate)).takeIf { !item.grows && item.goalMinor == null && item.id !in owedOn },
                                 ).joinToString(" · "),
                                 maxLines = 1,
                             )
@@ -233,7 +233,7 @@ private fun Figure(label: String, value: String, modifier: Modifier, onClick: ((
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 2)
-            Text(value, style = MaterialTheme.typography.titleMedium.tabular(), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
+            Text(value, style = MaterialTheme.typography.titleMedium.tabular(), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
         }
         if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = c.onSurfaceVariant)
     }
