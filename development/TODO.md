@@ -150,7 +150,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Loans and subscriptions in one filtered list (D33); card spacing and sentence capitals on text fields
 - [x] Material 3 date picker everywhere; first EMI date defaults to today
 - [x] Figures stack on narrow screens with large fonts
-- [ ] Remaining checks, push and pull request: [`docs/07-HANDOFF.md`](docs/07-HANDOFF.md)
+- [ ] Docked-keyboard check on a phone (#22): [`docs/07-HANDOFF.md`](docs/07-HANDOFF.md)
 
 ## Post-MVP
 - [ ] Loan prepayment / rate change

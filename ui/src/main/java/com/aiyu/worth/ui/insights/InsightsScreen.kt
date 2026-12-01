@@ -1,7 +1,6 @@
 package com.aiyu.worth.ui.insights
 
-import androidx.compose.foundation.layout.FlowRow
-import com.aiyu.worth.ui.components.isTightWidth
+import com.aiyu.worth.ui.components.FigureGroup
 import com.aiyu.worth.ui.components.flowSummary
 import com.aiyu.worth.ui.components.committedLabel
 import com.aiyu.worth.ui.components.LocalToday
@@ -146,11 +145,11 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                     listOf(s.committed to emi, s.spent to spend, s.left.coerceAtLeast(0) to c.primary),
                     flowSummary(money.whole(s.income), money.whole(s.committed), money.whole(s.spent), money.whole(s.left), s.subscriptions),
                 )
-                FlowRow(maxItemsInEachRow = if (isTightWidth()) 1 else 3, modifier = Modifier.fillMaxWidth().padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                FigureGroup(Modifier.padding(top = Dimens.sm)) { item ->
                     val base = s.income.coerceAtLeast(1)
-                    Stat(emi, committedLabel(s.subscriptions), money.whole(s.committed), (s.committed * 100 / base).toInt(), Modifier.weight(1f))
-                    Stat(spend, stringResource(R.string.money_spent), money.whole(s.spent), (s.spent * 100 / base).toInt(), Modifier.weight(1f))
-                    Stat(c.primary, stringResource(R.string.money_left), money.whole(s.left.coerceAtLeast(0)), (s.left.coerceAtLeast(0) * 100 / base).toInt(), Modifier.weight(1f))
+                    Stat(emi, committedLabel(s.subscriptions), money.whole(s.committed), (s.committed * 100 / base).toInt(), item)
+                    Stat(spend, stringResource(R.string.money_spent), money.whole(s.spent), (s.spent * 100 / base).toInt(), item)
+                    Stat(c.primary, stringResource(R.string.money_left), money.whole(s.left.coerceAtLeast(0)), (s.left.coerceAtLeast(0) * 100 / base).toInt(), item)
                 }
             }
 
@@ -190,10 +189,10 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                     summary = stringResource(R.string.insights_pace_summary, money.whole(f.spentSoFar), money.whole(budget), money.whole(f.projected)),
                     tooltip = { i -> tipPace.format(dayLabel(i + 1), money.whole(cumulative[i])) },
                 )
-                FlowRow(maxItemsInEachRow = if (isTightWidth()) 1 else 3, modifier = Modifier.fillMaxWidth().padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    Figure(stringResource(R.string.insights_spent_so_far), money.whole(f.spentSoFar), Modifier.weight(1f))
-                    Figure(stringResource(R.string.insights_per_day), money.whole(f.dailyAverage), Modifier.weight(1f))
-                    Figure(stringResource(R.string.insights_month_end), if (showProjection || !current) money.whole(f.projected) else "—", Modifier.weight(1f))
+                FigureGroup(Modifier.padding(top = Dimens.md)) { item ->
+                    Figure(stringResource(R.string.insights_spent_so_far), money.whole(f.spentSoFar), item)
+                    Figure(stringResource(R.string.insights_per_day), money.whole(f.dailyAverage), item)
+                    Figure(stringResource(R.string.insights_month_end), if (showProjection || !current) money.whole(f.projected) else "—", item)
                 }
                 Row(Modifier.padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.lg)) {
                     Key(MoneyTones.spend.accent, stringResource(R.string.insights_pace_you))
@@ -257,10 +256,10 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                 // Exact figures for the selected month; the bars give the shape, these give the numbers.
                 val sel = trend.last()
                 val diff = sel.a - sel.b
-                FlowRow(maxItemsInEachRow = if (isTightWidth()) 1 else 3, modifier = Modifier.fillMaxWidth().padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    Figure(stringResource(R.string.money_income), money.whole(sel.a), Modifier.weight(1f))
-                    Figure(stringResource(R.string.insights_spend), money.whole(sel.b), Modifier.weight(1f))
-                    Figure(stringResource(if (diff >= 0) R.string.insights_saved else R.string.insights_overspent), (if (diff >= 0) "+" else "−") + money.whole(kotlin.math.abs(diff)), Modifier.weight(1f))
+                FigureGroup(Modifier.padding(top = Dimens.md)) { item ->
+                    Figure(stringResource(R.string.money_income), money.whole(sel.a), item)
+                    Figure(stringResource(R.string.insights_spend), money.whole(sel.b), item)
+                    Figure(stringResource(if (diff >= 0) R.string.insights_saved else R.string.insights_overspent), (if (diff >= 0) "+" else "−") + money.whole(kotlin.math.abs(diff)), item)
                 }
             }
 

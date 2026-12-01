@@ -1,9 +1,6 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) // fillMaxRowHeight
-
 package com.aiyu.worth.ui.expenses
 
-import androidx.compose.foundation.layout.FlowRow
-import com.aiyu.worth.ui.components.isTightWidth
+import com.aiyu.worth.ui.components.FigureGroup
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import com.aiyu.worth.ui.components.committedLabel
 import com.aiyu.worth.ui.components.LocalToday
@@ -303,13 +300,7 @@ private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary, control: Contro
             LinearWavyProgressIndicator(progress = { s.usedFraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.xs))
             Text(stringResource(R.string.money_month_used, (s.usedFraction * 100).toInt()), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
             // Equal-height tiles; meaning from icon + sign + label, the tone only accents (hard rule 3).
-            val tight = isTightWidth()
-            FlowRow(
-                Modifier.fillMaxWidth().padding(top = Dimens.sm), maxItemsInEachRow = if (tight) 1 else 3,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.sm), verticalArrangement = Arrangement.spacedBy(Dimens.sm),
-            ) {
-                // Side by side the tiles share the tallest height; stacked, each keeps its own, or the amount shrinks.
-                val tile = if (tight) Modifier.weight(1f) else Modifier.weight(1f).fillMaxRowHeight()
+            FigureGroup(Modifier.padding(top = Dimens.sm)) { tile ->
                 Tile(Icons.Rounded.Payments, MoneyTones.income, stringResource(R.string.money_income), "+" + money.whole(s.income),
                     if (s.incomeIsExpected) stringResource(R.string.common_expected) else null, tile)
                 Tile(Icons.Rounded.AccountBalance, MoneyTones.emi, committedLabel(s.subscriptions), money.negative(s.committed), null, tile)

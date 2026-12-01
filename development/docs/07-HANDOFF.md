@@ -1,13 +1,19 @@
 # Worth — Handoff: loans, subscriptions and Vault links
 
+Updated 2026-12-01: the work is merged to `master` for the next alpha. Sections 1–3 are the history of the paused
+branch.
+
 Written 2026-12-01, when work was paused. Read this first, then the doc it points to.
 
 ## 1. Where things stand
 
 - Branch `feat/loans-subscriptions-vault`, based on `master`. **Not pushed, no pull request.**
 - `.vscode/` is untracked and was left alone.
-- All planned code is committed. `:core:testDebugUnitTest`, `:ui:testDebugUnitTest` and `:app:installDebug` passed on
-  the last build. The release (R8) build was not run on these changes.
+- All planned code is committed. `:core:testDebugUnitTest`, `:ui:testDebugUnitTest` and `:app:assembleRelease` (R8)
+  passed on the last build.
+- Added after the pause, on the owner's requests: one filtered list for loans and subscriptions (D33, replaces the two
+  tabs in item 3 below), sentence capitals on text fields, the Material 3 date picker with the first EMI defaulting to
+  today, and layout fixes for narrow screens at large fonts.
 
 | Commit | Content | Issue |
 |--------|---------|-------|
@@ -62,35 +68,31 @@ D31, D32. Narrow-screen rules: [`04-DESIGN-SYSTEM.md`](04-DESIGN-SYSTEM.md) §7a
 - Welcome page: the switch is visible on 320 dp and toggles.
 - Screen sweep at 320 dp, 411 dp, 800 dp, landscape, and 360 dp with font scale 1.5; the problems found were fixed.
 
-## 4. Still to check
+## 4. Checked on the release build (emulator, API 37)
 
-- [ ] Repeat the 320 dp sweep: the last layout fixes (short month name, stacked Months / Years, donut legend wrap,
-      theme buttons, date chips) were made after it and re-checked at 360 dp with large font, landscape and 800 dp.
-- [ ] Expense hero tiles at font scale 1.5 after the minimum text size changed to 8 sp (not looked at).
-- [ ] Look at the last landscape screenshots (Vault sheets, Insights, Settings), About, Acknowledgements and Update.
-- [ ] Dark theme and dynamic color.
-- [ ] Full soft keyboard over the note field (the emulator only showed the floating keyboard toolbar).
-- [ ] "Subtract loans in Vault" **off**, end to end (only the unit test covers it).
-- [ ] Daily reminder amount with a subscription.
-- [ ] Release build.
+- Upgrade from the `v0.0.1-alpha.1` APK (schema v3): loan and salary kept, no crash; subscription, holding and links
+  then added.
+- "Subtract loans in Vault" off and on, with a loan ticked and unticked on a holding.
+- Daily reminder amount with a subscription matches the Expenses screen.
+- Date pickers (loan, subscription, expense, Vault interest start; OK and Cancel; return after the app lock; 320 dp).
+- On-screen (floating) keyboard: note field starts with a capital letter.
+- Dark theme, dynamic color off, landscape (Loans, Vault and its sheets, Insights, Settings, Update, About,
+  Acknowledgements), 320 dp at font scale 1.0 and 1.5.
+
+Not checked:
+
+- [ ] A docked soft keyboard over the note field (this emulator has a hardware keyboard, so the keyboard floats).
 
 ## 5. Next steps
 
-1. Finish section 4.
-2. Push the branch and open a pull request to `master`. Do not add a `!alpha` / `!fix` / `!feat` marker unless a
-   release is wanted (D30).
-3. Tick the scope boxes on #22–#25 and close them with `Closes #N` once pushed and verified.
-4. Done: `docs/navigation-graph.svg`, `docs/architecture.svg` and the README show schema v4 and the new sheets.
+1. Check the docked keyboard on a phone, then close #22.
+2. Owner confirms "days" meant tenure, and the calls listed above.
 
 ## 6. Emulator notes
 
-- `FLAG_SECURE` blocks screenshots. For QA, comment it out in `MainActivity` **and restore it before committing**. It
-  is restored now.
+- `adb emu screenrecord screenshot <file>` captures the screen despite `FLAG_SECURE`; `MainActivity` stays untouched.
 - The app needs a screen lock: `adb shell locksettings set-pin 1234`, afterwards
   `adb shell locksettings clear --old 1234` and `adb shell locksettings set-disabled true`.
 - Widths: `adb shell wm size 640x1136; adb shell wm density 320` (320 dp), `wm size 1600x2560` at density 320
   (800 dp); reset with `wm size reset` and `wm density reset`.
-- Emulator settings (size, density, font scale, rotation, animations, keyboard, lock) were reset when work paused.
-  Auto-rotate was set to on; its earlier value was not recorded.
-- The debug app still holds test records added during QA (for example a "Personal" loan, a "Netflix" subscription
-  and a "chai" expense).
+- Both `com.aiyu.worth` and `com.aiyu.worth.debug` are installed with QA test records.

@@ -1,5 +1,8 @@
 package com.aiyu.worth.ui.components
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
@@ -77,9 +80,20 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, action: (@Composa
     }
 }
 
-/** Too narrow for figures side by side: under 300 dp of width per unit of font scale (04-DESIGN-SYSTEM.md §7a). */
+/**
+ * Figures side by side at one height, or stacked when the screen is too narrow for that: under 300 dp of width per unit
+ * of font scale (04-DESIGN-SYSTEM.md §7a). Give each figure the [content] modifier.
+ */
 @Composable
-fun isTightWidth(): Boolean = LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 300f }
+fun FigureGroup(modifier: Modifier = Modifier, content: @Composable (item: Modifier) -> Unit) {
+    val screen = LocalConfiguration.current
+    val gap = Arrangement.spacedBy(Dimens.sm)
+    if (screen.screenWidthDp / screen.fontScale < 300f) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = gap) { content(Modifier.fillMaxWidth()) }
+    } else {
+        Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = gap) { content(Modifier.weight(1f).fillMaxHeight()) }
+    }
+}
 
 /** Icon in a cookie shape with a fixed tone (category, loan, income). */
 @Composable

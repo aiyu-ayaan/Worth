@@ -1,10 +1,7 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) // fillMaxRowHeight
-
 package com.aiyu.worth.ui.vault
 
+import com.aiyu.worth.ui.components.FigureGroup
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.layout.FlowRow
-import com.aiyu.worth.ui.components.isTightWidth
 import com.aiyu.worth.core.money.loanStatus
 import com.aiyu.worth.ui.components.sharedBoundsOrSelf
 import com.aiyu.worth.ui.components.SharedKeys
@@ -139,12 +136,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, loansInVault: Boolean, onOpen:
                         MoneyText(worth.net, style = MaterialTheme.typography.displayMediumEmphasized, color = if (worth.net < 0) c.error else c.primary)
                         Text(stringResource(R.string.vault_net_worth_hint), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                         if (worth.excluded > 0) Text(pluralStringResource(R.plurals.vault_loans_excluded, worth.excluded, worth.excluded), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
-                        val tight = isTightWidth()
-                        FlowRow(
-                            Modifier.fillMaxWidth().padding(top = Dimens.md), maxItemsInEachRow = if (tight) 1 else 2,
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.sm), verticalArrangement = Arrangement.spacedBy(Dimens.sm),
-                        ) {
-                            val figure = if (tight) Modifier.weight(1f) else Modifier.weight(1f).fillMaxRowHeight()
+                        FigureGroup(Modifier.padding(top = Dimens.md)) { figure ->
                             Figure(stringResource(R.string.vault_you_own), (if (worth.assets > 0) "+" else "") + money.whole(worth.assets), figure, onClick = null)
                             Figure(stringResource(R.string.vault_you_owe), money.negative(worth.debt), figure, onClick = onOpenLoans)
                         }
