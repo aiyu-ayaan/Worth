@@ -153,7 +153,7 @@ fun WorthApp() {
                 // Welcome sits outside the NavHost, so the tabs keep Expenses as their start destination (D29).
                 // The shell is removed, not covered, while locked: a cover would sit under its sheets and dialogs (D28).
                 when (gateFor(s.onboarded, vm.unlocked)) {
-                    Gate.WELCOME -> WelcomeScreen(onUnlocked = { vm.unlock(); vm.settings { setOnboarded() } })
+                    Gate.WELCOME -> WelcomeScreen(s.loansInVault, onLoansInVault = { vm.settings { setLoansInVault(it) } }, onUnlocked = { vm.unlock(); vm.settings { setOnboarded() } })
                     Gate.LOCKED -> LockScreen(onUnlocked = vm::unlock)
                     Gate.OPEN -> Reveal { shellState.SaveableStateProvider("shell") { WorthShell(vm, l, s) } }
                 }
@@ -273,7 +273,7 @@ private fun WorthShell(vm: AppViewModel, l: Ledger, s: Settings) {
                             }
                         }
                         composable<VaultRoute> {
-                            ProvideNavAnimatedScope(this) { VaultScreen(vm, l, onOpen = { navController.navigate(VaultItemRoute(it)) }, onOpenLoans = { navController.openTab(Tab.Loans) }) }
+                            ProvideNavAnimatedScope(this) { VaultScreen(vm, l, s.loansInVault, onOpen = { navController.navigate(VaultItemRoute(it)) }, onOpenLoans = { navController.openTab(Tab.Loans) }) }
                         }
                         composable<InsightsRoute> {
                             ProvideNavAnimatedScope(this) { InsightsScreen(l, month, { monthValue = it.value }) { navController.navigate(SettingsRoute) } }
@@ -312,12 +312,12 @@ private fun WorthShell(vm: AppViewModel, l: Ledger, s: Settings) {
                         composable<LoanDetailRoute> { e ->
                             val id = e.toRoute<LoanDetailRoute>().id
                             ProvideNavAnimatedScope(this) {
-                                LoanDetailScreen(vm, l, id, { navController.popBackStack() }, onEdit = { navController.navigate(AddLoanRoute(loanId = id)) }, onOpenIncome = openIncome)
+                                LoanDetailScreen(vm, l, id, s.loansInVault, { navController.popBackStack() }, onEdit = { navController.navigate(AddLoanRoute(loanId = id)) }, onOpenIncome = openIncome)
                             }
                         }
                         composable<VaultItemRoute> { e ->
                             val id = e.toRoute<VaultItemRoute>().id
-                            ProvideNavAnimatedScope(this) { VaultItemScreen(vm, l, id) { navController.popBackStack() } }
+                            ProvideNavAnimatedScope(this) { VaultItemScreen(vm, l, id, openLoan) { navController.popBackStack() } }
                         }
                         composable<AddLoanRoute> { e ->
                             val r = e.toRoute<AddLoanRoute>()

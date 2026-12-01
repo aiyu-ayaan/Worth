@@ -68,6 +68,27 @@
     <string name="sub_empty_title">No subscriptions</string>
     <string name="sub_empty_body">Add streaming, phone, gym and other recurring charges to see what they cost each month.</string>
     <string name="vault_holding">Vault holding</string>
+    <string name="vault_links">Loans and subscriptions</string>
+    <string name="vault_link">Link</string>
+    <string name="vault_links_none">Nothing linked. Link a loan to see what is yours after it.</string>
+    <string name="vault_link_title">Link to %1$s</string>
+    <string name="vault_link_body">Ticked loans count against net worth. A loan you untick here stops counting.</string>
+    <string name="vault_link_empty">Add a loan or subscription first.</string>
+    <string name="vault_owed">Owed</string>
+    <string name="vault_owed_short">%1$s owed</string>
+    <string name="vault_after_loans">Yours after loans</string>
+    <plurals name="vault_loans_excluded">
+        <item quantity="one">%1$d loan is not counted.</item>
+        <item quantity="other">%1$d loans are not counted.</item>
+    </plurals>
+    <string name="loan_in_vault">Count in Vault</string>
+    <string name="loan_in_vault_on">Subtracted from net worth</string>
+    <string name="loan_in_vault_off">Left out of net worth</string>
+    <string name="loan_holding_body">Which holding is this loan for? A home loan belongs to the house.</string>
+    <string name="settings_loans_in_vault">Subtract loans in Vault</string>
+    <string name="settings_loans_in_vault_body">Applies to loans you have not switched on or off yourself.</string>
+    <string name="onboarding_loans_title">Subtract loans from net worth</string>
+    <string name="onboarding_loans_body">Turn off if you have loans but few savings. Change it any time in Settings.</string>
     <string name="money_spent">Spent</string>
     <string name="money_left">Left</string>
     <string name="money_safe_today">Safe to spend today</string>

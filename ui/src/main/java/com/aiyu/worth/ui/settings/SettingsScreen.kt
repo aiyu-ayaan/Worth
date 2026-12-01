@@ -106,7 +106,14 @@ fun SettingsScreen(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_currency)) },
                 supportingContent = { Text(settings.currencyCode + " · " + Currency.getInstance(settings.currencyCode).displayName) },
-                colors = row, modifier = Modifier.clip(MaterialTheme.shapes.large).clickable { pickingCurrency = true },
+                colors = row, modifier = Modifier.clip(groupedShape(0, 2)).clickable { pickingCurrency = true },
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_loans_in_vault)) },
+                supportingContent = { Text(stringResource(R.string.settings_loans_in_vault_body)) },
+                trailingContent = { Switch(settings.loansInVault, onCheckedChange = null) },
+                colors = row,
+                modifier = Modifier.clip(groupedShape(1, 2)).toggleable(settings.loansInVault, role = Role.Switch) { on -> vm.settings { setLoansInVault(on) } },
             )
             SectionHeader(stringResource(R.string.settings_reminder))
             val context = LocalContext.current

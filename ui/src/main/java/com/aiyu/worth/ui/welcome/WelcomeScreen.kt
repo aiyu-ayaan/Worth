@@ -1,5 +1,10 @@
 package com.aiyu.worth.ui.welcome
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItem
 import com.aiyu.worth.ui.lock.rememberUnlocker
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -101,7 +106,7 @@ private val STORIES = listOf(
  * from the landing into the pager header. The last page ends with the owner authenticating (D28).
  */
 @Composable
-fun WelcomeScreen(onUnlocked: () -> Unit) {
+fun WelcomeScreen(loansInVault: Boolean, onLoansInVault: (Boolean) -> Unit, onUnlocked: () -> Unit) {
     var started by rememberSaveable { mutableStateOf(false) }
     val effects = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     SharedTransitionLayout(Modifier.fillMaxSize()) {
@@ -112,7 +117,7 @@ fun WelcomeScreen(onUnlocked: () -> Unit) {
                 label = "welcome",
             ) { inPager ->
                 ProvideNavAnimatedScope(this) {
-                    if (inPager) Walkthrough(onBackToLanding = { started = false }, onUnlocked = onUnlocked)
+                    if (inPager) Walkthrough(loansInVault, onLoansInVault, onBackToLanding = { started = false }, onUnlocked = onUnlocked)
                     else Landing(onStart = { started = true })
                 }
             }
@@ -181,7 +186,7 @@ private fun Landing(onStart: () -> Unit) {
 }
 
 @Composable
-private fun Walkthrough(onBackToLanding: () -> Unit, onUnlocked: () -> Unit) {
+private fun Walkthrough(loansInVault: Boolean, onLoansInVault: (Boolean) -> Unit, onBackToLanding: () -> Unit, onUnlocked: () -> Unit) {
     val unlocker = rememberUnlocker(onUnlocked)
     val reduced = rememberReducedMotion()
     val pager = rememberPagerState { STORIES.size }
@@ -202,7 +207,9 @@ private fun Walkthrough(onBackToLanding: () -> Unit, onUnlocked: () -> Unit) {
             Spacer(Modifier.weight(1f))
             if (!onLast) TextButton(onClick = { go(last) }) { Text(stringResource(R.string.onboarding_skip)) }
         }
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page -> StoryPage(page, pager, reduced) }
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
+            StoryPage(page, pager, reduced, choice = if (page == last) ({ VaultChoice(loansInVault, onLoansInVault) }) else null)
+        }
         PageDots(pager)
         if (onLast) {
             val note = unlocker.error ?: if (unlocker.deviceSecure) null else stringResource(R.string.lock_setup_body)
@@ -229,7 +236,7 @@ private fun Walkthrough(onBackToLanding: () -> Unit, onUnlocked: () -> Unit) {
 }
 
 @Composable
-private fun StoryPage(page: Int, pager: PagerState, reduced: Boolean) {
+private fun StoryPage(page: Int, pager: PagerState, reduced: Boolean, choice: (@Composable () -> Unit)?) {
     // The scene plays from the start each time its page becomes the current one.
     val current = pager.currentPage == page
     val play = remember { Animatable(if (reduced) 1f else 0f) }
@@ -277,6 +284,10 @@ private fun StoryPage(page: Int, pager: PagerState, reduced: Boolean) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        if (choice != null) {
+            Spacer(Modifier.height(Dimens.lg))
+            choice()
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -288,13 +299,17 @@ private fun StoryPage(page: Int, pager: PagerState, reduced: Boolean) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) { words() }
             }
         } else {
-            val side = min(min(maxWidth - Dimens.xxl, maxHeight * 0.6f), SCENE_SIZE)
+            // The page with a choice gives it room: a smaller scene, and none on short screens so it is never hidden.
+            val side = min(min(maxWidth - Dimens.xxl, maxHeight * if (choice == null) 0.6f else 0.4f), SCENE_SIZE)
+            val showScene = choice == null || maxHeight >= MIN_SCENE_WITH_CHOICE
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Dimens.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                scene(side)
-                Spacer(Modifier.height(Dimens.xl))
+                if (showScene) {
+                    scene(side)
+                    Spacer(Modifier.height(Dimens.xl))
+                }
                 words()
             }
         }
@@ -302,6 +317,19 @@ private fun StoryPage(page: Int, pager: PagerState, reduced: Boolean) {
 }
 
 private val SCENE_SIZE = 320.dp
+private val MIN_SCENE_WITH_CHOICE = 520.dp
+
+/** The one choice asked up front (D31): someone with loans and no savings would open to a negative Vault. */
+@Composable
+private fun VaultChoice(on: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.onboarding_loans_title)) },
+        supportingContent = { Text(stringResource(R.string.onboarding_loans_body)) },
+        trailingContent = { Switch(on, onCheckedChange = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.widthIn(max = 480.dp).clip(MaterialTheme.shapes.large).toggleable(on, role = Role.Switch, onValueChange = onChange),
+    )
+}
 
 /** The shape behind a scene: it morphs toward its neighbour's shape and turns as the page is dragged away. */
 @Composable

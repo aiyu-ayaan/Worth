@@ -40,6 +40,9 @@ opens by itself: fingerprint, with **Use PIN** (pattern / password) as fallback.
 screen with an **Unlock** button; sensor errors show under the text. Unlocking fades and settles the app back where it
 was. Without a screen lock: "Set a screen lock first" and **Open security settings**.
 
+The last page also carries the **Subtract loans from net worth** switch (default on, D31), saved as soon as it is
+toggled.
+
 ## 3. Setup (planned)
 
 - Currency: row showing the current choice (default INR, D13), tap opens a picker sheet with search.
@@ -183,6 +186,10 @@ animation). Undo snackbar after unlink and move.
   Goal and note. Save; Delete (edit only) with an undo snackbar that restores the value log. Delete never depends
   on a swipe.
 - Empty state with "Add to vault". Extended FAB "Add to vault" above the pill.
+- **Links (D31)**: the hero says how many loans are not counted; a row with linked loans shows "₹x owed". Item
+  detail lists linked loans and subscriptions, "Owed" and "Yours after loans", and a **Link** button opening a
+  multi-select sheet. Loan detail has a **Count in Vault** switch and a **Vault holding** picker. The default for
+  loans without a choice is asked on the last welcome page and sits in Settings.
 
 ## 7. Expenses
 
@@ -221,7 +228,7 @@ works); tapping the same point again clears it. Donut and split bars already lab
 
 ## 9. Settings
 
-Appearance (theme `ButtonGroup`, dynamic color switch), Money (currency, budget start day), **Daily reminder**
+Appearance (theme `ButtonGroup`, dynamic color switch), Money (currency, budget start day, **Subtract loans in Vault**, D31), **Daily reminder**
 (D24: whole-row switch that asks for the notification permission on Android 13+ and stays off if denied, with a
 note; reminder time via the system time picker, default 9:00 PM), Data (export CSV,
 backup JSON, restore JSON, erase all data with a typed confirmation), About.

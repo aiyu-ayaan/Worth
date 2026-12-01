@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.vault
 
+import com.aiyu.worth.core.money.loanStatus
 import com.aiyu.worth.ui.components.sharedBoundsOrSelf
 import com.aiyu.worth.ui.components.SharedKeys
 import com.aiyu.worth.core.money.vaultValueOn
@@ -84,11 +85,16 @@ import kotlinx.coroutines.launch
 
 /** Vault tab (D23, 05-SCREENS-AND-MOTION.md §6a): net worth, split by kind, holdings grouped by kind. */
 @Composable
-fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onOpenLoans: () -> Unit) {
+fun VaultScreen(vm: AppViewModel, ledger: Ledger, loansInVault: Boolean, onOpen: (Long) -> Unit, onOpenLoans: () -> Unit) {
     val money = LocalMoney.current
     val c = MaterialTheme.colorScheme
     val today = LocalToday.current
-    val worth = remember(today, ledger) { netWorth(ledger.vault, ledger.loans, ledger.payments, today) }
+    val worth = remember(today, ledger, loansInVault) { netWorth(ledger.vault, ledger.loans, ledger.payments, today, loansInVault) }
+    // Outstanding on the open loans tied to each holding, for the row line.
+    val owedOn = remember(today, ledger) {
+        ledger.loans.filter { it.vaultItemId != null }.map { loanStatus(it, ledger.payments, today) }.filterNot { it.isClosed }
+            .groupBy { it.loan.vaultItemId }.mapValues { (_, list) -> list.sumOf { it.outstanding } }
+    }
     val byType = remember(today, ledger) { ledger.vault.groupBy { it.type }.toSortedMap() }
     val bottom = LocalBottomBarInsets.current.content
     val fabBottom = LocalBottomBarInsets.current.fab
@@ -129,6 +135,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onOpen
                         Text(stringResource(R.string.vault_net_worth), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
                         MoneyText(worth.net, style = MaterialTheme.typography.displayMediumEmphasized, color = if (worth.net < 0) c.error else c.primary)
                         Text(stringResource(R.string.vault_net_worth_hint), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                        if (worth.excluded > 0) Text(pluralStringResource(R.plurals.vault_loans_excluded, worth.excluded, worth.excluded), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                             Figure(stringResource(R.string.vault_you_own), (if (worth.assets > 0) "+" else "") + money.whole(worth.assets), Modifier.weight(1f), onClick = null)
                             Figure(stringResource(R.string.vault_you_owe), money.negative(worth.debt), Modifier.weight(1f), onClick = onOpenLoans)
@@ -179,6 +186,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onOpen
                         supportingContent = {
                             Text(
                                 listOfNotNull(
+                                    owedOn[item.id]?.let { stringResource(R.string.vault_owed_short, money.whole(it)) },
                                     item.rateBps?.takeIf { item.grows }?.let { stringResource(R.string.vault_rate_short, java.math.BigDecimal(it).movePointLeft(2).stripTrailingZeros().toPlainString()) },
                                     item.goalMinor?.let { g -> val v = vaultValueOn(item, today); if (v >= g) stringResource(R.string.vault_goal_done, money.whole(g)) else stringResource(R.string.vault_goal_progress, money.whole(v), money.whole(g), money.whole(g - v)) },
                                     item.note.takeIf { it.isNotBlank() && item.goalMinor == null },
@@ -224,7 +232,7 @@ private fun Figure(label: String, value: String, modifier: Modifier, onClick: ((
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 2)
             Text(value, style = MaterialTheme.typography.titleMedium.tabular(), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
         }
         if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = c.onSurfaceVariant)
