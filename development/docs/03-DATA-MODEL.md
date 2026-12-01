@@ -124,6 +124,16 @@ The current cycle is the one containing today. **(test)** e.g. payDay 31: 31 Jan
 | `debt` | Sum of `LoanStatus.outstanding` over loans that are not closed. |
 | `net` | `assets − debt` (may be negative). **(test)** |
 
+## 4c. Spending control (`TodayBudget`, `SpendForecast`, streak) — D24
+
+| Rule | Definition |
+|------|------------|
+| `allowance` (today's limit) | `max(left + spentToday, 0) / daysLeft` (days left counts today). Fixed for the day: spending today lowers only `leftToday = allowance − spentToday`. **(test)** |
+| `tomorrowAllowance` | `max(left, 0) / (daysLeft − 1)`; null on the last day. Shown when today is over, so the cost of overspending is visible. **(test)** |
+| `dailyAverage`, `projected` | `spentSoFar / daysElapsed`; `spentSoFar + dailyAverage × daysRemaining`. `reliable` only from day 3. **(test)** |
+| `runsOutDay` | Budget = income − EMIs. Already crossed: the day the running total reached it; else `today + ceil((budget − spent) / average)` when the projection exceeds the budget; else null. **(test)** |
+| Streak | Days in a row, ending yesterday, with spend ≤ `budget / daysInMonth`. **(test)** |
+
 ## 5. Settings (DataStore)
 
 `onboarded: Boolean`, `currencyCode: String`, `displayName: String`, `themeMode: SYSTEM|LIGHT|DARK`,

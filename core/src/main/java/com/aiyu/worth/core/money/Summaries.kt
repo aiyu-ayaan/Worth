@@ -226,3 +226,60 @@ fun netWorth(vault: List<VaultItem>, loans: List<Loan>, payments: List<EmiPaymen
         assets = vault.sumOf { it.amountMinor },
         debt = loans.map { loanStatus(it, payments, today) }.filterNot { it.isClosed }.sumOf { it.outstanding },
     )
+
+/**
+ * Today's spending limit for someone who struggles to stop (03-DATA-MODEL.md §4c). The [allowance] is fixed for the
+ * whole day: what was left this morning spread over the days left, today included. Spending today only lowers
+ * [leftToday], so the number the user is told to stay under does not move while they spend.
+ */
+data class TodayBudget(val allowance: Long, val spentToday: Long, val tomorrowAllowance: Long?) {
+    val leftToday: Long get() = allowance - spentToday
+    val isOver: Boolean get() = spentToday > allowance
+}
+
+/** [left] = month left after EMIs and every expense so far (today's included); [daysLeft] counts today. */
+fun todayBudget(left: Long, spentToday: Long, daysLeft: Int): TodayBudget {
+    val days = daysLeft.coerceAtLeast(1)
+    return TodayBudget(
+        allowance = (left + spentToday).coerceAtLeast(0) / days,
+        spentToday = spentToday,
+        tomorrowAllowance = if (days > 1) left.coerceAtLeast(0) / (days - 1) else null,
+    )
+}
+
+/**
+ * Where this month's spending is heading at the current daily average. [perDay] holds one total per elapsed day
+ * (index 0 = day 1, last = today). [runsOutDay] is the day of month the money is gone at this pace (null if it lasts).
+ * [reliable] is false in the first three days, when one purchase swings the average.
+ */
+data class SpendForecast(
+    val spentSoFar: Long,
+    val dailyAverage: Long,
+    val projected: Long,
+    val budget: Long,
+    val runsOutDay: Int?,
+    val reliable: Boolean,
+) {
+    val projectedLeft: Long get() = budget - projected
+}
+
+fun spendForecast(perDay: List<Long>, daysInMonth: Int, budget: Long): SpendForecast {
+    val elapsed = perDay.size.coerceAtLeast(1)
+    val spent = perDay.sum()
+    val avg = spent / elapsed
+    val projected = spent + avg * (daysInMonth - perDay.size).coerceAtLeast(0)
+    val runsOut = when {
+        budget <= 0 -> if (spent > 0) 1 else null
+        spent >= budget -> {
+            var run = 0L
+            perDay.indexOfFirst { run += it; run >= budget } + 1
+        }
+        avg > 0 && projected > budget -> perDay.size + ((budget - spent + avg - 1) / avg).toInt()
+        else -> null
+    }
+    return SpendForecast(spent, avg, projected, budget, runsOut?.coerceAtMost(daysInMonth), perDay.size >= 3)
+}
+
+/** Days in a row, ending yesterday, with spending at or under [dailyLimit]. [perDay] index 0 = day 1, last = today. */
+fun underLimitStreak(perDay: List<Long>, dailyLimit: Long): Int =
+    perDay.dropLast(1).asReversed().takeWhile { it <= dailyLimit }.size

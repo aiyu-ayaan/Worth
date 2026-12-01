@@ -80,6 +80,39 @@ class MoneyMathTest {
         assertEquals(-8_000_00L, netWorth(emptyList(), listOf(open), emptyList(), today).net)
     }
 
+    @Test fun todayAllowanceStaysFixedWhileSpending() {
+        // 31 000 left this morning, 31 days to go: 1 000 a day. Spending 400 today leaves 600 for today.
+        val b = todayBudget(left = 30_600_00, spentToday = 400_00, daysLeft = 31)
+        assertEquals(1_000_00L, b.allowance)
+        assertEquals(600_00L, b.leftToday)
+        assertEquals(1_020_00L, b.tomorrowAllowance)
+        val over = todayBudget(left = 29_500_00, spentToday = 1_500_00, daysLeft = 31)
+        assertTrue(over.isOver)
+        assertEquals(-500_00L, over.leftToday)
+        assertNull(todayBudget(left = 500_00, spentToday = 0, daysLeft = 1).tomorrowAllowance)
+    }
+
+    @Test fun forecastProjectsAndFindsRunOutDay() {
+        // 30-day month, budget 30 000, 2 000 a day for 5 days: projects 60 000, runs out on day 15.
+        val f = spendForecast(List(5) { 2_000_00L }, 30, 30_000_00)
+        assertEquals(10_000_00L, f.spentSoFar)
+        assertEquals(2_000_00L, f.dailyAverage)
+        assertEquals(60_000_00L, f.projected)
+        assertEquals(15, f.runsOutDay)
+        assertTrue(f.reliable)
+        // On pace: lasts the month.
+        assertNull(spendForecast(List(10) { 500_00L }, 30, 30_000_00).runsOutDay)
+        // Already gone: the day the running total crossed the budget.
+        assertEquals(3, spendForecast(listOf(10_000_00L, 10_000_00L, 15_000_00L, 0L), 30, 30_000_00).runsOutDay)
+        assertFalse(spendForecast(listOf(100_00L), 30, 30_000_00).reliable)
+    }
+
+    @Test fun streakCountsDaysUnderLimitEndingYesterday() {
+        assertEquals(2, underLimitStreak(listOf(5_000L, 900L, 1_000L, 99_999L), 1_000L))
+        assertEquals(0, underLimitStreak(listOf(900L, 2_000L, 0L), 1_000L))
+        assertEquals(0, underLimitStreak(listOf(0L), 1_000L))
+    }
+
     private fun loan(id: Long, emi: Long, linked: Long?, auto: Boolean = true) = Loan(id = id, name = "L$id", type = LoanType.PERSONAL, principalMinor = emi * 10, annualRateBps = 0, tenureMonths = 10, firstEmiEpochDay = LocalDate.of(2026, 11, 5).toEpochDay(), emiDay = 5, emiMinor = emi, linkedIncomeId = linked, autoDebit = auto, toneKey = "INDIGO")
     private fun spend(amount: Long, day: LocalDate, income: Long? = 1) = Expense(amountMinor = amount, categoryId = 1, spentEpochDay = day.toEpochDay(), month = MonthKey.of(day).value, method = PayMethod.UPI, incomeId = income)
 
