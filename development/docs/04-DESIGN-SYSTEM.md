@@ -156,7 +156,7 @@ Layouts must hold at 320 dp wide and at 1.5 font scale: amounts shrink (`MoneyTe
 rows scroll sideways, and the floating pill drops the selected label below 336 dp of content width.
 
 Text fields for names, lenders and notes use `KeyboardCapitalization.Sentences`, so the soft keyboard starts with a
-capital letter. A list under a tab row keeps `Dimens.md` between the tabs and its first card.
+capital letter.
 
 ## 8. Charts
 

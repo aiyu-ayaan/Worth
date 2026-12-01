@@ -146,7 +146,8 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 
 ## Loans, subscriptions and Vault links (#22–#25)
 - [x] Sheets scroll; loan form works out EMI, amount or tenure
-- [x] Subscriptions tab (D32); Vault link and unlink (D31)
+- [x] Subscriptions (D32); Vault link and unlink (D31)
+- [x] Loans and subscriptions in one filtered list (D33); card spacing and sentence capitals on text fields
 - [ ] Remaining checks, push and pull request: [`docs/07-HANDOFF.md`](docs/07-HANDOFF.md)
 
 ## Post-MVP

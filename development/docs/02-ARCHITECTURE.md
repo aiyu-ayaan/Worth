@@ -92,7 +92,7 @@ graph TD
     Loans --> LoanDetail
     LoanDetail -. sheet .-> PaidFromSheet
     Loans --> AddLoan
-    Loans -. sheet, Subscriptions tab .-> SubscriptionSheet
+    Loans -. sheet .-> SubscriptionSheet
     LoanDetail -. sheet .-> HoldingSheet
     VaultItem -. sheet .-> VaultLinkSheet
     VaultItem --> LoanDetail

@@ -151,15 +151,20 @@ animation). Undo snackbar after unlink and move.
 
 ## 6. Loans
 
-- **Tabs**: Loans & EMIs, Subscriptions (D32); the FAB adds to the open tab.
-- **Subscriptions tab**: monthly cost card (with the yearly total), then Active and Cancelled sections. Row: name,
-  cycle, next charge, paying income, amount. Add / edit is a form sheet: name, amount, cycle chips, first charge
-  date, Paid from and Vault holding chips, Cancel / Start again, Delete with undo. Start again after a missed
-  charge creates a new entry, so the months it was off stay uncharged.
+- **One list** (D33) of loans, EMIs and subscriptions. Filter chips under the title: **All · Loans & EMIs ·
+  Subscriptions**; they scroll sideways on narrow screens.
+- **Summary card** (`primaryContainer`) follows the filter. All: fixed cost each month, split into loans and
+  subscriptions, plus total outstanding. Loans & EMIs: outstanding, monthly EMIs, active count. Subscriptions: cost
+  per month, per year, active count. A figure drops under its label when both do not fit one line.
+- **Rows**: running ones under **Active**, ordered by next due date; closed loans and cancelled subscriptions under
+  **Ended**.
+- **Add**: with All, a FAB menu (Add loan or EMI, Add subscription); with a filter, an extended FAB for that kind.
+- **Subscription row**: name, cycle, next charge, paying income, amount. Add / edit is a form sheet: name, amount,
+  cycle chips, first charge date, Paid from and Vault holding chips, Cancel / Start again, Delete with undo. Start
+  again after a missed charge creates a new entry, so the months it was off stay uncharged.
 - Subscription charges show as **Fixed** costs with EMIs on the month tiles and flow bar, and in their own list on
   income detail.
-- **List** (Loans & EMIs): header with total outstanding and total monthly EMI. Active / Closed sections. Row: shaped icon, name,
-  lender, EMI, "18 of 60 paid" + thin wavy progress.
+- **Loan row**: shaped icon, name, EMI, next due date and paying income, thin wavy progress, "18 of 60 paid".
 - **Add loan** (full screen): type chips, name, lender, a **Work out** segmented button (EMI / Amount / Tenure) that
   decides which figure is calculated from the other two, principal, rate (%), tenure with a months/years segmented
   button under it, first EMI date, EMI day, **Paid from** row (sheet, §5a). The **live preview card** shows EMI, total

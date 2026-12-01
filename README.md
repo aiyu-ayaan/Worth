@@ -51,7 +51,7 @@ Worth uses type-safe Navigation Compose (`@Serializable` routes in [`Routes.kt`]
 |---|---|
 | **Expenses** *(Start)* | Month switcher, hero card (safe to spend today, left, income/EMI/spent tiles), upcoming EMI strip, FAB menu, day-grouped expenses, `ExpenseSheet`, `AffordSheet` |
 | **Income** | Bento overview of monthly cash flow, income sources with split bars, `IncomeSheet`, and `IncomeDetailRoute` with pay-cycle breakdown and `LinkEmisSheet` |
-| **Loans** | Active and closed loans, total outstanding and monthly EMI, `AddLoanRoute` with live EMI preview, `LoanDetailRoute` with amortization schedule, and `PaidFromSheet`; a Subscriptions tab with `SubscriptionSheet` |
+| **Loans** | One list of loans, EMIs and subscriptions with filter chips and a summary card; `SubscriptionSheet`, `AddLoanRoute` with live EMI preview, `LoanDetailRoute` with amortization schedule, and `PaidFromSheet` |
 | **Vault** | Net worth hero, breakdown by holding kind, `VaultSheet`, and `VaultItemRoute` with value history chart, savings goal progress and linked loans and subscriptions (`VaultLinkSheet`) |
 | **Insights** | Month flow, spending pace burn-up, 6-month income vs. spend bars, category donut, EMI load gauge, and entry point to `SettingsRoute` |
 | **Settings & About** | Theme mode, dynamic color, currency (default `INR`), daily reminder, update channel (`UpdateRoute`), `AboutRoute`, and `AcknowledgementsRoute` |

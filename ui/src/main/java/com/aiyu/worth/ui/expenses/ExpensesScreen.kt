@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.expenses
 
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import com.aiyu.worth.ui.components.committedLabel
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.ui.unit.sp
@@ -449,7 +450,8 @@ private fun AddFab(visible: Boolean, open: Boolean, onToggle: (Boolean) -> Unit,
             expanded = open,
             button = {
                 ToggleFloatingActionButton(checked = open, onCheckedChange = onToggle, modifier = Modifier.sharedBoundsOrSelf(SharedKeys.ADD_LOAN, MaterialTheme.shapes.large)) {
-                    Icon(if (open) Icons.Rounded.Close else Icons.Rounded.Add, contentDescription = stringResource(if (open) R.string.cd_close_menu else R.string.cd_add))
+                    // animateIcon tints the icon for each state, so the close icon stays readable on the primary fill.
+                    Icon(if (open) Icons.Rounded.Close else Icons.Rounded.Add, contentDescription = stringResource(if (open) R.string.cd_close_menu else R.string.cd_add), modifier = Modifier.animateIcon({ checkedProgress }))
                 }
             },
         ) {
