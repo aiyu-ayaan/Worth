@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.expenses
 
+import com.aiyu.worth.ui.components.committedLabel
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
@@ -130,7 +131,7 @@ fun ExpensesScreen(
     onAddLoan: () -> Unit,
 ) {
     val today = LocalToday.current
-    val summary = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides) }
+    val summary = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides, ledger.subscriptions) }
     val upcoming = remember(today, ledger) { upcomingEmis(ledger.loans, ledger.payments, today) }
     val days = remember(today, ledger, month) {
         ledger.expenses.filter { it.month == month.value }.groupBy { it.spentEpochDay }.toSortedMap(compareByDescending { it })
@@ -143,7 +144,7 @@ fun ExpensesScreen(
                     .forEach { a[LocalDate.ofEpochDay(it.spentEpochDay).dayOfMonth - 1] += it.amountMinor }
             }.toList()
             val len = month.yearMonth.lengthOfMonth()
-            val budget = (summary.income - summary.emiDue).coerceAtLeast(0)
+            val budget = (summary.income - summary.committed).coerceAtLeast(0)
             Control(todayBudget(summary.left, perDay.last(), summary.daysLeft), spendForecast(perDay, len, budget), underLimitStreak(perDay, budget / len))
         }
     }
@@ -176,7 +177,7 @@ fun ExpensesScreen(
     TabScrollEffects(Tab.Expenses, bar, key = month.value) { animate -> if (animate) list.animateScrollToItem(0) else list.scrollToItem(0) }
     Scaffold(
         modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_expenses)) }, actions = { MonthSwitcher(month, onMonth, Modifier.padding(end = Dimens.sm)) }, scrollBehavior = bar) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_expenses), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize)) }, actions = { MonthSwitcher(month, onMonth, Modifier.padding(end = Dimens.sm)) }, scrollBehavior = bar) },
         floatingActionButton = {
             AddFab(
                 visible = !isSharedTransitionRunning(),
@@ -302,7 +303,7 @@ private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary, control: Contro
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                 Tile(Icons.Rounded.Payments, MoneyTones.income, stringResource(R.string.money_income), "+" + money.whole(s.income),
                     if (s.incomeIsExpected) stringResource(R.string.common_expected) else null, Modifier.weight(1f))
-                Tile(Icons.Rounded.AccountBalance, MoneyTones.emi, stringResource(R.string.money_emis), money.negative(s.emiDue), null, Modifier.weight(1f))
+                Tile(Icons.Rounded.AccountBalance, MoneyTones.emi, committedLabel(s.subscriptions), money.negative(s.committed), null, Modifier.weight(1f))
                 Tile(ReceiptIcon, MoneyTones.spend, stringResource(R.string.money_spent), money.negative(s.spent), null, Modifier.weight(1f))
             }
         }

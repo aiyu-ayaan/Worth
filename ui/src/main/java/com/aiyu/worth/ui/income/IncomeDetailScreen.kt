@@ -1,5 +1,9 @@
 package com.aiyu.worth.ui.income
 
+import androidx.compose.material.icons.rounded.Autorenew
+import com.aiyu.worth.core.money.chargesBetween
+import com.aiyu.worth.ui.components.flowSummary
+import com.aiyu.worth.ui.components.committedLabel
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.Edit
 import com.aiyu.worth.core.money.todayBudget
@@ -145,7 +149,7 @@ fun IncomeDetailScreen(
     ) { padding ->
         if (source == null) return@Scaffold
         val cycle = remember(today, ledger, cycleDay) {
-            incomeCycle(source, LocalDate.ofEpochDay(cycleDay), today, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides)
+            incomeCycle(source, LocalDate.ofEpochDay(cycleDay), today, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides, ledger.subscriptions)
         }
         val categories = remember(today, ledger) { ledger.categories.associateBy { it.id } }
         val linkedStatuses = remember(today, ledger, incomeId) {
@@ -246,13 +250,13 @@ fun IncomeDetailScreen(
                 Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainer), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(Dimens.lg)) {
                         SplitBar(
-                            listOf(cycle.emiTotal to emiT.accent, cycle.spent to spendT.accent, cycle.left.coerceAtLeast(0) to leftT.accent),
-                            summary = stringResource(R.string.insights_flow_summary, money.whole(base), money.whole(cycle.emiTotal), money.whole(cycle.spent), money.whole(cycle.left)),
+                            listOf(cycle.committed to emiT.accent, cycle.spent to spendT.accent, cycle.left.coerceAtLeast(0) to leftT.accent),
+                            summary = flowSummary(money.whole(base), money.whole(cycle.committed), money.whole(cycle.spent), money.whole(cycle.left), cycle.subscriptions),
                             height = 16.dp,
                             modifier = Modifier.padding(bottom = Dimens.sm),
                         )
                         BreakdownRow(Icons.Rounded.Payments, MoneyTones.income, stringResource(R.string.money_income), "+" + money.whole(base), null)
-                        BreakdownRow(Icons.Rounded.AccountBalance, emiT, stringResource(R.string.money_emis), money.negative(cycle.emiTotal), share(cycle.emiTotal))
+                        BreakdownRow(Icons.Rounded.AccountBalance, emiT, committedLabel(cycle.subscriptions), money.negative(cycle.committed), share(cycle.committed))
                         BreakdownRow(ReceiptIcon, spendT, stringResource(R.string.money_spent), money.negative(cycle.spent), share(cycle.spent))
                         BreakdownRow(
                             if (over) Icons.Rounded.Warning else Icons.Rounded.AccountBalanceWallet, leftT,
@@ -260,6 +264,22 @@ fun IncomeDetailScreen(
                             valueColor = if (over) c.error else c.primary,
                         )
                     }
+                }
+            }
+            val charges = ledger.subscriptions.filter { it.linkedIncomeId == incomeId }
+                .flatMap { s -> s.chargesBetween(cycle.start, cycle.end).map { s to it } }.sortedBy { it.second }
+            if (charges.isNotEmpty()) {
+                item(key = "subHeader") { SectionHeader(stringResource(R.string.income_subs_reserved)) }
+                items(charges.size, key = { "sub" + charges[it].first.id + "-" + charges[it].second }) { i ->
+                    val (sub, date) = charges[i]
+                    ListItem(
+                        headlineContent = { Text(sub.name) },
+                        supportingContent = { Text(date.format(shortDate)) },
+                        leadingContent = { ToneIcon(Icons.Rounded.Autorenew, toneOf(sub.toneKey), size = 40.dp) },
+                        trailingContent = { MoneyText(sub.amountMinor, style = MaterialTheme.typography.titleSmall, animate = false) },
+                        colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                        modifier = Modifier.clip(groupedShape(i, charges.size)),
+                    )
                 }
             }
             item {
@@ -338,7 +358,7 @@ fun IncomeDetailScreen(
             onSave = { e -> vm.act { saveExpense(e) }; addingExpense = false; editingExpense = null },
             onDismiss = { addingExpense = false; editingExpense = null },
         )
-        if (linking) LinkEmisSheet(source, ledger.loans, ledger.sources, onSave = { ids -> vm.act { replaceLinks(source.id, ids) }; linking = false }, onAddLoan = { linking = false; onAddLoan(source.id) }, onDismiss = { linking = false })
+        if (linking) LinkEmisSheet(source, ledger.loans, ledger.sources, ledger.subscriptions, onSave = { ids -> vm.act { replaceLinks(source.id, ids) }; linking = false }, onAddLoan = { linking = false; onAddLoan(source.id) }, onDismiss = { linking = false })
         if (editingMonth) {
             val monthKey = com.aiyu.worth.core.money.MonthKey.of(cycle.start)
             MonthAmountDialog(

@@ -267,7 +267,7 @@ private fun WorthShell(vm: AppViewModel, l: Ledger, s: Settings) {
                         }
                         composable<LoansRoute> {
                             ProvideNavAnimatedScope(this) {
-                                LoansScreen(l, openLoan, onAdd = { navController.navigate(AddLoanRoute()) }, onLinkUnlinked = {
+                                LoansScreen(vm, l, openLoan, onAdd = { navController.navigate(AddLoanRoute()) }, onLinkUnlinked = {
                                     l.sources.firstOrNull()?.let { openIncome(it.id) } ?: navController.openTab(Tab.Income)
                                 })
                             }

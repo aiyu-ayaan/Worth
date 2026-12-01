@@ -263,7 +263,7 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
             ) { Text(stringResource(R.string.common_save)) }
         }
     }
-    if (picking) PaidFromSheet(incomeId, ledger.sources, ledger.loans, onPick = { incomeId = it; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
+    if (picking) PaidFromSheet(incomeId, ledger.sources, ledger.loans, ledger.subscriptions, onPick = { incomeId = it; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
     if (addingIncome) IncomeSheet(null, onSave = { s ->
         addingIncome = false
         vm.act { val id = saveIncome(s); incomeId = id }

@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.DisposableEffect
 import android.app.Dialog
 import androidx.compose.animation.core.Animatable
@@ -93,7 +95,11 @@ fun MoneyText(
     val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     LaunchedEffect(minor) { if (animate && !reduced) anim.animateTo(minor.toFloat(), spec) else anim.snapTo(minor.toFloat()) }
     val shown = if (anim.isRunning) anim.value.toLong() else minor
-    Text(if (exact) money.exact(shown) else money.whole(shown), modifier, style = style.tabular(), color = color)
+    // Shrinks instead of wrapping or colliding: large amounts must fit narrow screens and large fonts.
+    Text(
+        if (exact) money.exact(shown) else money.whole(shown), modifier, style = style.tabular(), color = color, maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize),
+    )
 }
 
 /** `‹ November 2026 ›` pill. */
@@ -191,3 +197,12 @@ fun rememberDialogPresenter(): (Dialog) -> Unit {
     DisposableEffect(Unit) { onDispose { open[0]?.dismiss() } }
     return remember { { dialog -> open[0] = dialog; dialog.show() } }
 }
+
+/** The label for committed money: "EMIs" until subscriptions are part of the figure. */
+@Composable
+fun committedLabel(subscriptions: Long): String = stringResource(if (subscriptions > 0) R.string.money_committed else R.string.money_emis)
+
+/** Screen-reader summary of the month or cycle flow bar. */
+@Composable
+fun flowSummary(income: String, committed: String, spent: String, left: String, subscriptions: Long): String =
+    stringResource(if (subscriptions > 0) R.string.insights_flow_summary_committed else R.string.insights_flow_summary, income, committed, spent, left)

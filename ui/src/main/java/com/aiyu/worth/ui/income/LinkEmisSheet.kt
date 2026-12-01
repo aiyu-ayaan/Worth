@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.income
 
+import com.aiyu.worth.core.money.takeHome
+import com.aiyu.worth.core.db.Subscription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +49,7 @@ fun LinkEmisSheet(
     income: IncomeSource,
     loans: List<Loan>,
     incomes: List<IncomeSource>,
+    subscriptions: List<Subscription>,
     onSave: (List<Long>) -> Unit,
     onAddLoan: () -> Unit,
     onDismiss: () -> Unit,
@@ -54,8 +57,8 @@ fun LinkEmisSheet(
     val money = LocalMoney.current
     val active = loans.filter { it.closedEpochDay == null }
     var picked by rememberSaveable { mutableStateOf(active.filter { it.linkedIncomeId == income.id }.map { it.id }.toSet()) }
-    val before = income.amountMinor - active.filter { it.linkedIncomeId == income.id }.sumOf { it.emiMinor }
-    val after = income.amountMinor - active.filter { it.id in picked }.sumOf { it.emiMinor }
+    val before = takeHome(income, loans, subscriptions)
+    val after = takeHome(income, emptyList(), subscriptions) - active.filter { it.id in picked }.sumOf { it.emiMinor }
     val names = incomes.associate { it.id to it.name }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {

@@ -197,7 +197,7 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () 
                 )
             }
         }
-        if (picking) PaidFromSheet(loan.linkedIncomeId, ledger.sources, ledger.loans, onPick = { id -> vm.act { setPaidFrom(loan.id, id) }; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
+        if (picking) PaidFromSheet(loan.linkedIncomeId, ledger.sources, ledger.loans, ledger.subscriptions, onPick = { id -> vm.act { setPaidFrom(loan.id, id) }; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
         if (addingIncome) IncomeSheet(null, onSave = { s -> addingIncome = false; vm.act { val id = saveIncome(s); setPaidFrom(loan.id, id) } }, onDismiss = { addingIncome = false })
         if (deleting) AlertDialog(
             onDismissRequest = { deleting = false },

@@ -148,7 +148,14 @@ animation). Undo snackbar after unlink and move.
 
 ## 6. Loans
 
-- **List**: header with total outstanding and total monthly EMI. Tabs: Active / Closed. Row: shaped icon, name,
+- **Tabs**: Loans & EMIs, Subscriptions (D32); the FAB adds to the open tab.
+- **Subscriptions tab**: monthly cost card (with the yearly total), then Active and Cancelled sections. Row: name,
+  cycle, next charge, paying income, amount. Add / edit is a form sheet: name, amount, cycle chips, first charge
+  date, Paid from and Vault holding chips, Cancel / Start again, Delete with undo. Start again after a missed
+  charge creates a new entry, so the months it was off stay uncharged.
+- Subscription charges show as **Fixed** costs with EMIs on the month tiles and flow bar, and in their own list on
+  income detail.
+- **List** (Loans & EMIs): header with total outstanding and total monthly EMI. Active / Closed sections. Row: shaped icon, name,
   lender, EMI, "18 of 60 paid" + thin wavy progress.
 - **Add loan** (full screen): type chips, name, lender, a **Work out** segmented button (EMI / Amount / Tenure) that
   decides which figure is calculated from the other two, principal, rate (%), tenure with a months/years segmented

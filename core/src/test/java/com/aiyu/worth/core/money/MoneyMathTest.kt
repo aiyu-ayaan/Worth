@@ -283,4 +283,13 @@ class MoneyMathTest {
         assertEquals(1_000_00L, off.debt)
         assertEquals(2, off.excluded)
     }
+
+    @Test fun resumingKeepsTheMonthsItWasOffUncharged() {
+        val s = Subscription(id = 7, name = "Plan", amountMinor = 100_00, everyMonths = 1, startEpochDay = LocalDate.of(2026, 1, 5).toEpochDay(),
+            cancelledEpochDay = LocalDate.of(2026, 2, 10).toEpochDay(), toneKey = "BLUE")
+        assertEquals(s.copy(cancelledEpochDay = null), s.resumed(LocalDate.of(2026, 2, 20)))
+        val later = s.resumed(LocalDate.of(2026, 6, 10))
+        assertEquals(0L, later.id)
+        assertEquals(LocalDate.of(2026, 7, 5).toEpochDay(), later.startEpochDay)
+    }
 }

@@ -115,6 +115,17 @@ fun Subscription.nextCharge(today: LocalDate): LocalDate? {
     return generateSequence(0L) { it + step }.map { start.plusMonths(it) }.first { !it.isBefore(today) }
 }
 
+/**
+ * A cancelled subscription started again. When no charge was missed the cancel is simply undone; otherwise a new
+ * record (id 0) starts at the next charge, so the months it was off stay uncharged.
+ */
+fun Subscription.resumed(today: LocalDate): Subscription {
+    val stopped = cancelledEpochDay ?: return this
+    val running = copy(cancelledEpochDay = null)
+    if (running.chargesBetween(LocalDate.ofEpochDay(stopped + 1), today.minusDays(1)).isEmpty()) return running
+    return running.copy(id = 0, startEpochDay = running.nextCharge(today)!!.toEpochDay())
+}
+
 /** What it costs per month on average. */
 val Subscription.monthlyCost: Long get() = amountMinor / everyMonths.coerceAtLeast(1)
 

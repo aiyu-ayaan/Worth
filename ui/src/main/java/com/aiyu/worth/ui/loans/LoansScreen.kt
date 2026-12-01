@@ -1,5 +1,20 @@
 package com.aiyu.worth.ui.loans
 
+import kotlinx.coroutines.launch
+import com.aiyu.worth.ui.components.LocalSnackbar
+import com.aiyu.worth.ui.AppViewModel
+import com.aiyu.worth.core.db.Subscription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab as TabItem
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.aiyu.worth.ui.navigation.Tab
@@ -60,7 +75,7 @@ import com.aiyu.worth.ui.util.toneOf
 
 /** Loans tab (05-SCREENS-AND-MOTION.md §6). */
 @Composable
-fun LoansScreen(ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLinkUnlinked: () -> Unit) {
+fun LoansScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLinkUnlinked: () -> Unit) {
     val money = LocalMoney.current
     val today = LocalToday.current
     val statuses = remember(today, ledger) { ledger.loans.map { loanStatus(it, ledger.payments, today) } }
@@ -70,31 +85,62 @@ fun LoansScreen(ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLin
     val fabBottom = LocalBottomBarInsets.current.fab
     val unlinked = active.count { it.loan.linkedIncomeId == null }
 
-    val addLabel = stringResource(R.string.loan_add)
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var addingSub by rememberSaveable { mutableStateOf(false) }
+    var editingSub by remember { mutableStateOf<Subscription?>(null) }
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val deletedLabel = stringResource(R.string.sub_deleted)
+    val undoLabel = stringResource(R.string.common_undo)
+
+    val addLabel = stringResource(if (page == 0) R.string.loan_add else R.string.sub_add)
     val bar = TopAppBarDefaults.pinnedScrollBehavior()
-    val list = rememberLazyListState()
+    // One list per tab, so each keeps its own position.
+    val loanList = rememberLazyListState()
+    val subList = rememberLazyListState()
+    val list = if (page == 0) loanList else subList
     TabScrollEffects(Tab.Loans, bar) { animate -> if (animate) list.animateScrollToItem(0) else list.scrollToItem(0) }
     Scaffold(
         modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_loans)) }, scrollBehavior = bar) },
+        topBar = {
+            Column {
+                // The bar keeps its resting color while scrolled, so it never differs from the tabs under it.
+                TopAppBar(title = { Text(stringResource(R.string.tab_loans)) }, scrollBehavior = bar,
+                    colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface))
+                PrimaryTabRow(selectedTabIndex = page) {
+                    listOf(R.string.section_loans, R.string.sub_tab).forEachIndexed { i, label ->
+                        TabItem(page == i, onClick = { page = i; bar.state.contentOffset = 0f }, text = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                    }
+                }
+            }
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Rounded.Add, null) }, text = { Text(stringResource(R.string.loan_add)) },
-                modifier = Modifier.padding(bottom = fabBottom).sharedBoundsOrSelf(SharedKeys.ADD_LOAN, MaterialTheme.shapes.large).semantics { contentDescription = addLabel })
+            ExtendedFloatingActionButton(
+                onClick = { if (page == 0) onAdd() else addingSub = true },
+                icon = { Icon(Icons.Rounded.Add, null) }, text = { Text(addLabel) },
+                modifier = Modifier.padding(bottom = fabBottom)
+                    .then(if (page == 0) Modifier.sharedBoundsOrSelf(SharedKeys.ADD_LOAN, MaterialTheme.shapes.large) else Modifier)
+                    .semantics { contentDescription = addLabel },
+            )
         },
     ) { padding ->
-        LazyColumn(
+        key(page) { LazyColumn(
             Modifier.fillMaxSize(),
             state = list,
             contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding(), bottom = bottom + 96.dp),
             verticalArrangement = Arrangement.spacedBy(Dimens.xxs),
         ) {
+            if (page == 1) {
+                subscriptionItems(ledger, today, money, onOpen = { editingSub = it }, onAdd = { addingSub = true })
+                return@LazyColumn
+            }
             if (statuses.isEmpty()) {
                 item { EmptyState(LoanType.HOME.icon, ToneKey.INDIGO, stringResource(R.string.loan_empty_title), stringResource(R.string.loan_empty_body), stringResource(R.string.loan_add), onAdd) }
                 return@LazyColumn
             }
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth().padding(bottom = Dimens.md)) {
-                    Row(Modifier.padding(Dimens.xl)) {
+                    Row(Modifier.padding(Dimens.xl), horizontalArrangement = Arrangement.spacedBy(Dimens.md)) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.loan_total_outstanding), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             MoneyText(active.sumOf { it.outstanding }, style = MaterialTheme.typography.headlineMediumEmphasized, color = MaterialTheme.colorScheme.primary)
@@ -131,6 +177,23 @@ fun LoansScreen(ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLin
                     )
                 }
             }
-        }
+        } }
+    }
+    if (addingSub || editingSub != null) {
+        fun close() { addingSub = false; editingSub = null }
+        SubscriptionSheet(
+            initial = editingSub,
+            ledger = ledger,
+            onSave = { vm.act { saveSubscription(it) }; close() },
+            onDelete = { gone ->
+                close()
+                // Activity-scoped, so the undo survives switching tabs.
+                vm.act { deleteSubscription(gone) }
+                scope.launch {
+                    if (snackbar.showSnackbar(deletedLabel, undoLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.act { restoreSubscription(gone) }
+                }
+            },
+            onDismiss = ::close,
+        )
     }
 }

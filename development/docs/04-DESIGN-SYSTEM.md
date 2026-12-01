@@ -150,6 +150,11 @@ Same component and rules as the siblings:
   (min height 48dp).
 - A sheet with unsaved input asks before dismiss ("Discard this expense?").
 
+## 7a. Narrow screens
+
+Layouts must hold at 320 dp wide and at 1.5 font scale: amounts shrink (`MoneyText` auto-sizes on one line), chip
+rows scroll sideways, and the floating pill drops the selected label below 336 dp of content width.
+
 ## 8. Charts
 
 Drawn with Compose `Canvas`; no chart library. Every chart:
