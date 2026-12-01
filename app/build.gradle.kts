@@ -29,8 +29,7 @@ fun versionCodeOf(name: String, build: Int = System.getenv("WORTH_BUILD")?.toInt
     require(minor.toInt() < 100 && patch.toInt() < 100 && (number.toIntOrNull() ?: 0) < 100 && build in 0..99) { "VERSION '$name' overflows a version code slot" }
     val stage = when (label) { "alpha" -> 0; "beta" -> 1; else -> 2 }
     val tail = if (label.isEmpty()) build else number.toInt()
-    // 0.0.0 (nothing released yet) would be code 0, which Android refuses.
-    return maxOf(1, major.toInt() * 10_000_000 + minor.toInt() * 100_000 + patch.toInt() * 1_000 + stage * 100 + tail)
+    return major.toInt() * 10_000_000 + minor.toInt() * 100_000 + patch.toInt() * 1_000 + stage * 100 + tail
 }
 
 android {

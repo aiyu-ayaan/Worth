@@ -356,7 +356,7 @@ jobs:
         run: ./gradlew :app:assembleRelease --stacktrace
 
       # app-release.apk says nothing about which release it is once downloaded. Name it after the version.
-      # The in-app updater matches this name (Releases.apkFor): keep them in step.
+      # The in-app updater matches this name (Releases.apk): keep them in step.
       - name: Name the artifact after the version
         env:
           VERSION: ${{ needs.merged.outputs.version }}
