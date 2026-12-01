@@ -103,8 +103,10 @@ graph TD
 - Top-level destinations are the five tabs of the floating pill (D19, D23, Rewire `FloatingNavBar`): Income, Loans,
   Vault, Expenses (start), Insights. Each tab keeps its own back stack (`saveState` / `restoreState`); Back from another
   tab returns to Expenses, Back on Expenses leaves the app. Tab switches use fade-through.
-- The pill floats over content and hides while scrolling down; screens add `LocalBottomBarInsets.content` to
-  their bottom scroll padding. It is hidden on non-tab screens (details, Settings, add forms).
+- The pill floats over content and compacts on scroll down (keeping all five icons visible, hiding the active label,
+  scaling container and icons down proportionally, and shifting closer to the bottom edge); screens add
+  `LocalBottomBarInsets.content` to their bottom scroll padding. It is hidden on non-tab screens (details, Settings,
+  add forms).
 - Settings opens from the gear on the **Insights** top bar only (D20).
 - Landing/onboarding run once. A DataStore flag `onboarded` picks the start destination.
 - Sheets (`QuickAddExpense`, `LinkEmiSheet`, `PaidFromSheet`, month picker, category picker, sort/filter) are

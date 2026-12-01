@@ -4,7 +4,7 @@
      140-540ms   coin drops in from above the icon circle and bounces into the notch (first impact ~266ms)
      250-470ms   pocket gives under the coin's weight and springs back
      540-700ms   whole mark breathes once (1.0 > 1.06 > 1.0)
-     Keep windowSplashScreenAnimationDuration (values-v31/themes.xml) and SPLASH_MS (MainActivity) at 700. -->
+     Plays opportunistically while the process starts; MainActivity does not wait for it to finish. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">

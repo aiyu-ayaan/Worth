@@ -23,6 +23,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object ExpensesRoute
 @Serializable data object InsightsRoute
 @Serializable data object SettingsRoute
+@Serializable data object AboutRoute
+@Serializable data object UpdateRoute
+@Serializable data object AcknowledgementsRoute
 @Serializable data class IncomeDetailRoute(val id: Long)
 @Serializable data class LoanDetailRoute(val id: Long)
 @Serializable data class VaultItemRoute(val id: Long)

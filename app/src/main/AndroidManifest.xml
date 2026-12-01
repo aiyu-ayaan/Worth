@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission (D12). allowBackup is off: finance data leaves the device only through the user's own JSON backup (D18). -->
+<!-- INTERNET & REQUEST_INSTALL_PACKAGES are strictly for GitHub profile + Releases self-updater (D26 amending D12). allowBackup is off: finance data leaves the device only through the user's own JSON backup (D18). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Unauthenticated GitHub profile (About) and GitHub Releases check/download (D26). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Self-update from GitHub Releases: the system installer still asks before anything is replaced (D26). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Daily spending reminder (D24): post the notification, re-arm the inexact alarm after a reboot. No exact alarms. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -35,6 +40,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".service.UpdateInstallReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

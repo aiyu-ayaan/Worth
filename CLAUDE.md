@@ -37,7 +37,7 @@ update the diagrams in `02-ARCHITECTURE.md`.
 4. Spacing through `Dimens`, shapes through `MaterialTheme.shapes` / `MaterialShapes`, motion through
    `MaterialTheme.motionScheme`.
 5. Room for records, DataStore for settings only.
-6. No `INTERNET` permission, no analytics, ads or crash SDKs (D12).
+6. `INTERNET` and `REQUEST_INSTALL_PACKAGES` are permitted strictly for unauthenticated GitHub profile fetch (About) and GitHub Releases self-update (D26 amending D12); finance data never leaves the device, and no analytics, ads or crash SDKs are allowed.
 7. Bottom sheets follow `04-DESIGN-SYSTEM.md` §7; shared transitions use the `SharedKeys` helpers and respect reduced
    motion.
 

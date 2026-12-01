@@ -1,10 +1,16 @@
 package com.aiyu.worth.ui
 
+import com.aiyu.worth.ui.about.AboutScreen
+import com.aiyu.worth.ui.about.AcknowledgementsScreen
+import com.aiyu.worth.ui.navigation.AboutRoute
+import com.aiyu.worth.ui.navigation.AcknowledgementsRoute
+import com.aiyu.worth.ui.navigation.UpdateRoute
 import com.aiyu.worth.ui.reminder.DailyReminder
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
@@ -64,11 +70,15 @@ import com.aiyu.worth.core.money.MonthKey
 import com.aiyu.worth.core.settings.ThemeMode
 import com.aiyu.worth.ui.components.BottomBarInsets
 import com.aiyu.worth.ui.components.FloatingNavBar
+import com.aiyu.worth.ui.components.FloatingNavBarSpec
 import com.aiyu.worth.ui.components.LocalBottomBarInsets
 import com.aiyu.worth.ui.components.LocalSnackbar
 import com.aiyu.worth.ui.components.LocalTabReselect
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.aiyu.worth.ui.update.UpdateHost
+import com.aiyu.worth.ui.update.UpdateScreen
+import com.aiyu.worth.ui.update.UpdateViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.aiyu.worth.ui.components.LocalSharedTransitionScope
 import com.aiyu.worth.ui.components.ProvideNavAnimatedScope
@@ -95,29 +105,29 @@ import com.aiyu.worth.ui.vault.VaultScreen
 import com.aiyu.worth.ui.settings.SettingsScreen
 import com.aiyu.worth.ui.theme.Dimens
 import com.aiyu.worth.ui.theme.WorthTheme
+import com.aiyu.worth.ui.theme.rememberReducedMotion
 import com.aiyu.worth.ui.util.LocalMoney
 import com.aiyu.worth.ui.util.MoneyFormat
 import java.time.LocalDate
 
 /** App shell: theme from settings, floating pill bottom navigation (D19), one SharedTransitionLayout around the NavHost (D16). */
 @Composable
-fun WorthApp(onReady: () -> Unit) {
+fun WorthApp() {
     val vm: AppViewModel = hiltViewModel()
+    val updates: UpdateViewModel = hiltViewModel()
     val ledger by vm.ledger.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val l = ledger
     val s = settings
-    // The system splash stays up until the first Room and DataStore values arrive, so no empty flash.
+    // Wait for the first Room and DataStore values before rendering tabs, so there is no empty-state flash.
     if (l == null || s == null) return
-    LaunchedEffect(Unit) { onReady() }
+    LaunchedEffect(Unit) { updates.checkQuietly() }
     // Re-arm the reminder on every start and whenever its settings change (alarms do not survive force-stop or updates).
     val appContext = LocalContext.current.applicationContext
     LaunchedEffect(s.reminderOn, s.reminderMinute) { DailyReminder.schedule(appContext, s.reminderOn, s.reminderMinute) }
 
     val dark = when (s.themeMode) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
     val money = remember(s.currencyCode) { MoneyFormat(s.currencyCode) }
-    val context = LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
 
     WorthTheme(darkTheme = dark, dynamicColor = s.dynamicColor) {
     CompositionLocalProvider(LocalMoney provides money) {
@@ -132,13 +142,29 @@ fun WorthApp(onReady: () -> Unit) {
         var monthValue by rememberSaveable { mutableIntStateOf(MonthKey.of(LocalDate.now()).value) }
         val month = MonthKey(monthValue)
 
-        // The pill floats over content (no reserved strip). Scrolling down tucks it away, scrolling up brings it back (Rewire).
+        // The pill floats over content (no reserved strip). Scrolling down compacts it to an icon-only bar shifted
+        // closer to the bottom edge, scrolling up expands it back with the active label; lists keep expanded padding.
         var scrolledAway by remember { mutableStateOf(false) }
-        LaunchedEffect(current) { scrolledAway = false }
-        val hideOnScroll = remember {
+        val density = LocalDensity.current
+        LaunchedEffect(current, monthValue) { scrolledAway = false }
+        val scrollThresholdPx = with(density) { Dimens.sm.toPx() }
+        val hideOnScroll = remember(scrollThresholdPx) {
             object : NestedScrollConnection {
+                var accum = 0f
                 override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                    if (consumed.y < -1f) scrolledAway = true else if (consumed.y > 1f) scrolledAway = false
+                    val dy = consumed.y
+                    if (dy == 0f) return Offset.Zero
+                    if (dy < 0f) {
+                        if (scrolledAway) { accum = 0f; return Offset.Zero }
+                        if (accum > 0f) accum = 0f
+                        accum += dy
+                        if (accum < -scrollThresholdPx) { scrolledAway = true; accum = 0f }
+                    } else {
+                        if (!scrolledAway) { accum = 0f; return Offset.Zero }
+                        if (accum < 0f) accum = 0f
+                        accum += dy
+                        if (accum > scrollThresholdPx) { scrolledAway = false; accum = 0f }
+                    }
                     return Offset.Zero
                 }
             }
@@ -150,20 +176,30 @@ fun WorthApp(onReady: () -> Unit) {
             LocalDate.now().let { if (it != today) today = it }
             onPauseOrDispose { }
         }
-        val density = LocalDensity.current
-        // Seeded with the pill's real height (nav-bar inset + bottom margin + 6dp padding × 2 + touch row) so the FAB
-        // and list padding are right on the first frame; onSizeChanged refines it for large font scales.
+        // Seeded with the pill's real expanded/compact heights (nav-bar inset + bottom margin + container padding + row)
+        // so the FAB and list padding are right on the first frame; onSizeChanged refines expanded height for huge fonts.
         val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        var pill by remember { mutableStateOf(navBar + Dimens.md + Dimens.minTouch + 12.dp) }
+        var expandedPill by remember(navBar, density.fontScale) { mutableStateOf(navBar + FloatingNavBarSpec.ExpandedTotalHeight) }
+        val compactPill = navBar + FloatingNavBarSpec.CompactTotalHeight
         // Starts visible: the pill is part of the first frame, not an entrance.
         val pillVisible = remember { MutableTransitionState(true) }
+        val reduced = rememberReducedMotion()
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
-        // FABs ride with the pill: same spatial spring as its slide, so the gap never changes.
-        val fabLift by animateDpAsState(if (onTab && !scrolledAway) pill else 0.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "fabLift")
+        // FABs and snackbar ride with the pill: same spatial spring as its compacting & slide, so the gap stays steady.
+        val fabTarget = when {
+            !onTab -> 0.dp
+            scrolledAway -> compactPill
+            else -> expandedPill
+        }
+        val fabLift by animateDpAsState(
+            fabTarget,
+            if (reduced) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(),
+            label = "fabLift",
+        )
         Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
-            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp, fabLift), LocalSnackbar provides snackbar, LocalTabReselect provides reselect, LocalToday provides today) {
+            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) expandedPill else 0.dp, fabLift), LocalSnackbar provides snackbar, LocalTabReselect provides reselect, LocalToday provides today) {
                 SharedTransitionLayout {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                         NavHost(
@@ -199,7 +235,29 @@ fun WorthApp(onReady: () -> Unit) {
                                 ProvideNavAnimatedScope(this) { InsightsScreen(l, month, { monthValue = it.value }) { navController.navigate(SettingsRoute) } }
                             }
                             composable<SettingsRoute> {
-                                ProvideNavAnimatedScope(this) { SettingsScreen(vm, s, version) { navController.popBackStack() } }
+                                ProvideNavAnimatedScope(this) {
+                                    SettingsScreen(
+                                        vm = vm,
+                                        settings = s,
+                                        onOpenUpdates = { navController.navigate(UpdateRoute) },
+                                        onOpenAbout = { navController.navigate(AboutRoute) },
+                                        onBack = { navController.popBackStack() },
+                                    )
+                                }
+                            }
+                            composable<UpdateRoute> {
+                                ProvideNavAnimatedScope(this) { UpdateScreen(onBack = { navController.popBackStack() }) }
+                            }
+                            composable<AboutRoute> {
+                                ProvideNavAnimatedScope(this) {
+                                    AboutScreen(
+                                        onBack = { navController.popBackStack() },
+                                        onOpenAcknowledgements = { navController.navigate(AcknowledgementsRoute) },
+                                    )
+                                }
+                            }
+                            composable<AcknowledgementsRoute> {
+                                ProvideNavAnimatedScope(this) { AcknowledgementsScreen(onBack = { navController.popBackStack() }) }
                             }
                             composable<IncomeDetailRoute> { e ->
                                 val id = e.toRoute<IncomeDetailRoute>().id
@@ -226,20 +284,31 @@ fun WorthApp(onReady: () -> Unit) {
                 }
             }
             AnimatedVisibility(
-                visibleState = pillVisible.apply { targetState = onTab && !scrolledAway },
+                visibleState = pillVisible.apply { targetState = onTab },
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically(spatial) { it } + fadeIn(effects),
                 exit = slideOutVertically(spatial) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
             ) {
                 FloatingNavBar(
                     tab = tab,
-                    onSelect = { if (it == tab) { scrolledAway = false; reselect.tryEmit(it) } else navController.openTab(it) },
-                    modifier = Modifier.onSizeChanged { pill = with(density) { it.height.toDp() } },
+                    collapsed = scrolledAway,
+                    // Tapping any tab restores the full pill; active tab scrolls to top, another tab switches directly.
+                    onSelect = {
+                        scrolledAway = false
+                        if (it == tab) reselect.tryEmit(it) else navController.openTab(it)
+                    },
+                    modifier = Modifier.onSizeChanged {
+                        if (!scrolledAway) {
+                            val measured = with(density) { it.height.toDp() }
+                            if (measured > expandedPill) expandedPill = measured
+                        }
+                    },
                 )
             }
             // Above the pill and the FAB, and last in z-order so it gets touches first.
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = fabLift + 80.dp))
         }
+        UpdateHost()
     }
     }
 }

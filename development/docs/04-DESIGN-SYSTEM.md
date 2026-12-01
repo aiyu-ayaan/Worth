@@ -35,7 +35,7 @@ asked Worth to match. MD3 rules win.
 - Fallback brand scheme from seed **`#4F46E5` (indigo)**, secondary derived, tertiary **`#D97706` (amber)** for
   attention (due soon, budget nearly used). The seed is deliberately different from Findex teal so the apps are
   told apart on the launcher.
-- **Brand mark** "Keep" (D27): a coin settling into a cupped pocket. Launcher: pale pocket and amber coin on indigo ink; splash: primary pocket and tertiary coin on the background colour. One source of geometry: `development/brand/logo/keep.py`. Splash on API 31+ (`splash_icon_animated.xml`, 700 ms): the pocket rises, the coin drops in and bounces into the notch, the pocket gives under it, the mark breathes once; `MainActivity` fades out as soon as the mark ends (or at once with animations off), but never before the first Room and DataStore values arrive. API 28-30 show the static mark.
+- **Brand mark** "Keep" (D27): a coin settling into a cupped pocket. Launcher: pale pocket and amber coin on indigo ink; splash: primary pocket and tertiary coin on the background colour. One source of geometry: `development/brand/logo/keep.py`. Splash on API 31+ (`splash_icon_animated.xml`): plays while the process starts, and `MainActivity` uses `installSplashScreen()` directly with no keep-on-screen hold or exit-animation delay so the app launches straight through. API 28-30 show the static mark.
 - Generate the full light and dark schemes (including the surface container ladder) with Material Theme Builder /
   material-color-utilities and paste them into `Color.kt`, as Findex does.
 
@@ -118,7 +118,7 @@ never ad-hoc `tween` durations (Findex rule), except chart draw-in which uses `d
 | Color and alpha | `defaultEffectsSpec()` |
 | Forward navigation | Shared axis X (slide 10 % + fade) |
 | Tab switch | Fade-through (fade + scale from 0.92) |
-| Nav pill | Selected tab grows into icon + label (`animateContentSize`), icon pops with a bouncy twist; pill slides away on scroll down, back on scroll up |
+| Nav pill | Selected tab shows icon + label, icon pops with a bouncy twist; on scroll down all tabs stay visible while the active label hides, the container and icons scale proportionally into a compact pill with a circular active highlight, and the bar shifts closer to the bottom; expands back on scroll up |
 | Card → detail | Container transform with `sharedBounds` (see [`02-ARCHITECTURE.md`](02-ARCHITECTURE.md) §4) |
 | Back / predictive back | Outgoing screen scales to 0.9 with rounded corners while dragging (Clavis `PredictiveBackContainer`) |
 | Month switch | Content slides in the direction of the month (next = from right) + amounts count up |

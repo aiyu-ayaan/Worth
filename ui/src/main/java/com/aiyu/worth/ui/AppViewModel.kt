@@ -26,7 +26,7 @@ class AppViewModel @Inject constructor(
     val settingsRepo: SettingsRepository,
     @ApplicationContext context: Context,
 ) : ViewModel() {
-    /** Null until Room delivers the first snapshot; the splash stays up until then. */
+    /** Null until Room delivers the first snapshot. */
     val ledger: StateFlow<Ledger?> = repo.ledger.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val settings: StateFlow<Settings?> = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

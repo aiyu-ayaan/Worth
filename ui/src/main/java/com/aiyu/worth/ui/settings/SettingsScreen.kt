@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.selection.toggleable
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +47,7 @@ import com.aiyu.worth.core.settings.Settings
 import com.aiyu.worth.core.settings.ThemeMode
 import com.aiyu.worth.ui.AppViewModel
 import com.aiyu.worth.ui.R
+import com.aiyu.worth.ui.components.LinkRow
 import com.aiyu.worth.ui.components.SectionHeader
 import com.aiyu.worth.ui.components.groupedShape
 import com.aiyu.worth.ui.theme.Dimens
@@ -52,9 +56,16 @@ import java.util.Currency
 private val CURRENCIES = listOf("INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD", "JPY")
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, settings: Settings, versionName: String, onBack: () -> Unit) {
+fun SettingsScreen(
+    vm: AppViewModel,
+    settings: Settings,
+    onOpenUpdates: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onBack: () -> Unit,
+) {
     var pickingCurrency by rememberSaveable { mutableStateOf(false) }
-    val row = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    val c = MaterialTheme.colorScheme
+    val row = ListItemDefaults.colors(containerColor = c.surfaceContainerLow)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -63,7 +74,15 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, versionName: String, on
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.gutter), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Dimens.gutter)
+                .padding(bottom = Dimens.xl),
+            verticalArrangement = Arrangement.spacedBy(Dimens.xxs),
+        ) {
             SectionHeader(stringResource(R.string.settings_appearance))
             Column(Modifier.clip(groupedShape(0, 2))) {
                 ListItem(headlineContent = { Text(stringResource(R.string.settings_theme)) }, supportingContent = {
@@ -118,10 +137,19 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, versionName: String, on
                 },
             )
             SectionHeader(stringResource(R.string.settings_about))
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.app_name)) },
-                supportingContent = { Text(stringResource(R.string.settings_version, versionName) + "\n" + stringResource(R.string.settings_offline)) },
-                colors = row, modifier = Modifier.clip(MaterialTheme.shapes.large),
+            LinkRow(
+                icon = Icons.Rounded.SystemUpdate,
+                title = stringResource(R.string.update_title),
+                subtitle = stringResource(R.string.settings_updates_desc),
+                modifier = Modifier.clip(groupedShape(0, 2)).background(c.surfaceContainerLow),
+                onClick = onOpenUpdates,
+            )
+            LinkRow(
+                icon = Icons.Rounded.Info,
+                title = stringResource(R.string.about_title),
+                subtitle = stringResource(R.string.settings_about_desc),
+                modifier = Modifier.clip(groupedShape(1, 2)).background(c.surfaceContainerLow),
+                onClick = onOpenAbout,
             )
         }
     }
