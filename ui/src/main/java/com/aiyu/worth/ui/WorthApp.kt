@@ -64,6 +64,8 @@ import com.aiyu.worth.ui.components.BottomBarInsets
 import com.aiyu.worth.ui.components.FloatingNavBar
 import com.aiyu.worth.ui.components.LocalBottomBarInsets
 import com.aiyu.worth.ui.components.LocalSnackbar
+import com.aiyu.worth.ui.components.LocalTabReselect
+import kotlinx.coroutines.flow.MutableSharedFlow
 import com.aiyu.worth.ui.components.LocalSharedTransitionScope
 import com.aiyu.worth.ui.components.ProvideNavAnimatedScope
 import com.aiyu.worth.ui.expenses.ExpensesScreen
@@ -133,6 +135,7 @@ fun WorthApp(onReady: () -> Unit) {
             }
         }
         val snackbar = remember { SnackbarHostState() }
+        val reselect = remember { MutableSharedFlow<Tab>(extraBufferCapacity = 1) }
         val density = LocalDensity.current
         // Seeded with the pill's real height (nav-bar inset + bottom margin + 6dp padding × 2 + touch row) so the FAB
         // and list padding are right on the first frame; onSizeChanged refines it for large font scales.
@@ -144,7 +147,7 @@ fun WorthApp(onReady: () -> Unit) {
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
         Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
-            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp), LocalSnackbar provides snackbar) {
+            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp), LocalSnackbar provides snackbar, LocalTabReselect provides reselect) {
                 SharedTransitionLayout {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                         NavHost(
@@ -210,7 +213,7 @@ fun WorthApp(onReady: () -> Unit) {
             ) {
                 FloatingNavBar(
                     tab = tab,
-                    onSelect = { navController.openTab(it) },
+                    onSelect = { if (it == tab) { scrolledAway = false; reselect.tryEmit(it) } else navController.openTab(it) },
                     modifier = Modifier.onSizeChanged { pill = with(density) { it.height.toDp() } },
                 )
             }

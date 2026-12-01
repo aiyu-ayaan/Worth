@@ -1,5 +1,10 @@
 package com.aiyu.worth.ui.expenses
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.aiyu.worth.ui.navigation.Tab
+import com.aiyu.worth.ui.components.TabScrollEffects
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -139,8 +144,12 @@ fun ExpensesScreen(
         }
     }
 
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
+    val list = rememberLazyListState()
+    TabScrollEffects(Tab.Expenses, bar, key = month.value) { animate -> if (animate) list.animateScrollToItem(0) else list.scrollToItem(0) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_expenses)) }, actions = { MonthSwitcher(month, onMonth, Modifier.padding(end = Dimens.sm)) }) },
+        modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_expenses)) }, actions = { MonthSwitcher(month, onMonth, Modifier.padding(end = Dimens.sm)) }, scrollBehavior = bar) },
         floatingActionButton = {
             AddFab(
                 visible = !isSharedTransitionRunning(),
@@ -155,6 +164,7 @@ fun ExpensesScreen(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = list,
             contentPadding = PaddingValues(
                 start = Dimens.gutter, end = Dimens.gutter,
                 top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + bottom + 96.dp,

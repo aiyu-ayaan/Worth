@@ -1,5 +1,8 @@
 package com.aiyu.worth.ui.income
 
+import com.aiyu.worth.ui.components.TabScrollEffects
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,8 +99,12 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
     val addLabel = stringResource(R.string.income_add)
     val c = MaterialTheme.colorScheme
 
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
+    val scroll = rememberScrollState()
+    TabScrollEffects(Tab.Income, bar) { animate -> if (animate) scroll.animateScrollTo(0) else scroll.scrollTo(0) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_income)) }) },
+        modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_income)) }, scrollBehavior = bar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
@@ -109,7 +116,7 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = padding.calculateTopPadding()).padding(horizontal = Dimens.gutter).padding(bottom = bottom + 96.dp),
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(top = padding.calculateTopPadding()).padding(horizontal = Dimens.gutter).padding(bottom = bottom + 96.dp),
             verticalArrangement = Arrangement.spacedBy(Dimens.sm),
         ) {
             if (ledger.sources.isEmpty()) {

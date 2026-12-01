@@ -1,5 +1,9 @@
 package com.aiyu.worth.ui.insights
 
+import com.aiyu.worth.ui.navigation.Tab
+import com.aiyu.worth.ui.components.TabScrollEffects
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,16 +99,21 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
     val bottom = LocalBottomBarInsets.current.content
     val nothing = s.income == 0L && s.spent == 0L && s.emiDue == 0L
 
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
+    val scroll = rememberScrollState()
+    TabScrollEffects(Tab.Insights, bar, key = month.value) { animate -> if (animate) scroll.animateScrollTo(0) else scroll.scrollTo(0) }
     Scaffold(
+        modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.section_insights)) },
                 actions = { IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.section_settings)) } },
+                scrollBehavior = bar,
             )
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = padding.calculateTopPadding()).padding(horizontal = Dimens.gutter).padding(bottom = bottom + Dimens.xxl),
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(top = padding.calculateTopPadding()).padding(horizontal = Dimens.gutter).padding(bottom = bottom + Dimens.xxl),
             verticalArrangement = Arrangement.spacedBy(Dimens.md),
         ) {
             MonthSwitcher(month, onMonth)

@@ -182,6 +182,11 @@ backup JSON, restore JSON, erase all data with a typed confirmation), About.
 
 ## 10. Global behaviors
 
+- **Scroll state**: each tab keeps its scroll position across tab switches and detail screens (`saveState` /
+  `restoreState`). Re-tapping the selected tab scrolls to the top and brings the pill back. Changing the month on
+  Expenses or Insights starts the new month at the top. Tab top bars use `pinnedScrollBehavior`, so they tint
+  when content scrolls under them.
+
 - Edge-to-edge, insets through the `Scaffold` padding.
 - Predictive back on every screen (`android:enableOnBackInvokedCallback="true"`) and sheet dismiss.
 - Snackbars for undo; no toasts.

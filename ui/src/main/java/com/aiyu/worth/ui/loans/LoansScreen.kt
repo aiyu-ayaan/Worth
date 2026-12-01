@@ -1,5 +1,10 @@
 package com.aiyu.worth.ui.loans
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.aiyu.worth.ui.navigation.Tab
+import com.aiyu.worth.ui.components.TabScrollEffects
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,8 +70,12 @@ fun LoansScreen(ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLin
     val unlinked = active.count { it.loan.linkedIncomeId == null }
 
     val addLabel = stringResource(R.string.loan_add)
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
+    val list = rememberLazyListState()
+    TabScrollEffects(Tab.Loans, bar) { animate -> if (animate) list.animateScrollToItem(0) else list.scrollToItem(0) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_loans)) }) },
+        modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_loans)) }, scrollBehavior = bar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Rounded.Add, null) }, text = { Text(stringResource(R.string.loan_add)) },
                 modifier = Modifier.padding(bottom = bottom).sharedBoundsOrSelf(SharedKeys.ADD_LOAN, MaterialTheme.shapes.large).semantics { contentDescription = addLabel })
@@ -74,6 +83,7 @@ fun LoansScreen(ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLin
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = list,
             contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding(), bottom = bottom + 96.dp),
             verticalArrangement = Arrangement.spacedBy(Dimens.xxs),
         ) {

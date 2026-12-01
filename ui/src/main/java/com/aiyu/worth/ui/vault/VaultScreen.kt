@@ -1,5 +1,10 @@
 package com.aiyu.worth.ui.vault
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.aiyu.worth.ui.navigation.Tab
+import com.aiyu.worth.ui.components.TabScrollEffects
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,8 +92,12 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<VaultItem?>(null) }
 
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
+    val list = rememberLazyListState()
+    TabScrollEffects(Tab.Vault, bar) { animate -> if (animate) list.animateScrollToItem(0) else list.scrollToItem(0) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_vault)) }) },
+        modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.section_vault)) }, scrollBehavior = bar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
@@ -100,6 +109,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = list,
             contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding(), bottom = bottom + 96.dp),
             verticalArrangement = Arrangement.spacedBy(Dimens.xxs),
         ) {
