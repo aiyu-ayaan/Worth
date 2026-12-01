@@ -25,14 +25,14 @@ graph TD
         Strings[res/values/strings.xml<br/>all user text]
         Theme[WorthTheme<br/>MaterialExpressiveTheme]
         Shell[WorthApp<br/>FloatingNavBar pill + SharedTransitionLayout + NavHost]
-        Screens[Landing · Onboarding · Income · Loans · Expenses · Insights · Settings]
+        Screens[Landing · Onboarding · Income · Loans · Vault · Expenses · Insights · Settings]
         Charts[charts/<br/>Split bar · Donut · Bars · Line]
         VMs[ViewModels<br/>StateFlow UiState]
     end
 
     subgraph ":core"
         Repos[WorthRepository<br/>Ledger flow + writes]
-        Money[money/<br/>EmiCalculator · MonthKey · Summaries<br/>MonthSummary · IncomeCycle · LoanStatus]
+        Money[money/<br/>EmiCalculator · MonthKey · Summaries<br/>MonthSummary · IncomeCycle · LoanStatus · NetWorth]
         DB[(Room: worth.db<br/>income_source · income_entry · loan · emi_payment<br/>category · expense · budget)]
         Prefs[(DataStore<br/>settings only)]
         Port[backup/<br/>CsvExporter · JsonBackup]
@@ -79,6 +79,7 @@ graph TD
     subgraph Tabs["Floating pill tabs"]
         Income
         Loans
+        Vault
         Expenses
         Insights
     end
@@ -91,11 +92,13 @@ graph TD
     Expenses -. sheet .-> QuickAddExpense
     Expenses -. FAB menu .-> AddLoan
     Expenses --> Categories --> CategoryDetail
+    Vault -. sheet .-> VaultItemSheet
+    Vault -. Loans owed .-> Loans
     Insights -. gear .-> Settings
 ```
 
-- Top-level destinations are the four tabs of the floating pill (D19, Rewire `FloatingNavBar`): Income, Loans,
-  Expenses (start), Insights. Each tab keeps its own back stack (`saveState` / `restoreState`); Back from another
+- Top-level destinations are the five tabs of the floating pill (D19, D23, Rewire `FloatingNavBar`): Income, Loans,
+  Vault, Expenses (start), Insights. Each tab keeps its own back stack (`saveState` / `restoreState`); Back from another
   tab returns to Expenses, Back on Expenses leaves the app. Tab switches use fade-through.
 - The pill floats over content and hides while scrolling down; screens add `LocalBottomBarInsets.content` to
   their bottom scroll padding. It is hidden on non-tab screens (details, Settings, add forms).

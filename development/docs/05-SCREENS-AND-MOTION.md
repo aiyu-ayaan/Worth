@@ -38,7 +38,7 @@ Skip (text button) and Next / Continue (filled). Back gesture moves to the previ
 
 ## 4. Navigation and month summary
 
-There is no Home screen (D19). The floating pill has four tabs: **Income · Loans · Expenses · Insights**. The app
+There is no Home screen (D19). The floating pill has five tabs: **Income · Loans · Vault · Expenses · Insights** (D23). The app
 opens on **Expenses**. Settings is reached only from the gear on the **Insights** top bar (D20).
 
 The top of the **Expenses** tab is the month summary:
@@ -134,6 +134,17 @@ animation). Undo snackbar after unlink and move.
 - **Detail** (`loan-{id}`): large outstanding amount, payoff progress, principal vs interest donut, balance line
   chart, next-due card with a "Mark paid" split button, the schedule as a lazy list (month, EMI, principal,
   interest, balance, state chip), overflow: edit, link salary, close loan, delete.
+
+## 6a. Vault (D23)
+
+- **Hero**: net worth (display, primary; error tone and sign when negative), one-line meaning, then two tiles:
+  "You own" (vault total) and "Loans owed" (outstanding on open loans; tap → Loans tab).
+- **By kind** (only with two or more kinds): 100 % stacked bar + directly labelled rows (icon, kind, value, share).
+- **List** grouped by kind; header shows "N holdings · total". Row: kind icon in its tone, name, note · "Updated
+  <date>", value. Tap → edit sheet.
+- **Sheet**: kind chips, name (blank = kind name), current value, note; Save; Delete (edit only) with an undo
+  snackbar. Delete never depends on a swipe.
+- Empty state with "Add to vault". Extended FAB "Add to vault" above the pill.
 
 ## 7. Expenses
 

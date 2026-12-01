@@ -74,6 +74,14 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Loan detail: payoff progress, principal/interest donut, balance line, schedule, mark paid / unpaid
 - [x] Close / delete loan, auto-close when fully paid
 
+## M6a — Vault (#14)
+- [x] `vault_item` entity, DAO, Room auto-migration 1 → 2
+- [x] Ledger + repository save / delete / undo restore
+- [x] `netWorth` (vault − outstanding on open loans) with a unit test
+- [x] Vault tab (5th pill tab), hero with net worth, split by kind, grouped list
+- [x] Add / edit sheet with delete + undo
+- [ ] Value history and savings goals
+
 ## M7 — Expenses and budgets (#9)
 - [x] Quick-add sheet with keypad, category chips, paid-from income chips, date and method chips
 - [x] Month list with day sections, swipe delete + undo, edit

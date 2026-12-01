@@ -82,6 +82,8 @@ import com.aiyu.worth.ui.navigation.LoanDetailRoute
 import com.aiyu.worth.ui.navigation.LoansRoute
 import com.aiyu.worth.ui.navigation.SettingsRoute
 import com.aiyu.worth.ui.navigation.Tab
+import com.aiyu.worth.ui.navigation.VaultRoute
+import com.aiyu.worth.ui.vault.VaultScreen
 import com.aiyu.worth.ui.settings.SettingsScreen
 import com.aiyu.worth.ui.theme.Dimens
 import com.aiyu.worth.ui.theme.WorthTheme
@@ -170,6 +172,9 @@ fun WorthApp(onReady: () -> Unit) {
                                         l.sources.firstOrNull()?.let { openIncome(it.id) } ?: navController.openTab(Tab.Income)
                                     })
                                 }
+                            }
+                            composable<VaultRoute> {
+                                ProvideNavAnimatedScope(this) { VaultScreen(vm, l, onOpenLoans = { navController.openTab(Tab.Loans) }) }
                             }
                             composable<InsightsRoute> {
                                 ProvideNavAnimatedScope(this) { InsightsScreen(l, month, { monthValue = it.value }) { navController.navigate(SettingsRoute) } }

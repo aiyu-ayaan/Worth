@@ -28,6 +28,7 @@
     <string name="section_income">Income</string>
     <string name="section_loans">Loans &amp; EMIs</string>
     <string name="tab_loans">Loans</string>
+    <string name="section_vault">Vault</string>
     <string name="section_expenses">Expenses</string>
     <string name="section_insights">Insights</string>
     <string name="section_settings">Settings</string>
@@ -264,4 +265,34 @@
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_offline">Offline. Your data never leaves this phone.</string>
+
+    <!-- Vault (D23) -->
+    <string name="vault_net_worth">Net worth</string>
+    <string name="vault_net_worth_hint">What you own minus what you still owe on loans.</string>
+    <string name="vault_you_own">You own</string>
+    <string name="vault_you_owe">Loans owed</string>
+    <string name="vault_by_kind">By kind</string>
+    <string name="vault_add">Add to vault</string>
+    <string name="vault_edit">Edit holding</string>
+    <string name="vault_name">Name</string>
+    <string name="vault_value">Current value</string>
+    <string name="vault_value_hint">What it is worth today. Update it when it changes.</string>
+    <string name="vault_note">Note (optional)</string>
+    <string name="vault_empty_title">Your vault is empty</string>
+    <string name="vault_empty_body">List savings, deposits, investments and gold to see what you own and your net worth.</string>
+    <string name="vault_deleted">Removed from vault</string>
+    <string name="vault_updated">Updated %1$s</string>
+    <string name="vault_split_summary">Vault split by kind: %1$s</string>
+    <plurals name="vault_holdings">
+        <item quantity="one">%d holding</item>
+        <item quantity="other">%d holdings</item>
+    </plurals>
+    <string name="vault_type_savings">Savings account</string>
+    <string name="vault_type_deposit">Fixed deposit</string>
+    <string name="vault_type_investment">Investments</string>
+    <string name="vault_type_retirement">Retirement</string>
+    <string name="vault_type_gold">Gold</string>
+    <string name="vault_type_cash">Cash</string>
+    <string name="vault_type_property">Property</string>
+    <string name="vault_type_other">Other</string>
 </resources>

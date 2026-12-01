@@ -5,6 +5,13 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Apartment
+import androidx.compose.material.icons.rounded.BeachAccess
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Money
+import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Category
@@ -33,6 +40,7 @@ import com.aiyu.worth.core.db.Category
 import com.aiyu.worth.core.db.IncomeType
 import com.aiyu.worth.core.db.LoanType
 import com.aiyu.worth.core.db.PayMethod
+import com.aiyu.worth.core.db.VaultType
 import com.aiyu.worth.ui.R
 import com.aiyu.worth.ui.theme.ToneKey
 
@@ -111,3 +119,37 @@ val PayMethod.label: Int get() = when (this) {
 }
 
 val ReceiptIcon: ImageVector get() = Icons.AutoMirrored.Rounded.ReceiptLong
+
+val VaultType.icon: ImageVector get() = when (this) {
+    VaultType.SAVINGS -> Icons.Rounded.AccountBalanceWallet
+    VaultType.DEPOSIT -> Icons.Rounded.Lock
+    VaultType.INVESTMENT -> Icons.Rounded.ShowChart
+    VaultType.RETIREMENT -> Icons.Rounded.BeachAccess
+    VaultType.GOLD -> Icons.Rounded.Diamond
+    VaultType.CASH -> Icons.Rounded.Money
+    VaultType.PROPERTY -> Icons.Rounded.Apartment
+    VaultType.OTHER -> Icons.Rounded.Inventory2
+}
+
+val VaultType.label: Int get() = when (this) {
+    VaultType.SAVINGS -> R.string.vault_type_savings
+    VaultType.DEPOSIT -> R.string.vault_type_deposit
+    VaultType.INVESTMENT -> R.string.vault_type_investment
+    VaultType.RETIREMENT -> R.string.vault_type_retirement
+    VaultType.GOLD -> R.string.vault_type_gold
+    VaultType.CASH -> R.string.vault_type_cash
+    VaultType.PROPERTY -> R.string.vault_type_property
+    VaultType.OTHER -> R.string.vault_type_other
+}
+
+/** Default tone per kind; stored on the item as `toneKey` so the list and the split bar agree. */
+val VaultType.tone: ToneKey get() = when (this) {
+    VaultType.SAVINGS -> ToneKey.GREEN
+    VaultType.DEPOSIT -> ToneKey.TEAL
+    VaultType.INVESTMENT -> ToneKey.BLUE
+    VaultType.RETIREMENT -> ToneKey.PURPLE
+    VaultType.GOLD -> ToneKey.AMBER
+    VaultType.CASH -> ToneKey.LIME
+    VaultType.PROPERTY -> ToneKey.BROWN
+    VaultType.OTHER -> ToneKey.SLATE
+}
