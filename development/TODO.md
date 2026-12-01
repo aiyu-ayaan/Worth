@@ -89,6 +89,14 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Categories screen (add/edit/archive/reorder) and category detail
 - [ ] Per-category monthly budget with progress and warnings
 
+## M7a — Spending control (D24)
+- [x] Fixed daily limit, "Left for today", over-limit state with tomorrow's lower limit
+- [x] Month-end forecast with run-out date; under-limit streak
+- [x] Insights burn-up chart with projection, budget line, run-out marker
+- [ ] Same daily limit on Income detail (pay-cycle based)
+- [ ] Daily reminder notification at a chosen hour
+- [ ] "Can I afford ₹x?" check before buying
+
 ## M8 — Insights (#10)
 - [x] Settings gear on the Insights top bar (only entry to Settings)
 - [ ] Month / 6M / 12M tabs

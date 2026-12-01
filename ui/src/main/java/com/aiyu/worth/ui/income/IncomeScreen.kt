@@ -172,7 +172,7 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
                     if (top != null) Row(verticalAlignment = Alignment.CenterVertically) {
                         ToneIcon(top.icon, top.tone, size = 22.dp)
                         Spacer(Modifier.width(Dimens.xs))
-                        Text(stringResource(R.string.income_top_spend, top.name), style = MaterialTheme.typography.labelMedium, color = MoneyTones.spend.onContainer, maxLines = 1)
+                        Text(stringResource(R.string.income_top_spend, top.name), style = MaterialTheme.typography.labelMedium, color = MoneyTones.spend.onContainer, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     } else Text(stringResource(R.string.income_nothing_spent_short), style = MaterialTheme.typography.labelMedium, color = MoneyTones.spend.onContainer)
                 }
             }

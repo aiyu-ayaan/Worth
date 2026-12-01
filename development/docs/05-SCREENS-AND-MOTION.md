@@ -43,8 +43,12 @@ opens on **Expenses**. Settings is reached only from the gear on the **Insights*
 
 The top of the **Expenses** tab is the month summary:
 1. **Top bar**: tab title and month switcher pill (`‹ Nov 2026 ›`; tap opens the month picker sheet).
-2. **Hero card** (`month-hero`, `extraLargeIncreased`, `surfaceContainerHigh`): **"Safe to spend today"** as a large
-   amount that counts up, with "₹x left this month" under it. Three tiles below: Income, EMIs, Spent (each with icon + sign). A wavy progress shows
+2. **Hero card** (`month-hero`, `extraLargeIncreased`, `surfaceContainerHigh`). Current month (D24): **"Left for
+   today"** under a daily limit that stays fixed all day ("of ₹869 today · ₹2,200 spent" + a linear bar). Over the
+   limit: the title turns to "Over today's limit", the amount over in error, and a pill says tomorrow's lower limit.
+   From day 3, one forecast pill: "At this pace your money runs out on 21 Dec" (error) or "On pace to keep ₹x".
+   A streak pill shows 2+ days in a row under the limit. Then "₹x left this month". Other months: "Safe to spend
+   today" / "Left" as a large amount that counts up, with "₹x left this month" under it. Three tiles below: Income, EMIs, Spent (each with icon + sign). A wavy progress shows
    how much of income is used. Negative left shows "Over by ₹x" with a warning icon. Tap → Insights.
 3. **Upcoming EMIs**: `LazyRow` of loan chips (name, amount, "in 3 days" / "overdue 2 days"). Tap → loan
    detail (`loan-{id}`). Long press → mark paid with a haptic and a check morph.
@@ -165,8 +169,12 @@ animation). Undo snackbar after unlink and move.
 Settings gear in the top bar (D20), month switcher, then cards on `surfaceContainerLow`:
 1. **Left this month** (or "Over by") as one big number, "of ₹x income", and a rounded split bar EMIs | Spent | Left
    with dot, amount and % for each part.
-2. **Spending pace**: cumulative spend per day (step line with area fill) against a dashed straight "safe pace"
-   line from 0 to income − EMIs on the last day, with a verdict ("₹x ahead of a safe pace" / "under").
+2. **Will it last the month?** (D24): burn-up chart. Cumulative spend per day (step line, area fill), a dashed
+   projection at the daily average to month end, a horizontal dashed budget line (income − EMIs) labelled
+   "Budget ₹34K", a hairline at today and a dotted error marker on the run-out day. X labels 1 Dec · Today · 31 Dec.
+   Verdict in words ("At ₹1,632 a day, your money runs out on 21 Dec." / "...you end the month with ₹x left.";
+   "Too early to project" before day 3). Figures under it: Spent so far · Per day · Month end. Legend: You, At this
+   pace, Budget.
 3. **Where it went**: donut with rounded, gapped slices and the total spent in the center; top five categories as
    rows with icon, %, amount and a thin bar.
 4. **Income vs spend**: six months of paired bars with dashed gridlines; the selected month is full strength,

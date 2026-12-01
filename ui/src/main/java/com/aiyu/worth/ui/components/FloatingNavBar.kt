@@ -67,7 +67,7 @@ val LocalSnackbar = androidx.compose.runtime.staticCompositionLocalOf { androidx
  */
 @Composable
 fun FloatingNavBar(tab: Tab?, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Dimens.md), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(start = Dimens.sm, end = Dimens.sm, bottom = Dimens.md), contentAlignment = Alignment.Center) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
             Row(Modifier.padding(6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
                 Tab.entries.forEach { t -> PillItem(t, t == tab) { onSelect(t) } }
@@ -90,14 +90,14 @@ private fun PillItem(t: Tab, selected: Boolean, onClick: () -> Unit) {
             .selectable(selected, onClick = onClick, role = Role.Tab)
             .semantics(mergeDescendants = true) { contentDescription = label }
             .heightIn(min = Dimens.minTouch)
-            .padding(horizontal = Dimens.lg)
+            .padding(horizontal = Dimens.md) // 12 + 24 + 12 = 48dp target; five tabs fit at 360dp
             .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NavIcon(t, selected, fg)
         if (selected) {
             Spacer(Modifier.width(Dimens.sm))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp))
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.vault
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.aiyu.worth.ui.navigation.Tab
 import com.aiyu.worth.ui.components.TabScrollEffects
@@ -210,7 +212,7 @@ private fun Figure(label: String, value: String, modifier: Modifier, onClick: ((
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 1)
-            Text(value, style = MaterialTheme.typography.titleMedium.tabular(), maxLines = 1)
+            Text(value, style = MaterialTheme.typography.titleMedium.tabular(), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
         }
         if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = c.onSurfaceVariant)
     }

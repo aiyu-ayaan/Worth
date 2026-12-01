@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.expenses
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.aiyu.worth.ui.navigation.Tab
 import com.aiyu.worth.ui.components.TabScrollEffects
@@ -77,6 +79,14 @@ import com.aiyu.worth.core.money.DueEmi
 import com.aiyu.worth.core.money.EmiState
 import com.aiyu.worth.core.money.MonthKey
 import com.aiyu.worth.core.money.monthSummary
+import com.aiyu.worth.core.money.SpendForecast
+import com.aiyu.worth.core.money.TodayBudget
+import com.aiyu.worth.core.money.spendForecast
+import com.aiyu.worth.core.money.todayBudget
+import com.aiyu.worth.core.money.underLimitStreak
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material3.LinearProgressIndicator
 import com.aiyu.worth.core.money.upcomingEmis
 import com.aiyu.worth.ui.AppViewModel
 import com.aiyu.worth.ui.R
@@ -122,6 +132,18 @@ fun ExpensesScreen(
     val upcoming = remember(ledger) { upcomingEmis(ledger.loans, ledger.payments, today) }
     val days = remember(ledger, month) {
         ledger.expenses.filter { it.month == month.value }.groupBy { it.spentEpochDay }.toSortedMap(compareByDescending { it })
+    }
+    // Spending control for the current month only (D24): today's fixed limit, month-end forecast, streak.
+    val control = remember(ledger, month, summary) {
+        if (month != MonthKey.of(today) || ledger.sources.isEmpty()) null else {
+            val perDay = LongArray(today.dayOfMonth).also { a ->
+                ledger.expenses.filter { it.month == month.value && it.spentEpochDay <= today.toEpochDay() }
+                    .forEach { a[LocalDate.ofEpochDay(it.spentEpochDay).dayOfMonth - 1] += it.amountMinor }
+            }.toList()
+            val len = month.yearMonth.lengthOfMonth()
+            val budget = (summary.income - summary.emiDue).coerceAtLeast(0)
+            Control(todayBudget(summary.left, perDay.last(), summary.daysLeft), spendForecast(perDay, len, budget), underLimitStreak(perDay, budget / len))
+        }
     }
     val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
     val incomes = remember(ledger) { ledger.sources.associateBy { it.id } }
@@ -176,7 +198,7 @@ fun ExpensesScreen(
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), shape = MaterialTheme.shapes.extraLargeIncreased) {
                         EmptyState(Icons.Rounded.Payments, ToneKey.GREEN, stringResource(R.string.expense_no_income_title), stringResource(R.string.expense_no_income_body), stringResource(R.string.expense_add_income), { addingIncome = true })
                     }
-                } else MonthHero(summary)
+                } else MonthHero(summary, control)
             }
             if (upcoming.isNotEmpty() && month == MonthKey.of(today)) {
                 item(key = "upcomingHeader") { com.aiyu.worth.ui.components.SectionHeader(stringResource(R.string.expense_upcoming)) }
@@ -234,7 +256,7 @@ fun ExpensesScreen(
 }
 
 @Composable
-private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary) {
+private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary, control: Control?) {
     val money = LocalMoney.current
     val c = MaterialTheme.colorScheme
     Card(
@@ -243,17 +265,20 @@ private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary) {
         modifier = Modifier.fillMaxWidth().sharedBoundsOrSelf(SharedKeys.MONTH_HERO, MaterialTheme.shapes.extraLargeIncreased),
     ) {
         Column(Modifier.padding(Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-            val safe = s.safeToSpendPerDay
-            Text(stringResource(if (safe != null) R.string.money_safe_today else R.string.money_left), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
-            MoneyText(safe ?: s.left, style = MaterialTheme.typography.displayMediumEmphasized, color = if (s.left < 0) c.error else c.primary)
+            if (control != null) TodayLimit(control, s.left)
+            else {
+                val safe = s.safeToSpendPerDay
+                Text(stringResource(if (safe != null) R.string.money_safe_today else R.string.money_left), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                MoneyText(safe ?: s.left, style = MaterialTheme.typography.displayMediumEmphasized, color = if (s.left < 0) c.error else c.primary)
+            }
             if (s.left < 0) {
                 Row(Modifier.clip(MaterialTheme.shapes.medium).background(c.errorContainer).padding(Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Warning, contentDescription = null, tint = c.onErrorContainer)
                     Spacer(Modifier.width(Dimens.sm))
                     Text(stringResource(R.string.money_over_by, money.whole(-s.left)) + " · " + stringResource(R.string.money_over_hint), color = c.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
                 }
-            } else if (safe != null) {
-                Text(stringResource(R.string.money_left_this_month, money.whole(s.left)), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
+            } else if (s.safeToSpendPerDay != null) {
+                Text(stringResource(R.string.money_left_this_month, money.whole(s.left)), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, modifier = Modifier.padding(top = if (control != null) Dimens.sm else 0.dp))
             }
             LinearWavyProgressIndicator(progress = { s.usedFraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.xs))
             Text(stringResource(R.string.money_month_used, (s.usedFraction * 100).toInt()), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
@@ -268,6 +293,49 @@ private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary) {
     }
 }
 
+private data class Control(val today: TodayBudget, val forecast: SpendForecast, val streak: Int)
+
+/**
+ * The one number for someone who overspends: what is left for today under a limit that does not move while they
+ * spend. Going over shows the cost (tomorrow's lower limit); a streak and a run-out date sit right under it.
+ */
+@Composable
+private fun TodayLimit(k: Control, monthLeft: Long) {
+    val money = LocalMoney.current
+    val c = MaterialTheme.colorScheme
+    val t = k.today
+    Text(stringResource(if (t.isOver) R.string.expense_over_today_title else R.string.expense_left_today), style = MaterialTheme.typography.titleSmall, color = if (t.isOver) c.error else c.onSurfaceVariant)
+    MoneyText(if (t.isOver) -t.leftToday else t.leftToday, style = MaterialTheme.typography.displayMediumEmphasized, color = if (t.isOver) c.error else c.primary)
+    Text(stringResource(R.string.expense_today_limit, money.whole(t.allowance), money.whole(t.spentToday)), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+    LinearProgressIndicator(
+        progress = { if (t.allowance > 0) (t.spentToday.toFloat() / t.allowance).coerceIn(0f, 1f) else if (t.spentToday > 0) 1f else 0f },
+        color = if (t.isOver) c.error else c.primary,
+        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.xs),
+    )
+    if (t.isOver && monthLeft >= 0) Signal(
+        Icons.Rounded.Warning,
+        if (t.tomorrowAllowance != null) stringResource(R.string.expense_over_today, money.whole(t.tomorrowAllowance!!)) else stringResource(R.string.expense_over_today_last),
+        c.errorContainer, c.onErrorContainer,
+    )
+    val f = k.forecast
+    if (f.reliable && f.runsOutDay != null && monthLeft >= 0) Signal(
+        Icons.Rounded.Warning,
+        stringResource(R.string.expense_runs_out, java.time.YearMonth.now().atDay(f.runsOutDay!!).format(shortDate)),
+        c.errorContainer, c.onErrorContainer,
+    ) else if (f.reliable && f.projectedLeft > 0) Signal(Icons.Rounded.Savings, stringResource(R.string.expense_on_pace, money.whole(f.projectedLeft)), c.secondaryContainer, c.onSecondaryContainer)
+    if (k.streak >= 2) Signal(Icons.Rounded.LocalFireDepartment, pluralStringResource(R.plurals.expense_streak, k.streak, k.streak), c.tertiaryContainer, c.onTertiaryContainer)
+}
+
+/** One coaching line: icon + words on a tonal pill, never color alone. */
+@Composable
+private fun Signal(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color) {
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(bg).padding(horizontal = Dimens.md, vertical = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(Dimens.sm))
+        Text(text, color = fg, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
 @Composable
 private fun Tile(icon: androidx.compose.ui.graphics.vector.ImageVector, tone: com.aiyu.worth.ui.theme.Tone, label: String, value: String, note: String?, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
@@ -279,7 +347,7 @@ private fun Tile(icon: androidx.compose.ui.graphics.vector.ImageVector, tone: co
             Icon(icon, contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(16.dp))
         }
         Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 1)
-        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = c.onSurface, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = c.onSurface, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
         if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, maxLines = 1)
     }
 }

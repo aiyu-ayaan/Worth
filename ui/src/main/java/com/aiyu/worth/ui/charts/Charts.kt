@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -148,35 +150,89 @@ fun SplitBar(segments: List<Pair<Long, Color>>, summary: String, modifier: Modif
     }
 }
 
+/** Text drawn on a [PaceChart]; all in the theme's text ink, never the series color. */
+data class PaceLabels(val budget: String, val start: String, val today: String?, val end: String)
+
 /**
- * Cumulative spend through the month against a dashed straight "safe pace" line from 0 to [budget] on the last day.
- * Above the line = spending faster than the money lasts. Gridlines at 0/50/100 % of the max.
+ * Burn-up chart: cumulative spend (solid, steps per day) up to [today] (1-based day, 0 = no days yet), then a dashed
+ * projection at the current daily average to [projected] on the last day, against a horizontal [budget] ceiling.
+ * [runsOutDay] draws a dotted marker where the money is gone. Single axis, recessive grid, direct labels only on the
+ * budget line and the x ends (dataviz: thin marks, labels in text ink).
  */
 @Composable
-fun PaceChart(cumulative: List<Long>, daysInMonth: Int, budget: Long, color: Color, paceColor: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 170.dp) {
+fun PaceChart(
+    cumulative: List<Long>,
+    daysInMonth: Int,
+    budget: Long,
+    projected: Long?,
+    runsOutDay: Int?,
+    color: Color,
+    budgetColor: Color,
+    labels: PaceLabels,
+    summary: String,
+    modifier: Modifier = Modifier,
+    height: Dp = 200.dp,
+) {
     val progress = rememberDrawIn(cumulative)
-    val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    val fill = color.copy(alpha = 0.18f)
+    val c = MaterialTheme.colorScheme
+    val grid = c.outlineVariant
+    val ink = c.onSurfaceVariant
+    val surface = c.surfaceContainerLow
+    val danger = c.error
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = ink)
     Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
-        val maxV = max(1L, max(budget, cumulative.maxOrNull() ?: 0L)).toFloat() * 1.08f
-        fun x(day: Int) = size.width * (day.toFloat() / (daysInMonth - 1).coerceAtLeast(1))
-        fun y(v: Long) = size.height * (1f - v / maxV)
-        listOf(0f, 0.5f, 1f).forEach { f ->
-            val gy = size.height * (1f - f / 1.08f)
-            drawLine(grid, Offset(0f, gy), Offset(size.width, gy), 1.dp.toPx(), pathEffect = if (f == 0f) null else PathEffect.dashPathEffect(floatArrayOf(4f, 8f)))
+        val band = 20.dp.toPx()
+        val plotH = size.height - band
+        val top = max(1L, maxOf(budget, projected ?: 0L, cumulative.maxOrNull() ?: 0L)).toFloat() * 1.15f
+        // Day d (1-based) sits at the end of its day slot, so day 1's spend is visible and the last day hits the edge.
+        fun x(day: Int) = size.width * (day.toFloat() / daysInMonth)
+        fun y(v: Long) = plotH * (1f - v / top)
+        drawLine(grid, Offset(0f, plotH), Offset(size.width, plotH), 1.dp.toPx())
+
+        // Budget ceiling + its direct label.
+        if (budget > 0) {
+            drawLine(budgetColor, Offset(0f, y(budget)), Offset(size.width, y(budget)), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+            val t = measurer.measure(labels.budget, labelStyle)
+            drawText(t, topLeft = Offset(0f, y(budget) - t.size.height - 2.dp.toPx()))
         }
-        if (budget > 0) drawLine(paceColor, Offset(0f, y(0)), Offset(size.width, y(budget)), 2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))
-        if (cumulative.isEmpty()) return@Canvas
-        val shown = ((cumulative.size - 1) * progress).toInt().coerceIn(0, cumulative.size - 1)
-        val line = Path().apply {
-            moveTo(x(0), y(cumulative[0]))
-            for (i in 1..shown) { lineTo(x(i), y(cumulative[i - 1])); lineTo(x(i), y(cumulative[i])) }
+        val today = cumulative.size
+        if (today > 0) drawLine(grid, Offset(x(today), 0f), Offset(x(today), plotH), 1.dp.toPx())
+        runsOutDay?.let { d ->
+            drawLine(danger, Offset(x(d), y(budget)), Offset(x(d), plotH), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 6f)), cap = StrokeCap.Round)
+            drawCircle(danger, 4.dp.toPx(), Offset(x(d), y(budget)))
         }
-        val area = Path().apply { addPath(line); lineTo(x(shown), size.height); lineTo(x(0), size.height); close() }
-        drawPath(area, fill)
-        drawPath(line, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-        drawCircle(color, 6.dp.toPx(), Offset(x(shown), y(cumulative[shown])))
-        drawCircle(Color.White.copy(alpha = 0.9f), 2.5.dp.toPx(), Offset(x(shown), y(cumulative[shown])))
+
+        if (today > 0) {
+            val shown = (today * progress).toInt().coerceIn(1, today)
+            val line = Path().apply {
+                moveTo(0f, y(0))
+                for (d in 1..shown) { lineTo(x(d - 1), y(cumulative[d - 1])); lineTo(x(d), y(cumulative[d - 1])) }
+            }
+            val area = Path().apply { addPath(line); lineTo(x(shown), plotH); lineTo(0f, plotH); close() }
+            drawPath(area, color.copy(alpha = 0.15f))
+            drawPath(line, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            val end = Offset(x(shown), y(cumulative[shown - 1]))
+            if (projected != null && shown == today && today < daysInMonth) {
+                val p = Offset(x(daysInMonth), y(projected))
+                drawLine(color.copy(alpha = 0.7f), end, p, 2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
+                drawCircle(surface, 5.dp.toPx(), p)
+                drawCircle(color.copy(alpha = 0.7f), 4.dp.toPx(), p, style = Stroke(2.dp.toPx()))
+            }
+            drawCircle(surface, 6.dp.toPx(), end)
+            drawCircle(color, 4.dp.toPx(), end)
+        }
+
+        // X labels: start, today, end; today wins when they would collide.
+        val ly = plotH + 4.dp.toPx()
+        val todayText = labels.today?.let { measurer.measure(it, labelStyle) }
+        val todayLeft = todayText?.let { (x(today) - it.size.width / 2f).coerceIn(0f, size.width - it.size.width) }
+        val start = measurer.measure(labels.start, labelStyle)
+        val end = measurer.measure(labels.end, labelStyle)
+        val gap = 8.dp.toPx()
+        if (todayLeft == null || todayLeft > start.size.width + gap) drawText(start, topLeft = Offset(0f, ly))
+        if (todayLeft == null || todayLeft + todayText.size.width + gap < size.width - end.size.width) drawText(end, topLeft = Offset(size.width - end.size.width, ly))
+        if (todayText != null && todayLeft != null) drawText(todayText, topLeft = Offset(todayLeft, ly))
     }
 }
 

@@ -241,12 +241,8 @@
     <string name="insights_left">Left this month</string>
     <string name="insights_over">Over this month by</string>
     <string name="insights_of_income">of %1$s income</string>
-    <string name="insights_pace">Spending pace</string>
-    <string name="insights_pace_ahead">%1$s ahead of a safe pace. Slow down to last the month.</string>
-    <string name="insights_pace_under">%1$s under a safe pace. You are on track.</string>
-    <string name="insights_pace_summary">Spent %1$s so far against a safe pace of %2$s.</string>
+    <string name="insights_pace">Will it last the month?</string>
     <string name="insights_pace_you">You</string>
-    <string name="insights_pace_safe">Safe pace</string>
     <string name="insights_trend_hint">Income against spending and EMIs, last six months.</string>
     <string name="insights_emi_load">EMI load</string>
     <string name="insights_spend">Spend + EMIs</string>
@@ -295,4 +291,29 @@
     <string name="vault_type_cash">Cash</string>
     <string name="vault_type_property">Property</string>
     <string name="vault_type_other">Other</string>
+
+    <!-- Spending control (D24) -->
+    <string name="expense_left_today">Left for today</string>
+    <string name="expense_over_today_title">Over today\'s limit</string>
+    <string name="expense_today_limit">of %1$s today · %2$s spent</string>
+    <string name="expense_over_today">Tomorrow\'s limit drops to %1$s to make up for it.</string>
+    <string name="expense_over_today_last">Last day of the month. Stop here if you can.</string>
+    <plurals name="expense_streak">
+        <item quantity="one">%d day in a row under your limit</item>
+        <item quantity="other">%d days in a row under your limit</item>
+    </plurals>
+    <string name="expense_runs_out">At this pace your money runs out on %1$s</string>
+    <string name="expense_on_pace">On pace to keep %1$s by month end</string>
+    <string name="insights_pace_runs_out">At %1$s a day, your money runs out on %2$s.</string>
+    <string name="insights_pace_lasts">At %1$s a day, you end the month with %2$s left.</string>
+    <string name="insights_pace_early">Too early to project. A few more days of spending will show where the month is heading.</string>
+    <string name="insights_pace_past">You spent %1$s of a %2$s spending budget.</string>
+    <string name="insights_pace_summary">Spent %1$s so far against a spending budget of %2$s; %3$s by month end at this pace.</string>
+    <string name="insights_pace_budget">Budget %1$s</string>
+    <string name="insights_pace_projection">At this pace</string>
+    <string name="insights_pace_budget_key">Budget</string>
+    <string name="insights_today">Today</string>
+    <string name="insights_spent_so_far">Spent so far</string>
+    <string name="insights_per_day">Per day</string>
+    <string name="insights_month_end">Month end</string>
 </resources>

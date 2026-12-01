@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.insights
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import com.aiyu.worth.ui.navigation.Tab
 import com.aiyu.worth.ui.components.TabScrollEffects
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -48,6 +50,9 @@ import com.aiyu.worth.ui.charts.DonutChart
 import com.aiyu.worth.ui.charts.GaugeChart
 import com.aiyu.worth.ui.charts.GroupedBarChart
 import com.aiyu.worth.ui.charts.PaceChart
+import com.aiyu.worth.ui.charts.PaceLabels
+import com.aiyu.worth.core.money.spendForecast
+import androidx.compose.material.icons.rounded.Warning
 import com.aiyu.worth.ui.charts.SplitBar
 import com.aiyu.worth.ui.components.EmptyState
 import com.aiyu.worth.ui.components.LocalBottomBarInsets
@@ -88,12 +93,13 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
         month < MonthKey.of(today) -> days
         else -> 0
     }
-    val cumulative = remember(ledger, month, lastDay) {
-        val perDay = LongArray(days)
-        ledger.expenses.filter { it.month == month.value }.forEach { perDay[LocalDate.ofEpochDay(it.spentEpochDay).dayOfMonth - 1] += it.amountMinor }
-        var run = 0L
-        (0 until lastDay).map { run += perDay[it]; run }
+    // One total per elapsed day (index 0 = day 1), then the running total for the chart.
+    val perDay = remember(ledger, month, lastDay) {
+        val all = LongArray(days)
+        ledger.expenses.filter { it.month == month.value }.forEach { all[LocalDate.ofEpochDay(it.spentEpochDay).dayOfMonth - 1] += it.amountMinor }
+        all.take(lastDay)
     }
+    val cumulative = remember(perDay) { perDay.runningReduce { a, b -> a + b } }
     val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
     val c = MaterialTheme.colorScheme
     val bottom = LocalBottomBarInsets.current.content
@@ -143,28 +149,49 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                 }
             }
 
-            // 2. Spending pace: am I running out before month end?
+            // 2. Will it last? Burn-up against the spending budget with a daily-average projection (D24).
             if (lastDay > 0) InsightCard {
                 val budget = (s.income - s.emiDue).coerceAtLeast(0)
-                val spentSoFar = cumulative.lastOrNull() ?: 0L
-                val paceNow = budget * lastDay / days
-                val diff = spentSoFar - paceNow
+                val f = remember(perDay, budget) { spendForecast(perDay, days, budget) }
+                val current = MonthKey.of(today) == month
+                val dayFmt = remember { DateTimeFormatter.ofPattern("d MMM") }
+                fun dayLabel(d: Int) = month.yearMonth.atDay(d).format(dayFmt)
                 Text(stringResource(R.string.insights_pace), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (diff > 0) stringResource(R.string.insights_pace_ahead, money.whole(diff)) else stringResource(R.string.insights_pace_under, money.whole(-diff)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (diff > 0) c.tertiary else c.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(Dimens.sm))
-                PaceChart(cumulative, days, budget, MoneyTones.spend.accent, c.primary, stringResource(R.string.insights_pace_summary, money.whole(spentSoFar), money.whole(paceNow)))
-                Row(Modifier.fillMaxWidth()) {
-                    listOf("1", "${(days + 1) / 2}", "$days").forEachIndexed { i, label ->
-                        Text(label, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.weight(1f), textAlign = when (i) { 0 -> TextAlign.Start; 1 -> TextAlign.Center; else -> TextAlign.End })
-                    }
+                val headline = when {
+                    !current -> stringResource(R.string.insights_pace_past, money.whole(f.spentSoFar), money.whole(budget))
+                    !f.reliable -> stringResource(R.string.insights_pace_early)
+                    f.runsOutDay != null -> stringResource(R.string.insights_pace_runs_out, money.whole(f.dailyAverage), dayLabel(f.runsOutDay!!))
+                    else -> stringResource(R.string.insights_pace_lasts, money.whole(f.dailyAverage), money.whole(f.projectedLeft))
                 }
-                Row(Modifier.padding(top = Dimens.xs), horizontalArrangement = Arrangement.spacedBy(Dimens.lg)) {
+                val warn = current && f.reliable && f.runsOutDay != null
+                Row(Modifier.padding(top = Dimens.xs), verticalAlignment = Alignment.Top) {
+                    if (warn) Icon(Icons.Rounded.Warning, null, tint = c.error, modifier = Modifier.padding(end = Dimens.xs).size(18.dp))
+                    Text(headline, style = MaterialTheme.typography.bodyMedium, color = if (warn) c.error else c.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(Dimens.md))
+                val showProjection = current && f.reliable
+                PaceChart(
+                    cumulative, days, budget,
+                    projected = if (showProjection) f.projected else null,
+                    runsOutDay = if (current && !f.reliable) null else f.runsOutDay,
+                    color = MoneyTones.spend.accent, budgetColor = c.primary,
+                    labels = PaceLabels(
+                        budget = stringResource(R.string.insights_pace_budget, money.short(budget)),
+                        start = dayLabel(1),
+                        today = if (current) stringResource(R.string.insights_today) else null,
+                        end = dayLabel(days),
+                    ),
+                    summary = stringResource(R.string.insights_pace_summary, money.whole(f.spentSoFar), money.whole(budget), money.whole(f.projected)),
+                )
+                Row(Modifier.fillMaxWidth().padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                    Figure(stringResource(R.string.insights_spent_so_far), money.whole(f.spentSoFar), Modifier.weight(1f))
+                    Figure(stringResource(R.string.insights_per_day), money.whole(f.dailyAverage), Modifier.weight(1f))
+                    Figure(stringResource(R.string.insights_month_end), if (showProjection || !current) money.whole(f.projected) else "—", Modifier.weight(1f))
+                }
+                Row(Modifier.padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.lg)) {
                     Key(MoneyTones.spend.accent, stringResource(R.string.insights_pace_you))
-                    Key(c.primary, stringResource(R.string.insights_pace_safe), dashed = true)
+                    if (showProjection) Key(MoneyTones.spend.accent.copy(alpha = 0.7f), stringResource(R.string.insights_pace_projection), dashed = true)
+                    Key(c.primary, stringResource(R.string.insights_pace_budget_key), dashed = true)
                 }
             }
 
@@ -241,6 +268,15 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
 private fun InsightCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = MaterialTheme.shapes.extraLarge, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(Dimens.xl)) { content() }
+    }
+}
+
+/** Label over a tabular value, in text ink. */
+@Composable
+private fun Figure(label: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
     }
 }
 

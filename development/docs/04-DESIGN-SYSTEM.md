@@ -163,7 +163,7 @@ Drawn with Compose `Canvas`; no chart library. Every chart:
 | Month / salary flow | Insights, income detail | 100 % stacked bar (EMIs · spent · left) with directly labelled rows: icon, signed amount, % of income. Replaced the vertical waterfall, which collapsed to hairlines when EMIs or spend were 0 |
 | Category split | Insights, category detail | Donut, top 4 + Other (no more than 5 slices) |
 | Income vs spend | Insights | Grouped bars per month (6 or 12) |
-| Spend trend | Insights | Line with a dashed average line |
+| Will it last | Insights | Burn-up: cumulative spend, dashed daily-average projection, budget ceiling, run-out marker |
 | Loan payoff | Loan detail | Line of outstanding balance + paid marker |
 | Principal vs interest | Loan detail | Donut, 2 slices |
 | Budget | Expenses, category detail | Linear wavy progress per category |
