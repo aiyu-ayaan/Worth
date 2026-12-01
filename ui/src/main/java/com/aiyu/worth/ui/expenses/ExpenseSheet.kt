@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.expenses
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -150,6 +152,7 @@ fun ExpenseSheet(
                 note, { note = it.take(80) },
                 label = { Text(stringResource(R.string.expense_note)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().padding(top = Dimens.sm),
             )
             Button(

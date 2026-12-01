@@ -127,7 +127,7 @@ fun LoansScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onAdd:
         key(page) { LazyColumn(
             Modifier.fillMaxSize(),
             state = list,
-            contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding(), bottom = bottom + 96.dp),
+            contentPadding = PaddingValues(start = Dimens.gutter, end = Dimens.gutter, top = padding.calculateTopPadding() + Dimens.md, bottom = bottom + 96.dp),
             verticalArrangement = Arrangement.spacedBy(Dimens.xxs),
         ) {
             if (page == 1) {

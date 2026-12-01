@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.loans
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.aiyu.worth.ui.components.rememberDialogPresenter
 import android.app.DatePickerDialog
 import androidx.compose.foundation.clickable
@@ -165,8 +166,8 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
                     FilterChip(t == type, onClick = { type = t; if (t == LoanType.CONSUMER && rate.isBlank()) rate = "0" }, label = { Text(stringResource(t.label)) }, leadingIcon = { Icon(t.icon, null) })
                 }
             }
-            OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.loan_name)) }, placeholder = { Text(typeName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(lender, { lender = it.take(40) }, label = { Text(stringResource(R.string.loan_lender)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.loan_name)) }, placeholder = { Text(typeName) }, singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(lender, { lender = it.take(40) }, label = { Text(stringResource(R.string.loan_lender)) }, singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
             Text(stringResource(R.string.loan_calculate), style = MaterialTheme.typography.labelLarge)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 Solve.entries.forEachIndexed { i, option ->
