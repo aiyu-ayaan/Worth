@@ -100,8 +100,9 @@ fun SettingsScreen(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_dynamic)) },
                 supportingContent = { Text(stringResource(R.string.settings_dynamic_body)) },
-                trailingContent = { Switch(settings.dynamicColor, { on -> vm.settings { setDynamicColor(on) } }) },
-                colors = row, modifier = Modifier.clip(groupedShape(1, 2)),
+                trailingContent = { Switch(settings.dynamicColor, onCheckedChange = null) },
+                colors = row,
+                modifier = Modifier.clip(groupedShape(1, 2)).toggleable(settings.dynamicColor, role = Role.Switch) { on -> vm.settings { setDynamicColor(on) } },
             )
             SectionHeader(stringResource(R.string.settings_money))
             ListItem(
