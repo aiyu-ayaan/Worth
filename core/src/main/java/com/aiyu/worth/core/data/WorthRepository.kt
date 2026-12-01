@@ -10,7 +10,10 @@ import com.aiyu.worth.core.db.IncomeEntry
 import com.aiyu.worth.core.db.IncomeSource
 import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.LoanDao
+import com.aiyu.worth.core.db.IncomeOverride
+import com.aiyu.worth.core.db.IncomeOverrideDao
 import com.aiyu.worth.core.db.VaultDao
+import com.aiyu.worth.core.db.VaultValue
 import com.aiyu.worth.core.db.VaultItem
 import com.aiyu.worth.core.money.MonthKey
 import java.time.LocalDate
@@ -29,6 +32,8 @@ data class Ledger(
     val categories: List<Category> = emptyList(),
     val budgets: List<Budget> = emptyList(),
     val vault: List<VaultItem> = emptyList(),
+    val vaultValues: List<VaultValue> = emptyList(),
+    val incomeOverrides: List<IncomeOverride> = emptyList(),
 )
 
 /**
@@ -41,6 +46,7 @@ class WorthRepository @Inject constructor(
     private val loans: LoanDao,
     private val expenses: ExpenseDao,
     private val vaultDao: VaultDao,
+    private val overrides: IncomeOverrideDao,
 ) {
     val ledger: Flow<Ledger> = combine(
         combine(income.observeSources(), income.observeEntries(), loans.observeLoans(), loans.observePayments()) { s, e, l, p ->
@@ -49,8 +55,10 @@ class WorthRepository @Inject constructor(
         expenses.observeAll(),
         expenses.observeCategories(),
         expenses.observeBudgets(),
-        vaultDao.observeAll(),
-    ) { base, ex, cats, budgets, vault -> base.copy(expenses = ex, categories = cats, budgets = budgets, vault = vault) }
+        combine(vaultDao.observeAll(), vaultDao.observeValues(), overrides.observeAll()) { v, vv, o -> Triple(v, vv, o) },
+    ) { base, ex, cats, budgets, (vault, values, ov) ->
+        base.copy(expenses = ex, categories = cats, budgets = budgets, vault = vault, vaultValues = values, incomeOverrides = ov)
+    }
 
     suspend fun seedCategoriesIfEmpty(defaults: List<Category>) {
         if (expenses.categoryCount() == 0) expenses.insertCategories(defaults)
@@ -82,8 +90,13 @@ class WorthRepository @Inject constructor(
         if (limit == null || limit <= 0) expenses.deleteBudget(categoryId) else expenses.upsertBudget(Budget(categoryId, limit))
 
     // Vault
-    suspend fun saveVaultItem(item: VaultItem) = vaultDao.upsert(item.copy(updatedAt = System.currentTimeMillis()))
-    suspend fun deleteVaultItem(item: VaultItem) = vaultDao.delete(item)
-    /** Undo of a delete, under a new id for the same reason as [restoreExpense]. */
-    suspend fun restoreVaultItem(item: VaultItem) = vaultDao.upsert(item.copy(id = 0))
+    suspend fun saveVaultItem(item: VaultItem, today: LocalDate = LocalDate.now()) = vaultDao.save(item.copy(updatedAt = System.currentTimeMillis()), today.toEpochDay())
+    /** Deletes and returns the value log so an undo can bring it back. */
+    suspend fun deleteVaultItem(item: VaultItem): List<VaultValue> = vaultDao.valuesOf(item.id).also { vaultDao.delete(item) }
+    /** Undo of a delete, under a new id for the same reason as [restoreExpense], with its value log. */
+    suspend fun restoreVaultItem(item: VaultItem, values: List<VaultValue>) = vaultDao.restore(item, values)
+
+    // Variable income
+    suspend fun setIncomeOverride(sourceId: Long, month: Int, amount: Long?) =
+        if (amount == null) overrides.delete(sourceId, month) else overrides.upsert(IncomeOverride(sourceId, month, amount))
 }

@@ -25,19 +25,22 @@ erDiagram
     INCOME_SOURCE |o--o{ EXPENSE : "pays (incomeId)"
     CATEGORY ||--o{ EXPENSE : "groups"
     CATEGORY ||--o| BUDGET : "limited by"
-    VAULT_ITEM
+    VAULT_ITEM ||--o{ VAULT_VALUE : "value log"
+    INCOME_SOURCE ||--o{ INCOME_OVERRIDE : "amount for one month"
 ```
 
 | Table | Columns | Notes |
 |-------|---------|-------|
-| `income_source` | `id`, `name`, `type` (SALARY, FREELANCE, RENTAL, INTEREST, OTHER), `amountMinor`, `recurrence` (MONTHLY, ONE_TIME), `payDay` (1–31), `startEpochDay`, `endEpochDay?`, `toneKey`, `archived`, `createdAt` | Expected income. |
+| `income_source` | `id`, `name`, `type` (SALARY, FREELANCE, RENTAL, INTEREST, OTHER), `amountMinor`, `recurrence` (MONTHLY, ONE_TIME), `payDay` (1–31), `startEpochDay`, `endEpochDay?`, `toneKey`, `archived`, `createdAt`, `extraMinor` (0), `extraEveryMonths` (0 = none), `extraStartMonth?` (yyyymm) | Expected income. Extra columns (v3) model regular variable pay, e.g. ₹6,000 every 3 months. |
+| `income_override` | PK (`sourceId` → income_source CASCADE, `month` yyyymm), `amountMinor` | Hand-set expected amount for one month (v3); wins over amount + extra. |
 | `income_entry` | `id`, `sourceId?` → income_source (SET NULL), `amountMinor`, `receivedEpochDay`, `month` (yyyymm), `note` | Actual money received. One-off income has `sourceId = null` or a ONE_TIME source. |
 | `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `paidBefore` (installments paid before tracking; Add loan defaults it to the dues already past), `autoDebit` (default true: an installment counts as paid on its due date), `closedEpochDay?`, `toneKey`, `createdAt` | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. |
 | `emi_payment` | `id`, `loanId` → loan (**CASCADE**), `installmentNo` (1..n), `paidEpochDay`, `amountMinor`, unique(`loanId`, `installmentNo`) | Only paid installments are stored. The schedule itself is computed, never stored. |
 | `category` | `id`, `name`, `iconKey`, `toneKey`, `sortOrder`, `archived`, `isDefault` | Seeded on first launch from string resources passed in by `:ui`. |
 | `expense` | `id`, `amountMinor`, `categoryId` → category (**RESTRICT**; archive instead of delete), `spentEpochDay`, `month` (yyyymm), `method` (CASH, UPI, CARD, BANK, OTHER), `incomeId?` → income_source (**SET NULL**), `note`, `createdAt` | Index on (`month`, `spentEpochDay`), `categoryId`, `incomeId`. `incomeId` = "paid from"; default is the last used income, else the first salary. |
 | `budget` | `categoryId` (PK) → category (CASCADE), `monthlyLimitMinor` | Same limit every month (MVP). |
-| `vault_item` | `id`, `name`, `type` (SAVINGS, DEPOSIT, INVESTMENT, RETIREMENT, GOLD, CASH, PROPERTY, OTHER), `amountMinor` (current value), `note`, `toneKey`, `updatedAt`, `createdAt` | Things the user owns (D23). No relations; the value is edited in place, no history. Added in schema v2 by Room auto-migration. |
+| `vault_item` | `id`, `name`, `type` (SAVINGS, DEPOSIT, INVESTMENT, RETIREMENT, GOLD, CASH, PROPERTY, OTHER), `amountMinor`, `note`, `toneKey`, `updatedAt`, `createdAt`; v3: `goalMinor?`, `rateBps?`, `compounding?` (MONTHLY, QUARTERLY, HALF_YEARLY, YEARLY), `startEpochDay?`, `maturityEpochDay?`, `monthlyDepositMinor` (0) | Things the user owns (D23). Without a rate, `amountMinor` is the current value typed by the user. With a rate (D25), `amountMinor` is the lump sum on the start date and the value is computed (§4e). Table added in v2. |
+| `vault_value` | `id`, `itemId` → vault_item (CASCADE), `epochDay`, `amountMinor`; unique (`itemId`, `epochDay`) REPLACE | Value log of hand-valued items: a row when the value changes, one per day. v3 migration backfills one row per existing item. Undo of a delete restores the log. |
 
 Delete rules:
 - Delete an income source: its loans and expenses keep existing and lose the link (`linkedIncomeId` / `incomeId = null`). Its entries keep
@@ -134,6 +137,21 @@ The current cycle is the one containing today. **(test)** e.g. payDay 31: 31 Jan
 | `runsOutDay` | Budget = income − EMIs. Already crossed: the day the running total reached it; else `today + ceil((budget − spent) / average)` when the projection exceeds the budget; else null. **(test)** |
 | Afford check | `affordCheck(amount, left, spentToday, daysLeft)`: within today's limit / over today (shows tomorrow's new limit) / more than the month has left; `daysOfLimit = amount / today's allowance`. **(test)** |
 | Streak | Days in a row, ending yesterday, with spend ≤ `budget / daysInMonth`. **(test)** |
+
+## 4d. Variable income
+
+| Rule | Definition |
+|------|------------|
+| `extraIn(month)` | `extraMinor` when `extraEveryMonths > 0`, month ≥ `extraStartMonth` and the month gap is a multiple of `extraEveryMonths`; else 0. **(test)** |
+| `expectedIn(month)` | `income_override` for that month if set, else `amountMinor + extraIn(month)`. Used by the month summary and by pay cycles (a cycle belongs to the month its payday falls in). **(test)** |
+
+## 4e. Vault growth (D25)
+
+| Rule | Definition |
+|------|------------|
+| Value on a date | Lump sum from `startEpochDay` + each `monthlyDepositMinor` from its monthly anniversary, each grown `(1 + r/m)^periods` for whole compounding periods then simple interest `r × days / 365` for the rest; stops at `maturityEpochDay`. **(test)** |
+| Invested | Lump sum + deposits made so far; interest earned = value − invested. **(test)** |
+| Net worth | Uses value on today for every item. |
 
 ## 5. Settings (DataStore)
 

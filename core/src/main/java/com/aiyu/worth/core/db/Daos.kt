@@ -88,6 +88,37 @@ interface VaultDao {
     @Query("SELECT * FROM vault_item ORDER BY type, createdAt")
     fun observeAll(): Flow<List<VaultItem>>
 
+    @Query("SELECT * FROM vault_value ORDER BY itemId, epochDay")
+    fun observeValues(): Flow<List<VaultValue>>
+
+    @Query("SELECT * FROM vault_item WHERE id = :id") suspend fun get(id: Long): VaultItem?
+    @Query("SELECT * FROM vault_value WHERE itemId = :id") suspend fun valuesOf(id: Long): List<VaultValue>
+
     @Upsert suspend fun upsert(item: VaultItem): Long
     @Delete suspend fun delete(item: VaultItem)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertValue(value: VaultValue)
+    @Insert suspend fun insertValues(values: List<VaultValue>)
+
+    /** Save and, when the hand-set value changed (or the item is new), log it for today; one transaction. */
+    @Transaction
+    suspend fun save(item: VaultItem, today: Long): Long {
+        val before = if (item.id != 0L) get(item.id) else null
+        val id = upsert(item).let { if (item.id != 0L) item.id else it }
+        if (!item.grows && (before == null || before.amountMinor != item.amountMinor)) insertValue(VaultValue(itemId = id, epochDay = today, amountMinor = item.amountMinor))
+        return id
+    }
+
+    /** Undo of a delete: the item and its value log come back under a new id (CASCADE removed the log). */
+    @Transaction
+    suspend fun restore(item: VaultItem, values: List<VaultValue>) {
+        val id = upsert(item.copy(id = 0))
+        insertValues(values.map { it.copy(id = 0, itemId = id) })
+    }
+}
+
+@Dao
+interface IncomeOverrideDao {
+    @Query("SELECT * FROM income_override") fun observeAll(): Flow<List<IncomeOverride>>
+    @Upsert suspend fun upsert(o: IncomeOverride)
+    @Query("DELETE FROM income_override WHERE sourceId = :sourceId AND month = :month") suspend fun delete(sourceId: Long, month: Int)
 }

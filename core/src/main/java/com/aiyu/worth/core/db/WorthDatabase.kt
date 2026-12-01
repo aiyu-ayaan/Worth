@@ -5,6 +5,8 @@ import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,10 +15,10 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @Database(
-    entities = [IncomeSource::class, IncomeEntry::class, Loan::class, EmiPayment::class, Category::class, Expense::class, Budget::class, VaultItem::class],
-    version = 2,
+    entities = [IncomeSource::class, IncomeEntry::class, Loan::class, EmiPayment::class, Category::class, Expense::class, Budget::class, VaultItem::class, VaultValue::class, IncomeOverride::class],
+    version = 3,
     // Additive changes only; never fallbackToDestructiveMigration (records are the user's money history).
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = Migration2To3::class)],
     exportSchema = true,
 )
 abstract class WorthDatabase : RoomDatabase() {
@@ -24,6 +26,14 @@ abstract class WorthDatabase : RoomDatabase() {
     abstract fun loanDao(): LoanDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun vaultDao(): VaultDao
+    abstract fun incomeOverrideDao(): IncomeOverrideDao
+}
+
+/** v3 adds vault value history: start every existing holding's log with its current value, so no chart starts empty. */
+class Migration2To3 : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL("INSERT OR IGNORE INTO vault_value (itemId, epochDay, amountMinor) SELECT id, updatedAt / 86400000, amountMinor FROM vault_item")
+    }
 }
 
 @Module
@@ -37,4 +47,5 @@ object DatabaseModule {
     @Provides fun loanDao(db: WorthDatabase) = db.loanDao()
     @Provides fun expenseDao(db: WorthDatabase) = db.expenseDao()
     @Provides fun vaultDao(db: WorthDatabase) = db.vaultDao()
+    @Provides fun incomeOverrideDao(db: WorthDatabase) = db.incomeOverrideDao()
 }

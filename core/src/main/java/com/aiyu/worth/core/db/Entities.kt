@@ -1,5 +1,6 @@
 package com.aiyu.worth.core.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -10,6 +11,8 @@ enum class Recurrence { MONTHLY, ONE_TIME }
 enum class LoanType { HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER }
 enum class PayMethod { UPI, CARD, CASH, BANK, OTHER }
 /** Persisted by name: never rename an entry. */
+/** How often interest is added (FD / RD). Persisted by name. */
+enum class Compounding(val perYear: Int) { MONTHLY(12), QUARTERLY(4), HALF_YEARLY(2), YEARLY(1) }
 enum class VaultType { SAVINGS, DEPOSIT, INVESTMENT, RETIREMENT, GOLD, CASH, PROPERTY, OTHER }
 
 /** Expected income. ONE_TIME sources use [startEpochDay] as their date. */
@@ -26,6 +29,22 @@ data class IncomeSource(
     val toneKey: String,
     val archived: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Regular extra pay (bonus, quarterly variable pay): [extraMinor] every [extraEveryMonths] months from [extraStartMonth] (yyyymm). 0 = none. */
+    @ColumnInfo(defaultValue = "0") val extraMinor: Long = 0,
+    @ColumnInfo(defaultValue = "0") val extraEveryMonths: Int = 0,
+    val extraStartMonth: Int? = null,
+)
+
+/** The expected amount for one month, edited by hand ("this month I get ₹41,000"). Wins over amount + extra. */
+@Entity(
+    tableName = "income_override",
+    primaryKeys = ["sourceId", "month"],
+    foreignKeys = [ForeignKey(IncomeSource::class, ["id"], ["sourceId"], onDelete = ForeignKey.CASCADE)],
+)
+data class IncomeOverride(
+    val sourceId: Long,
+    val month: Int,
+    val amountMinor: Long,
 )
 
 /** Money actually credited to the account. */
@@ -126,7 +145,11 @@ data class Budget(
     val monthlyLimitMinor: Long,
 )
 
-/** Something the user owns, at its current value (D23). Value is edited in place; no history (shortcut, add a value log if trends are wanted). */
+/**
+ * Something the user owns (D23). Without [rateBps] the value is [amountMinor], edited by hand and logged in
+ * `vault_value`. With [rateBps] it grows (D25): [amountMinor] is the lump sum on [startEpochDay], plus
+ * [monthlyDepositMinor] on each monthly anniversary (RD / SIP), compounded [compounding] until [maturityEpochDay].
+ */
 @Entity(tableName = "vault_item")
 data class VaultItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -137,4 +160,25 @@ data class VaultItem(
     val toneKey: String,
     val updatedAt: Long = System.currentTimeMillis(),
     val createdAt: Long = System.currentTimeMillis(),
+    val goalMinor: Long? = null,
+    val rateBps: Int? = null,
+    val compounding: Compounding? = null,
+    val startEpochDay: Long? = null,
+    val maturityEpochDay: Long? = null,
+    @ColumnInfo(defaultValue = "0") val monthlyDepositMinor: Long = 0,
+) {
+    val grows: Boolean get() = rateBps != null && startEpochDay != null
+}
+
+/** Value log of a hand-valued vault item; one row per day (a second update the same day replaces it). */
+@Entity(
+    tableName = "vault_value",
+    foreignKeys = [ForeignKey(VaultItem::class, ["id"], ["itemId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index(value = ["itemId", "epochDay"], unique = true)],
+)
+data class VaultValue(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val itemId: Long,
+    val epochDay: Long,
+    val amountMinor: Long,
 )

@@ -8,6 +8,8 @@ import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.LoanType
 import com.aiyu.worth.core.db.PayMethod
 import com.aiyu.worth.core.db.Recurrence
+import com.aiyu.worth.core.db.Compounding
+import com.aiyu.worth.core.db.IncomeOverride
 import com.aiyu.worth.core.db.VaultItem
 import com.aiyu.worth.core.db.VaultType
 import java.time.LocalDate
@@ -127,6 +129,47 @@ class MoneyMathTest {
         val overMonth = affordCheck(amount = 40_000_00, left = 31_000_00, spentToday = 0, daysLeft = 31)
         assertEquals(AffordVerdict.OVER_MONTH, overMonth.verdict)
         assertEquals(-9_000_00L, overMonth.monthLeftAfter)
+    }
+
+    @Test fun extraPayEveryThreeMonthsAndOverride() {
+        val salary = IncomeSource(id = 1, name = "S", type = IncomeType.SALARY, amountMinor = 34_000_00, recurrence = Recurrence.MONTHLY, payDay = 1,
+            startEpochDay = LocalDate.of(2026, 1, 1).toEpochDay(), toneKey = "GREEN", extraMinor = 6_000_00, extraEveryMonths = 3, extraStartMonth = 202603)
+        assertEquals(0L, salary.extraIn(202602))
+        assertEquals(6_000_00L, salary.extraIn(202603))
+        assertEquals(0L, salary.extraIn(202605))
+        assertEquals(6_000_00L, salary.extraIn(202606))
+        assertEquals(6_000_00L, salary.extraIn(202703)) // across a year
+        assertEquals(40_000_00L, expectedIncome(listOf(salary), LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30)))
+        val ov = listOf(IncomeOverride(sourceId = 1, month = 202606, amountMinor = 41_500_00))
+        assertEquals(41_500_00L, expectedIncome(listOf(salary), LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30), ov))
+        val cycle = incomeCycle(salary, LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 10), emptyList(), emptyList(), emptyList(), emptyList(), ov)
+        assertEquals(41_500_00L, cycle.expected)
+        assertTrue(cycle.isOverridden)
+        assertEquals(6_000_00L, incomeCycle(salary, LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 10), emptyList(), emptyList(), emptyList(), emptyList()).extra)
+    }
+
+    @Test fun fixedDepositCompoundsQuarterlyAndStopsAtMaturity() {
+        val start = LocalDate.of(2026, 1, 1)
+        val fd = VaultItem(name = "FD", type = VaultType.DEPOSIT, amountMinor = 1_00_000_00, toneKey = "TEAL", rateBps = 700,
+            compounding = Compounding.QUARTERLY, startEpochDay = start.toEpochDay(), maturityEpochDay = start.plusYears(1).toEpochDay())
+        // 1,00,000 × 1.0175^4 = 1,07,185.90
+        assertEquals(1_07_185_90L, vaultValueOn(fd, start.plusYears(1)))
+        assertEquals(1_07_185_90L, vaultValueOn(fd, start.plusYears(3))) // frozen after maturity
+        assertEquals(1_00_000_00L, vaultValueOn(fd, start))
+        assertEquals(0L, vaultValueOn(fd, start.minusDays(1)))
+        // Half a quarter in: simple interest on the days after the last full period.
+        assertTrue(vaultValueOn(fd, start.plusDays(45)) in 1_00_800_00L..1_00_900_00L)
+    }
+
+    @Test fun recurringDepositAddsEachMonth() {
+        val start = LocalDate.of(2026, 1, 1)
+        val rd = VaultItem(name = "RD", type = VaultType.DEPOSIT, amountMinor = 0, toneKey = "TEAL", rateBps = 1200,
+            compounding = Compounding.MONTHLY, startEpochDay = start.toEpochDay(), monthlyDepositMinor = 1_000_00)
+        // Deposits on 1 Feb (one month of 1 % interest by 1 Mar) and 1 Mar (none yet): 1,010 + 1,000.
+        assertEquals(2_010_00L, vaultValueOn(rd, LocalDate.of(2026, 3, 1)))
+        assertEquals(2_000_00L, vaultInvestedOn(rd, LocalDate.of(2026, 3, 1)))
+        // Hand-valued items are what the user typed.
+        assertEquals(5_00L, vaultValueOn(VaultItem(name = "C", type = VaultType.CASH, amountMinor = 5_00, toneKey = "LIME"), start))
     }
 
     private fun loan(id: Long, emi: Long, linked: Long?, auto: Boolean = true) = Loan(id = id, name = "L$id", type = LoanType.PERSONAL, principalMinor = emi * 10, annualRateBps = 0, tenureMonths = 10, firstEmiEpochDay = LocalDate.of(2026, 11, 5).toEpochDay(), emiDay = 5, emiMinor = emi, linkedIncomeId = linked, autoDebit = auto, toneKey = "INDIGO")

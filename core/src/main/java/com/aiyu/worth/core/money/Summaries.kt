@@ -6,7 +6,12 @@ import com.aiyu.worth.core.db.IncomeEntry
 import com.aiyu.worth.core.db.IncomeSource
 import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.Recurrence
+import com.aiyu.worth.core.db.Compounding
+import com.aiyu.worth.core.db.IncomeOverride
 import com.aiyu.worth.core.db.VaultItem
+import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -109,13 +114,27 @@ data class MonthSummary(
     val usedFraction: Float get() = if (income > 0) ((emiDue + spent).toFloat() / income).coerceAtLeast(0f) else 0f
 }
 
-fun expectedIncome(sources: List<IncomeSource>, from: LocalDate, to: LocalDate): Long = sources.filter { s ->
+/** Extra pay due in [month] (yyyymm): every [IncomeSource.extraEveryMonths] months from the start month (03 §4d). */
+fun IncomeSource.extraIn(month: Int): Long {
+    val start = extraStartMonth ?: return 0
+    if (extraEveryMonths <= 0 || extraMinor <= 0 || month < start) return 0
+    val a = MonthKey(start).yearMonth
+    val b = MonthKey(month).yearMonth
+    val gap = (b.year - a.year) * 12 + (b.monthValue - a.monthValue)
+    return if (gap % extraEveryMonths == 0) extraMinor else 0
+}
+
+/** Expected amount for [month]: a hand-set override wins, else the regular amount plus any extra due that month. */
+fun IncomeSource.expectedIn(month: Int, overrides: List<IncomeOverride>): Long =
+    overrides.firstOrNull { it.sourceId == id && it.month == month }?.amountMinor ?: (amountMinor + extraIn(month))
+
+fun expectedIncome(sources: List<IncomeSource>, from: LocalDate, to: LocalDate, overrides: List<IncomeOverride> = emptyList()): Long = sources.filter { s ->
     val start = LocalDate.ofEpochDay(s.startEpochDay)
     when (s.recurrence) {
         Recurrence.MONTHLY -> !start.isAfter(to) && (s.endEpochDay == null || s.endEpochDay >= from.toEpochDay())
         Recurrence.ONE_TIME -> !start.isBefore(from) && !start.isAfter(to)
     }
-}.sumOf { it.amountMinor }
+}.sumOf { if (it.recurrence == Recurrence.MONTHLY) it.expectedIn(MonthKey.of(from).value, overrides) else it.amountMinor }
 
 fun monthSummary(
     month: MonthKey,
@@ -125,6 +144,7 @@ fun monthSummary(
     loans: List<Loan>,
     payments: List<EmiPayment>,
     expenses: List<Expense>,
+    overrides: List<IncomeOverride> = emptyList(),
 ): MonthSummary {
     val inMonth = expenses.filter { it.month == month.value }
     val received = entries.filter { it.month == month.value }
@@ -136,7 +156,7 @@ fun monthSummary(
     return MonthSummary(
         month = month,
         incomeReceived = received.sumOf { it.amountMinor },
-        incomeExpected = expectedIncome(sources, month.firstDay, month.lastDay),
+        incomeExpected = expectedIncome(sources, month.firstDay, month.lastDay, overrides),
         incomeIsExpected = received.isEmpty(),
         emis = emisDueBetween(loans, payments, month.firstDay, month.lastDay, today),
         spent = inMonth.sumOf { it.amountMinor },
@@ -165,8 +185,13 @@ data class IncomeCycle(
     val timeFraction: Float,
     /** Today falls inside this cycle; pace only means something then. */
     val isCurrent: Boolean,
+    /** Regular amount + extra due this cycle, or the hand-set amount for this cycle's month. */
+    val expected: Long = source.amountMinor,
+    /** The hand-set amount is in use for this cycle. */
+    val isOverridden: Boolean = false,
 ) {
-    val expected: Long get() = source.amountMinor
+    /** Extra pay included in [expected] this cycle (0 when overridden or none due). */
+    val extra: Long get() = if (isOverridden) 0 else (expected - source.amountMinor).coerceAtLeast(0)
     val base: Long get() = credited ?: expected
     val emiTotal: Long get() = emis.sumOf { it.installment.amount }
     val left: Long get() = base - emiTotal - spent
@@ -184,6 +209,7 @@ fun incomeCycle(
     loans: List<Loan>,
     payments: List<EmiPayment>,
     expenses: List<Expense>,
+    overrides: List<IncomeOverride> = emptyList(),
 ): IncomeCycle {
     val range = payCycle(source.payDay, anyDayInCycle)
     val from = range.start
@@ -208,6 +234,9 @@ fun incomeCycle(
         daysLeft = daysLeft.toInt(),
         timeFraction = ((length - daysLeft).toFloat() / length).coerceIn(0f, 1f),
         isCurrent = !today.isBefore(from) && !today.isAfter(to),
+        // A cycle belongs to the month its payday falls in.
+        expected = source.expectedIn(MonthKey.of(from).value, overrides),
+        isOverridden = overrides.any { it.sourceId == source.id && it.month == MonthKey.of(from).value },
     )
 }
 
@@ -223,7 +252,7 @@ data class NetWorth(val assets: Long, val debt: Long) {
 /** Vault total minus the outstanding principal of every loan that is not closed (03-DATA-MODEL.md §4b). */
 fun netWorth(vault: List<VaultItem>, loans: List<Loan>, payments: List<EmiPayment>, today: LocalDate): NetWorth =
     NetWorth(
-        assets = vault.sumOf { it.amountMinor },
+        assets = vault.sumOf { vaultValueOn(it, today) },
         debt = loans.map { loanStatus(it, payments, today) }.filterNot { it.isClosed }.sumOf { it.outstanding },
     )
 
@@ -313,4 +342,47 @@ fun affordCheck(amount: Long, left: Long, spentToday: Long, daysLeft: Int): Affo
         monthLeftAfter = monthAfter,
         daysOfLimit = if (now.allowance > 0) amount.toFloat() / now.allowance else null,
     )
+}
+
+/**
+ * Value of a vault item on [on] (03 §4e). Hand-valued items: [VaultItem.amountMinor]. Growing items (D25): the lump
+ * sum from the start date plus each monthly deposit from its own date, compounded [VaultItem.compounding] times a year
+ * for whole periods and simple interest for the days after the last period, frozen at maturity. Indian banks quote
+ * FDs this way (quarterly compounding).
+ */
+fun vaultValueOn(item: VaultItem, on: LocalDate): Long {
+    if (!item.grows) return item.amountMinor
+    val start = LocalDate.ofEpochDay(item.startEpochDay!!)
+    val end = item.maturityEpochDay?.let { minOf(on, LocalDate.ofEpochDay(it)) } ?: on
+    if (end.isBefore(start)) return 0
+    val rate = item.rateBps!!
+    val per = (item.compounding ?: Compounding.QUARTERLY).perYear
+    var total = grow(item.amountMinor, rate, per, start, end)
+    if (item.monthlyDepositMinor > 0) {
+        var k = 1L
+        while (!start.plusMonths(k).isAfter(end)) { total += grow(item.monthlyDepositMinor, rate, per, start.plusMonths(k), end); k++ }
+    }
+    return total
+}
+
+/** Money paid in so far: lump sum + deposits made up to [on] (for "interest earned = value − invested"). */
+fun vaultInvestedOn(item: VaultItem, on: LocalDate): Long {
+    if (!item.grows) return item.amountMinor
+    val start = LocalDate.ofEpochDay(item.startEpochDay!!)
+    val end = item.maturityEpochDay?.let { minOf(on, LocalDate.ofEpochDay(it)) } ?: on
+    if (end.isBefore(start)) return 0
+    return item.amountMinor + item.monthlyDepositMinor * ChronoUnit.MONTHS.between(start, end)
+}
+
+private fun grow(principal: Long, rateBps: Int, perYear: Int, from: LocalDate, to: LocalDate): Long {
+    if (principal == 0L) return 0
+    val mc = MathContext.DECIMAL64
+    val r = BigDecimal(rateBps).divide(BigDecimal(10_000), mc)
+    val monthsPer = 12 / perYear
+    val periods = (ChronoUnit.MONTHS.between(from, to) / monthsPer).toInt()
+    val afterPeriods = from.plusMonths(periods.toLong() * monthsPer)
+    val days = ChronoUnit.DAYS.between(afterPeriods, to)
+    val compounded = BigDecimal.ONE.add(r.divide(BigDecimal(perYear), mc)).pow(periods, mc)
+    val simple = BigDecimal.ONE.add(r.multiply(BigDecimal(days)).divide(BigDecimal(365), mc))
+    return BigDecimal(principal).multiply(compounded, mc).multiply(simple, mc).setScale(0, RoundingMode.HALF_UP).toLong()
 }
