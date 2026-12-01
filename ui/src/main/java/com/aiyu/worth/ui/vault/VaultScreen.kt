@@ -1,5 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) // fillMaxRowHeight
+
 package com.aiyu.worth.ui.vault
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.FlowRow
+import com.aiyu.worth.ui.components.isTightWidth
 import com.aiyu.worth.core.money.loanStatus
 import com.aiyu.worth.ui.components.sharedBoundsOrSelf
 import com.aiyu.worth.ui.components.SharedKeys
@@ -16,10 +21,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -136,9 +139,14 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, loansInVault: Boolean, onOpen:
                         MoneyText(worth.net, style = MaterialTheme.typography.displayMediumEmphasized, color = if (worth.net < 0) c.error else c.primary)
                         Text(stringResource(R.string.vault_net_worth_hint), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                         if (worth.excluded > 0) Text(pluralStringResource(R.plurals.vault_loans_excluded, worth.excluded, worth.excluded), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                            Figure(stringResource(R.string.vault_you_own), (if (worth.assets > 0) "+" else "") + money.whole(worth.assets), Modifier.weight(1f), onClick = null)
-                            Figure(stringResource(R.string.vault_you_owe), money.negative(worth.debt), Modifier.weight(1f), onClick = onOpenLoans)
+                        val tight = isTightWidth()
+                        FlowRow(
+                            Modifier.fillMaxWidth().padding(top = Dimens.md), maxItemsInEachRow = if (tight) 1 else 2,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.sm), verticalArrangement = Arrangement.spacedBy(Dimens.sm),
+                        ) {
+                            val figure = if (tight) Modifier.weight(1f) else Modifier.weight(1f).fillMaxRowHeight()
+                            Figure(stringResource(R.string.vault_you_own), (if (worth.assets > 0) "+" else "") + money.whole(worth.assets), figure, onClick = null)
+                            Figure(stringResource(R.string.vault_you_owe), money.negative(worth.debt), figure, onClick = onOpenLoans)
                         }
                     }
                 }
@@ -182,7 +190,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, loansInVault: Boolean, onOpen:
                     val shape = groupedShape(i, list.size)
                     val updated = Instant.ofEpochMilli(item.updatedAt).atZone(ZoneId.systemDefault()).toLocalDate()
                     ListItem(
-                        headlineContent = { Text(item.name, maxLines = 1) },
+                        headlineContent = { Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
                             Text(
                                 listOfNotNull(
@@ -226,14 +234,14 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, loansInVault: Boolean, onOpen:
 private fun Figure(label: String, value: String, modifier: Modifier, onClick: (() -> Unit)?) {
     val c = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxHeight().clip(MaterialTheme.shapes.large).background(c.surfaceContainerHighest)
+        modifier.clip(MaterialTheme.shapes.large).background(c.surfaceContainerHighest)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(Dimens.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 2)
-            Text(value, style = MaterialTheme.typography.titleMedium.tabular(), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
+            Text(value, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium.tabular(), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
         }
         if (onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = c.onSurfaceVariant)
     }

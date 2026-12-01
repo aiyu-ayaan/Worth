@@ -1,5 +1,9 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) // fillMaxRowHeight
+
 package com.aiyu.worth.ui.expenses
 
+import androidx.compose.foundation.layout.FlowRow
+import com.aiyu.worth.ui.components.isTightWidth
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import com.aiyu.worth.ui.components.committedLabel
 import com.aiyu.worth.ui.components.LocalToday
@@ -21,8 +25,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.AccountBalance
@@ -301,11 +303,17 @@ private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary, control: Contro
             LinearWavyProgressIndicator(progress = { s.usedFraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.xs))
             Text(stringResource(R.string.money_month_used, (s.usedFraction * 100).toInt()), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
             // Equal-height tiles; meaning from icon + sign + label, the tone only accents (hard rule 3).
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+            val tight = isTightWidth()
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = Dimens.sm), maxItemsInEachRow = if (tight) 1 else 3,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.sm), verticalArrangement = Arrangement.spacedBy(Dimens.sm),
+            ) {
+                // Side by side the tiles share the tallest height; stacked, each keeps its own, or the amount shrinks.
+                val tile = if (tight) Modifier.weight(1f) else Modifier.weight(1f).fillMaxRowHeight()
                 Tile(Icons.Rounded.Payments, MoneyTones.income, stringResource(R.string.money_income), "+" + money.whole(s.income),
-                    if (s.incomeIsExpected) stringResource(R.string.common_expected) else null, Modifier.weight(1f))
-                Tile(Icons.Rounded.AccountBalance, MoneyTones.emi, committedLabel(s.subscriptions), money.negative(s.committed), null, Modifier.weight(1f))
-                Tile(ReceiptIcon, MoneyTones.spend, stringResource(R.string.money_spent), money.negative(s.spent), null, Modifier.weight(1f))
+                    if (s.incomeIsExpected) stringResource(R.string.common_expected) else null, tile)
+                Tile(Icons.Rounded.AccountBalance, MoneyTones.emi, committedLabel(s.subscriptions), money.negative(s.committed), null, tile)
+                Tile(ReceiptIcon, MoneyTones.spend, stringResource(R.string.money_spent), money.negative(s.spent), null, tile)
             }
         }
     }
@@ -363,14 +371,14 @@ private fun Signal(icon: androidx.compose.ui.graphics.vector.ImageVector, text: 
 private fun Tile(icon: androidx.compose.ui.graphics.vector.ImageVector, tone: com.aiyu.worth.ui.theme.Tone, label: String, value: String, note: String?, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
     Column(
-        modifier.fillMaxHeight().clip(MaterialTheme.shapes.large).background(c.surfaceContainerHighest).padding(Dimens.md),
+        modifier.clip(MaterialTheme.shapes.large).background(c.surfaceContainerHighest).padding(Dimens.md),
         verticalArrangement = Arrangement.spacedBy(Dimens.xs),
     ) {
         Box(Modifier.size(28.dp).background(tone.container, CircleShape), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(16.dp))
         }
         Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 1)
-        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = c.onSurface, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
+        Text(value, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium.tabular(), color = c.onSurface, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
         if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, maxLines = 1)
     }
 }

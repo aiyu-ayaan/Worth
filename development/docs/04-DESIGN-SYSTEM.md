@@ -153,7 +153,9 @@ Same component and rules as the siblings:
 ## 7a. Narrow screens
 
 Layouts must hold at 320 dp wide and at 1.5 font scale: amounts shrink (`MoneyText` auto-sizes on one line), chip
-rows scroll sideways, and the floating pill drops the selected label below 336 dp of content width.
+rows scroll sideways, and the floating pill drops the selected label below 336 dp of content width. Figures that sit
+side by side (month tiles, Vault totals, Insights legends and figures) stack when `isTightWidth()` is true: under
+300 dp of width per unit of font scale. A section header's action drops below a title it does not fit beside.
 
 Text fields for names, lenders and notes use `KeyboardCapitalization.Sentences`, so the soft keyboard starts with a
 capital letter.

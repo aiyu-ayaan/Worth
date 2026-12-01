@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.components
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.sp
@@ -65,11 +66,20 @@ fun groupedShape(index: Int, count: Int): RoundedCornerShape {
 
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(top = Dimens.lg, bottom = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = Dimens.xs))
+    // The action drops under the title when both do not fit one line, so the title never breaks mid-word.
+    FlowRow(
+        modifier.fillMaxWidth().padding(top = Dimens.lg, bottom = Dimens.sm),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = Dimens.xs))
         action?.invoke()
     }
 }
+
+/** Too narrow for figures side by side: under 300 dp of width per unit of font scale (04-DESIGN-SYSTEM.md §7a). */
+@Composable
+fun isTightWidth(): Boolean = LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 300f }
 
 /** Icon in a cookie shape with a fixed tone (category, loan, income). */
 @Composable
