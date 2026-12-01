@@ -80,7 +80,7 @@ D31, D32. Narrow-screen rules: [`04-DESIGN-SYSTEM.md`](04-DESIGN-SYSTEM.md) §7a
 2. Push the branch and open a pull request to `master`. Do not add a `!alpha` / `!fix` / `!feat` marker unless a
    release is wanted (D30).
 3. Tick the scope boxes on #22–#25 and close them with `Closes #N` once pushed and verified.
-4. `docs/navigation-graph.svg` and `docs/architecture.svg` (used by the README) were not regenerated.
+4. Done: `docs/navigation-graph.svg`, `docs/architecture.svg` and the README show schema v4 and the new sheets.
 
 ## 6. Emulator notes
 

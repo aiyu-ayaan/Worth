@@ -27,9 +27,10 @@ Worth is a private, salary-anchored personal finance tracker for Android. Each i
 
 - **Salary-anchored cash flow**: Track income sources (`SALARY`, `FREELANCE`, `RENTAL`, `INTEREST`, `OTHER`) as monthly or one-time entries, with pay-cycle tracking, regular extra-pay intervals, per-month expected overrides, and actual received amounts.
 - **Linked loans & EMIs**: Model loans (`HOME`, `VEHICLE`, `PERSONAL`, `EDUCATION`, `CONSUMER`, `GOLD`, `CREDIT_CARD`, `OTHER`) with automatic EMI calculation (`EmiCalculator`), bank-EMI override, full amortization schedules, installment paid/unpaid toggles, auto-close on payoff, and bidirectional income linking (`LinkEmisSheet` / `PaidFromSheet`).
+- **Subscriptions**: Recurring charges with their own cycle, cancel and restart; they count as fixed costs in money left and can be listed on a Vault holding.
 - **Daily spending control & pace**: Fixed daily allowance ("Left for today"), automatic tomorrow-limit adjustment when overspent, month-end run-out forecast, under-limit streak, and a **"Can I afford this?"** pre-purchase check (`AffordSheet`) that can log the spend directly.
 - **Quick-add expenses**: Keypad-first bottom sheet (`ExpenseSheet`) with category chips, paid-from income source, date, and payment method (`UPI`, `CARD`, `CASH`, `BANK`, `OTHER`), grouped by day with swipe-to-delete and undo.
-- **Net worth Vault**: Track savings, deposits, investments, retirement, gold, cash, and property (`VaultItem`), interest-earning compounding (`MONTHLY`, `QUARTERLY`, `HALF_YEARLY`, `YEARLY`), value history logs (`VaultValue`), savings goals, and live net worth (`vault − outstanding debt`).
+- **Net worth Vault**: Track savings, deposits, investments, retirement, gold, cash, and property (`VaultItem`), interest-earning compounding (`MONTHLY`, `QUARTERLY`, `HALF_YEARLY`, `YEARLY`), value history logs (`VaultValue`), savings goals, and live net worth (`vault − outstanding debt`, counting only the loans you choose to subtract).
 - **Insights & interactive charts**: Month flow stacked breakdown, 6-month income vs. spend bars, category donut, spending pace burn-up with projection and run-out marker, EMI load gauge, and tap/drag chart tooltips with accessibility summaries.
 - **App lock**: Fingerprint with phone pattern / PIN fallback on every open; content is hidden from screenshots and Recents.
 - **Animated welcome**: A landing and a four-page walkthrough of why the app helps, shown once.
@@ -50,8 +51,8 @@ Worth uses type-safe Navigation Compose (`@Serializable` routes in [`Routes.kt`]
 |---|---|
 | **Expenses** *(Start)* | Month switcher, hero card (safe to spend today, left, income/EMI/spent tiles), upcoming EMI strip, FAB menu, day-grouped expenses, `ExpenseSheet`, `AffordSheet` |
 | **Income** | Bento overview of monthly cash flow, income sources with split bars, `IncomeSheet`, and `IncomeDetailRoute` with pay-cycle breakdown and `LinkEmisSheet` |
-| **Loans** | Active and closed loans, total outstanding and monthly EMI, `AddLoanRoute` with live EMI preview, `LoanDetailRoute` with amortization schedule, and `PaidFromSheet` |
-| **Vault** | Net worth hero, breakdown by holding kind, `VaultSheet`, and `VaultItemRoute` with value history chart and savings goal progress |
+| **Loans** | Active and closed loans, total outstanding and monthly EMI, `AddLoanRoute` with live EMI preview, `LoanDetailRoute` with amortization schedule, and `PaidFromSheet`; a Subscriptions tab with `SubscriptionSheet` |
+| **Vault** | Net worth hero, breakdown by holding kind, `VaultSheet`, and `VaultItemRoute` with value history chart, savings goal progress and linked loans and subscriptions (`VaultLinkSheet`) |
 | **Insights** | Month flow, spending pace burn-up, 6-month income vs. spend bars, category donut, EMI load gauge, and entry point to `SettingsRoute` |
 | **Settings & About** | Theme mode, dynamic color, currency (default `INR`), daily reminder, update channel (`UpdateRoute`), `AboutRoute`, and `AcknowledgementsRoute` |
 
@@ -65,7 +66,7 @@ Worth is organized into three Gradle modules with a strict dependency rule (`:ap
 
 - **`:app`** (`com.aiyu.worth`): `WorthApplication` (`@HiltAndroidApp`), `MainActivity` (edge-to-edge, animated splash screen), `UpdateInstallReceiver`, and Android manifest.
 - **`:ui`** (`com.aiyu.worth.ui`): Jetpack Compose screens, Material 3 Expressive theme (`WorthTheme`, `MoneyTones`, `Dimens`), `AppViewModel`, `UpdateViewModel`, custom canvas charts, `DailyReminder`, and **all `strings.xml` resources** (enforced at build time by the `checkStringsOnlyInUi` Gradle task in [`build.gradle.kts`](build.gradle.kts)).
-- **`:core`** (`com.aiyu.worth.core`): Room database (`WorthDatabase` v3 with 10 entities: `income_source`, `income_override`, `income_entry`, `loan`, `emi_payment`, `category`, `expense`, `budget`, `vault_item`, `vault_value`), `WorthRepository`, `SettingsRepository` (DataStore), pure Kotlin money/EMI math (`EmiCalculator`, `MonthKey`, `Summaries`), `GitHubProfile`, and `AppUpdater`.
+- **`:core`** (`com.aiyu.worth.core`): Room database (`WorthDatabase` v4 with 11 entities: `income_source`, `income_override`, `income_entry`, `loan`, `emi_payment`, `subscription`, `category`, `expense`, `budget`, `vault_item`, `vault_value`), `WorthRepository`, `SettingsRepository` (DataStore), pure Kotlin money/EMI math (`EmiCalculator`, `MonthKey`, `Summaries`), `GitHubProfile`, and `AppUpdater`.
 
 For a deeper dive into state ownership and lifecycle, see [`development/docs/02-ARCHITECTURE.md`](development/docs/02-ARCHITECTURE.md).
 
