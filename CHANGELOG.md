@@ -2,24 +2,24 @@
 
 ## [0.0.1-alpha.2](https://github.com/aiyu-ayaan/Worth/compare/v0.0.1-alpha.1...v0.0.1-alpha.2) (2026-12-01)
 
-### Other changes
+### Features
 
-* Subscriptions, Vault links, Material date picker and layout fixes
-* Keep figures side by side at 320 dp and record the checks
-* Toggle dynamic color from the whole row
-* Stack figures on narrow screens with large fonts
-* Use the Material 3 date picker and start the first EMI today
-* Merge loans and subscriptions into one filtered list
-* Space cards below loan tabs and capitalize text fields
-* Show subscriptions, Vault links and schema v4
-* Record loan, subscription and Vault link work and what is left
-* Fit narrow screens, landscape and large fonts
-* Link and unlink loans and subscriptions with holdings
-* Add subscription tab and count charges as fixed costs
-* Add schema v4 with subscriptions and vault links
-* Work out EMI, loan amount or tenure from the other two
-* Make expense, afford, paid-from and link sheets scroll
-* Mark the first alpha as released
+* Subscriptions: recurring charges with their own cycle, cancel and restart, counted in money left
+* Loans, EMIs and subscriptions in one list, with filters and a summary of the fixed cost each month
+* Vault: tie a loan to a holding or leave it out of net worth, and list subscriptions on a holding
+* Loan form works out the EMI, the loan amount or the tenure from the other two
+* Material 3 date picker everywhere; a new loan starts its first EMI today
+
+### Bug fixes
+
+* Add expense and other sheets scroll, so every field is reachable
+* Text fields start with a capital letter
+* Layouts hold on narrow screens, in landscape and at large font sizes
+* The whole Dynamic color row toggles the setting
+
+### Upgrading
+
+* The database moves to a new version and keeps your records
 
 ## 0.0.1-alpha.1 (2026-12-01)
 
