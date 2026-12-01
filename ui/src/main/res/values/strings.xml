@@ -197,6 +197,15 @@
     <string name="loan_use_bank_emi">Use the EMI from my bank</string>
     <string name="loan_bank_emi">EMI amount</string>
     <string name="loan_emi_too_low">EMI must be more than the first month\'s interest (%1$s)</string>
+    <string name="loan_calculate">Work out</string>
+    <string name="loan_calc_emi">EMI</string>
+    <string name="loan_calc_amount">Amount</string>
+    <string name="loan_calc_tenure">Tenure</string>
+    <string name="loan_emi_too_long">This EMI would take more than %1$d months</string>
+    <plurals name="loan_month_count">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
     <string name="loan_preview_emi">Monthly EMI</string>
     <string name="loan_preview_interest">Total interest</string>
     <string name="loan_preview_total">Total payable</string>

@@ -224,4 +224,21 @@ class MoneyMathTest {
         assertEquals(2, auto.paidCount)
         assertEquals(EmiState.UPCOMING, auto.next?.state)
     }
+
+    @Test fun principalAndTenureInvertTheEmi() {
+        for ((p, rate, n) in listOf(Triple(10_00_000_00L, 850, 240), Triple(5_00_000_00L, 1200, 60), Triple(60_000_00L, 0, 12), Triple(2_000_00L, 1400, 3))) {
+            val emi = EmiCalculator.emi(p, rate, n)
+            assertEquals(n, EmiCalculator.tenureFor(p, rate, emi))
+            val back = EmiCalculator.principalFor(emi, rate, n)
+            // The EMI is rounded to a whole unit, so the amount comes back within half a unit per month.
+            assertTrue("$back != $p", kotlin.math.abs(back - p) <= n * 50L + 50)
+            assertEquals(emi, EmiCalculator.emi(back, rate, n))
+        }
+    }
+
+    @Test fun tenureRoundsUpAndRejectsAnEmiThatNeverCloses() {
+        assertEquals(4, EmiCalculator.tenureFor(1_000_00L, 0, 300_00L))
+        assertNull(EmiCalculator.tenureFor(10_00_000_00L, 1200, 10_000_00L)) // exactly the first month's interest
+        assertNull(EmiCalculator.tenureFor(10_00_000_00L, 0, 1_000_00L)) // 1000 months
+    }
 }

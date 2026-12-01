@@ -150,7 +150,8 @@ animation). Undo snackbar after unlink and move.
 
 - **List**: header with total outstanding and total monthly EMI. Tabs: Active / Closed. Row: shaped icon, name,
   lender, EMI, "18 of 60 paid" + thin wavy progress.
-- **Add loan** (full screen): type chips, name, lender, principal, rate (%), tenure with a months/years segmented
+- **Add loan** (full screen): type chips, name, lender, a **Work out** segmented button (EMI / Amount / Tenure) that
+  decides which figure is calculated from the other two, principal, rate (%), tenure with a months/years segmented
   button, first EMI date, EMI day, **Paid from** row (sheet, §5a). The **live preview card** shows EMI, total
   interest, total payable and payoff month, animating on each change. "Use bank's EMI" switch reveals an
   override field. Validation errors sit under each field.

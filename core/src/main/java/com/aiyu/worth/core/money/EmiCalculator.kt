@@ -41,6 +41,33 @@ object EmiCalculator {
         return exact.divide(unit, 0, RoundingMode.HALF_UP).multiply(unit).toLong()
     }
 
+    /** Loan amount that [emi] repays over [tenureMonths], to a whole currency unit. */
+    fun principalFor(emi: Long, annualRateBps: Int, tenureMonths: Int, minorPerUnit: Long = 100): Long {
+        require(emi > 0 && tenureMonths in 1..MAX_TENURE && annualRateBps in 0..MAX_RATE_BPS)
+        if (annualRateBps == 0) return emi * tenureMonths
+        val r = monthlyRate(annualRateBps)
+        val pow = BigDecimal.ONE.add(r).pow(tenureMonths, MC)
+        val exact = BigDecimal(emi).multiply(pow.subtract(BigDecimal.ONE), MC).divide(r.multiply(pow, MC), MC)
+        val unit = BigDecimal(minorPerUnit)
+        return exact.divide(unit, 0, RoundingMode.HALF_UP).multiply(unit).toLong()
+    }
+
+    /**
+     * Fewest months whose standard EMI is at most [emi]; the schedule's last row absorbs the difference.
+     * Null when [emi] never covers the interest or needs more than [MAX_TENURE] months.
+     */
+    fun tenureFor(principal: Long, annualRateBps: Int, emi: Long, minorPerUnit: Long = 100): Int? {
+        if (principal <= 0 || emi <= firstInterest(principal, annualRateBps)) return null
+        if (emi(principal, annualRateBps, MAX_TENURE, minorPerUnit) > emi) return null
+        var low = 1
+        var high = MAX_TENURE
+        while (low < high) {
+            val mid = (low + high) / 2
+            if (emi(principal, annualRateBps, mid, minorPerUnit) <= emi) high = mid else low = mid + 1
+        }
+        return low
+    }
+
     /** Interest of the first installment; an EMI at or below it never closes the loan. */
     fun firstInterest(principal: Long, annualRateBps: Int): Long =
         BigDecimal(principal).multiply(monthlyRate(annualRateBps), MC).setScale(0, RoundingMode.HALF_UP).toLong()

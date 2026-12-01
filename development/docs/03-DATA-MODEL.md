@@ -62,6 +62,15 @@ Computed in `BigDecimal` with `MathContext.DECIMAL128`, rounded once at the end.
 - Validation: `P > 0`, `0 ≤ rate ≤ 60 %`, `1 ≤ n ≤ 480`. Reject an override smaller than the first month's
   interest (the loan would never close). **(test)**
 
+### Working out the amount or the tenure
+The form takes any two of EMI, loan amount and tenure (the rate is always entered).
+- Amount from EMI: `P = EMI · ((1+r)^n − 1) / (r · (1+r)^n)`, rounded HALF_UP to the whole unit; `r = 0` gives
+  `EMI · n`. **(test)**
+- Tenure from EMI: the fewest months whose standard EMI is at most the typed one, so the last installment absorbs
+  the difference. No answer when the EMI does not exceed the first month's interest or needs over 480 months.
+  **(test)**
+- A typed EMI that differs from the formula is stored as an override (`emiOverridden`).
+
 ### Amortization schedule
 For `k = 1..n`: `interest_k = round_half_up(balance · r)` (minor units), `principal_k = EMI − interest_k`,
 `balance -= principal_k`. The **last row** pays the remaining balance plus its interest, so the final balance is
