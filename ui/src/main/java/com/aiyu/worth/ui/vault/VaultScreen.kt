@@ -88,6 +88,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
     val worth = remember(today, ledger) { netWorth(ledger.vault, ledger.loans, ledger.payments, today) }
     val byType = remember(today, ledger) { ledger.vault.groupBy { it.type }.toSortedMap() }
     val bottom = LocalBottomBarInsets.current.content
+    val fabBottom = LocalBottomBarInsets.current.fab
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val deletedLabel = stringResource(R.string.vault_deleted)
@@ -109,7 +110,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
                 icon = { Icon(Icons.Rounded.Add, null) },
                 text = { Text(stringResource(R.string.vault_add)) },
                 // The alpha ExtendedFAB does not expose its text to accessibility; label it explicitly (as Income, Loans).
-                modifier = Modifier.padding(bottom = bottom).semantics { contentDescription = addLabel },
+                modifier = Modifier.padding(bottom = fabBottom).semantics { contentDescription = addLabel },
             )
         },
     ) { padding ->

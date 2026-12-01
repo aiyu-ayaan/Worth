@@ -194,6 +194,8 @@ backup JSON, restore JSON, erase all data with a typed confirmation), About.
   `restoreState`). Re-tapping the selected tab scrolls to the top and brings the pill back. Changing the month on
   Expenses or Insights starts the new month at the top. Tab top bars use `pinnedScrollBehavior`, so they tint
   when content scrolls under them.
+- **FABs follow the pill**: when the pill tucks away on scroll, tab FABs and the snackbar slide down with it
+  (same spatial spring); list padding stays put so content never jumps.
 
 - Edge-to-edge, insets through the `Scaffold` padding.
 - Predictive back on every screen (`android:enableOnBackInvokedCallback="true"`) and sheet dismiss.

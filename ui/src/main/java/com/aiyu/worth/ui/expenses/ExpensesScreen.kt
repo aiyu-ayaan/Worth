@@ -159,6 +159,7 @@ fun ExpensesScreen(
     val undoLabel = stringResource(R.string.common_undo)
     val haptics = LocalHapticFeedback.current
     val bottom = LocalBottomBarInsets.current.content
+    val fabBottom = LocalBottomBarInsets.current.fab
 
     fun delete(e: Expense) {
         vm.act { deleteExpense(e) }
@@ -178,7 +179,7 @@ fun ExpensesScreen(
                 visible = !isSharedTransitionRunning(),
                 open = fabOpen,
                 onToggle = { fabOpen = it },
-                bottom = bottom,
+                bottom = fabBottom,
                 onExpense = { fabOpen = false; adding = true },
                 onIncome = { fabOpen = false; addingIncome = true },
                 onLoan = { fabOpen = false; onAddLoan() },

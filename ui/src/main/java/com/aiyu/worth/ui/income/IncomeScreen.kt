@@ -91,6 +91,7 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
     val today = LocalToday.current
     var adding by rememberSaveable { mutableStateOf(false) }
     val bottom = LocalBottomBarInsets.current.content
+    val fabBottom = LocalBottomBarInsets.current.fab
     val month = MonthKey.of(today)
     val s = remember(today, ledger) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
     val upcoming = remember(today, ledger) { upcomingEmis(ledger.loans, ledger.payments, today, days = 31) }
@@ -113,7 +114,7 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
                 icon = { Icon(Icons.Rounded.Add, null) },
                 text = { Text(addLabel) },
                 // The alpha ExtendedFAB does not expose its text to accessibility; label it explicitly.
-                modifier = Modifier.padding(bottom = bottom).semantics { contentDescription = addLabel },
+                modifier = Modifier.padding(bottom = fabBottom).semantics { contentDescription = addLabel },
             )
         },
     ) { padding ->

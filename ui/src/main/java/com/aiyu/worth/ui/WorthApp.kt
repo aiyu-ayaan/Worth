@@ -3,6 +3,7 @@ package com.aiyu.worth.ui
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
@@ -153,8 +154,10 @@ fun WorthApp(onReady: () -> Unit) {
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
+        // FABs ride with the pill: same spatial spring as its slide, so the gap never changes.
+        val fabLift by animateDpAsState(if (onTab && !scrolledAway) pill else 0.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "fabLift")
         Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
-            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp), LocalSnackbar provides snackbar, LocalTabReselect provides reselect, LocalToday provides today) {
+            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp, fabLift), LocalSnackbar provides snackbar, LocalTabReselect provides reselect, LocalToday provides today) {
                 SharedTransitionLayout {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                         NavHost(
@@ -225,7 +228,7 @@ fun WorthApp(onReady: () -> Unit) {
                 )
             }
             // Above the pill and the FAB, and last in z-order so it gets touches first.
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = (if (onTab) pill else 0.dp) + 80.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = fabLift + 80.dp))
         }
     }
     }

@@ -67,6 +67,7 @@ fun LoansScreen(ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLin
     val (active, closed) = statuses.partition { !it.isClosed }
     val incomes = remember(today, ledger) { ledger.sources.associate { it.id to it.name } }
     val bottom = LocalBottomBarInsets.current.content
+    val fabBottom = LocalBottomBarInsets.current.fab
     val unlinked = active.count { it.loan.linkedIncomeId == null }
 
     val addLabel = stringResource(R.string.loan_add)
@@ -78,7 +79,7 @@ fun LoansScreen(ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLin
         topBar = { TopAppBar(title = { Text(stringResource(R.string.section_loans)) }, scrollBehavior = bar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Rounded.Add, null) }, text = { Text(stringResource(R.string.loan_add)) },
-                modifier = Modifier.padding(bottom = bottom).sharedBoundsOrSelf(SharedKeys.ADD_LOAN, MaterialTheme.shapes.large).semantics { contentDescription = addLabel })
+                modifier = Modifier.padding(bottom = fabBottom).sharedBoundsOrSelf(SharedKeys.ADD_LOAN, MaterialTheme.shapes.large).semantics { contentDescription = addLabel })
         },
     ) { padding ->
         LazyColumn(

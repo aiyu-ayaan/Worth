@@ -47,10 +47,15 @@ import com.aiyu.worth.ui.theme.Dimens
 import com.aiyu.worth.ui.theme.rememberReducedMotion
 
 /** Space the floating pill covers at the bottom; screens add it to their scroll padding (Rewire pattern). */
-class BottomBarInsets(content: Dp = 0.dp) {
+/**
+ * [content] = space the pill covers, for list padding (stays put while the pill hides, so lists never jump).
+ * [fab] = where FABs and the snackbar sit; animates down with the pill when it tucks away on scroll.
+ */
+class BottomBarInsets(content: Dp = 0.dp, fab: Dp = content) {
     val content: Dp = content.coerceAtLeast(0.dp)
-    override fun equals(other: Any?) = other is BottomBarInsets && other.content == content
-    override fun hashCode() = content.hashCode()
+    val fab: Dp = fab.coerceAtLeast(0.dp)
+    override fun equals(other: Any?) = other is BottomBarInsets && other.content == content && other.fab == fab
+    override fun hashCode() = 31 * content.hashCode() + fab.hashCode()
 }
 
 val LocalBottomBarInsets = compositionLocalOf { BottomBarInsets() }
