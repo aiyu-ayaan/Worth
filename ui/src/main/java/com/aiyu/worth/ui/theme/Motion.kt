@@ -9,6 +9,11 @@ import androidx.compose.ui.platform.LocalContext
 object WorthMotion {
     const val STAGGER_MILLIS = 30
     const val STAGGER_MAX_ITEMS = 10
+
+    /** Welcome story animations (D29): longer than component springs, so each scene can be read. */
+    const val LANDING_MILLIS = 1400
+    const val STORY_MILLIS = 1800
+    const val LOOP_MILLIS = 2600
 }
 
 /** True when the user turned animations off (Accessibility "Remove animations" / developer scale 0). */

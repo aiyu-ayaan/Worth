@@ -44,8 +44,9 @@ Design principles that follow:
 ## 3. MVP features
 
 ### Landing and onboarding
-- Animated landing (brand mark built from `MaterialShapes` that morphs), three-step feature walkthrough.
-- Setup: currency (default INR, picker for others), optional display name, first salary (skippable).
+- Animated landing (the "Keep" mark in a morphing `MaterialShapes` backdrop), four-page animated walkthrough of why
+  the app is needed (D29).
+- Setup (planned): currency (default INR, picker for others), optional display name, first salary (skippable).
 - Shown only on first run.
 
 ### Navigation

@@ -463,4 +463,25 @@
     <string name="chart_hint">Tap or drag the chart to see values.</string>
     <string name="insights_saved">Kept</string>
     <string name="insights_overspent">Short</string>
+
+    <!-- Welcome: landing and the reasons to use Worth (D29) -->
+    <string name="landing_tagline">Know what your salary is really worth.</string>
+    <string name="landing_start">Get started</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_finish">Start using Worth</string>
+    <string name="cd_onboarding_page">Page %1$d of %2$d</string>
+    <string name="onboarding_vanish_title">Where did the salary go?</string>
+    <string name="onboarding_vanish_body">It lands on payday. Auto-debits and small UPI spends add up, and by the 20th it is gone. Worth shows where, every day.</string>
+    <string name="onboarding_day">Day %1$d</string>
+    <string name="onboarding_emi_title">EMIs take their cut first</string>
+    <string name="onboarding_emi_body">Link each loan to the salary that pays it. You see what is really yours before you spend it.</string>
+    <string name="onboarding_emi_home">Home EMI</string>
+    <string name="onboarding_emi_car">Car EMI</string>
+    <string name="onboarding_emi_yours">Really yours</string>
+    <string name="onboarding_limit_title">One honest limit a day</string>
+    <string name="onboarding_limit_body">Worth tells you what you can spend today, and the date your money runs out if you do not slow down.</string>
+    <string name="onboarding_limit_pill">Runs out early</string>
+    <string name="onboarding_private_title">Yours, and only yours</string>
+    <string name="onboarding_private_body">No account, no ads, no tracking. Your money records stay on this phone.</string>
 </resources>

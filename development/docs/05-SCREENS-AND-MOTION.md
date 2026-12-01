@@ -9,32 +9,33 @@ Plurals use `<plurals>`; amounts and dates are format arguments (`%1$s`), never 
 
 ## 1. Landing (first run only)
 
-1. The brand mark scales in from 0.6 and morphs `Circle` → `Cookie12Sided`. The "Worth" wordmark fades up.
-   Tagline: "Know what your salary is really worth."
-2. "Get started" button (filled, large). The mark is a shared element (`worth-mark`) and travels to the
-   onboarding pager.
-3. Reduced motion: static mark, no morph.
+1. The shape behind the mark scales in from 0.6 and morphs `Circle` → `Cookie12Sided`, the coin drops into the
+   "Keep" pocket (D27), then the "Worth" wordmark and the tagline "Know what your salary is really worth." rise in.
+   The shape keeps turning slowly.
+2. "Get started" button (filled, large). The mark is a shared element (`worth-mark`) and travels to the pager header.
+3. Reduced motion: static finished picture, no morph or loop.
 
-## 2. Onboarding walkthrough
+## 2. Why you need Worth (walkthrough)
 
-`HorizontalPager`, 3 pages. Each has a morphing `MaterialShapes` illustration container (shapes change as the
-pager scrolls, progress tied to `pagerState.currentPageOffsetFraction`):
+`HorizontalPager`, 4 pages (D29). Behind each scene a `MaterialShapes` backdrop morphs and turns as the page is
+dragged; the scene has parallax and replays when its page becomes current.
 
-| Page | Title | Body |
-|------|-------|------|
-| 1 | Start from your salary | Add your salary once. Worth tracks it every month. |
-| 2 | Link every EMI | Attach your loans to the salary that pays them and see your real take-home. |
-| 3 | See where it goes | Log spends in two taps and read your month in one chart. |
+| Page | Title | Scene |
+|------|-------|-------|
+| 1 | Where did the salary go? | Salary ring drains from Day 1 to Day 20 while small spends pop out |
+| 2 | EMIs take their cut first | EMI bars take their share, then "Really yours" grows |
+| 3 | One honest limit a day | Spend line climbs, the projection crosses the budget, "Runs out early" pill |
+| 4 | Yours, and only yours | Fingerprint badge with rippling rings |
 
-Skip (text button) and Next / Continue (filled). Back gesture moves to the previous page.
+Skip (text button, jumps to page 4), page dots that follow the finger, Next / "Start using Worth" (filled). Back
+goes to the previous page, and from page 1 to the landing. Finishing sets `onboarded = true` and opens Expenses.
+It is shown once, also to installs that already hold data.
 
-## 3. Setup
+## 3. Setup (planned)
 
-- Currency: row showing the current choice (default from locale; INR when the region is IN), tap opens a picker
-  sheet with search.
+- Currency: row showing the current choice (default INR, D13), tap opens a picker sheet with search.
 - Name (optional): used in the Expenses month greeting.
 - First salary (optional card): name (default "Salary"), monthly amount, pay day. "Skip for now" is allowed.
-- Finish sets `onboarded = true` and opens the Expenses tab.
 
 ## 4. Navigation and month summary
 
@@ -230,7 +231,7 @@ backup JSON, restore JSON, erase all data with a typed confirmation), About.
 Run on an API 36 emulator (Pixel 8 profile) in light, dark and dynamic color, at font scale 1.0 and 1.5, and with
 animations off:
 
-1. Fresh install → landing → onboarding → setup with salary ₹1,20,000, pay day 1.
+1. Fresh install → landing → walkthrough → Expenses. Add salary ₹1,20,000, pay day 1.
 2. Add a home loan ₹30,00,000 @ 8.5 % / 240 months linked to salary → EMI ₹26,035; add a no-cost EMI ₹30,000 / 6
    linked to salary → ₹5,000.
 3. Salary detail shows 2 linked EMIs and take-home ₹88,965.

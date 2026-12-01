@@ -1,5 +1,11 @@
 package com.aiyu.worth.ui
 
+import com.aiyu.worth.ui.welcome.WelcomeScreen
+import com.aiyu.worth.core.settings.Settings
+import com.aiyu.worth.core.data.Ledger
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.Surface
+import androidx.compose.animation.core.Animatable
 import com.aiyu.worth.ui.about.AboutScreen
 import com.aiyu.worth.ui.about.AcknowledgementsScreen
 import com.aiyu.worth.ui.navigation.AboutRoute
@@ -130,187 +136,207 @@ fun WorthApp() {
     val money = remember(s.currencyCode) { MoneyFormat(s.currencyCode) }
 
     WorthTheme(darkTheme = dark, dynamicColor = s.dynamicColor) {
-    CompositionLocalProvider(LocalMoney provides money) {
-        val navController = rememberNavController()
-        val entry by navController.currentBackStackEntryAsState()
-        val current = entry?.destination
-        // The back stack is empty on the very first frame; treat it as the start tab so the pill and FAB do not
-        // start hidden and slide in on launch.
-        val tab = if (entry == null) Tab.Expenses else current.tab()
-        val onTab = tab != null
-        // Expenses and Insights look at the same month.
-        var monthValue by rememberSaveable { mutableIntStateOf(MonthKey.of(LocalDate.now()).value) }
-        val month = MonthKey(monthValue)
-
-        // The pill floats over content (no reserved strip). Scrolling down compacts it to an icon-only bar shifted
-        // closer to the bottom edge, scrolling up expands it back with the active label; lists keep expanded padding.
-        var scrolledAway by remember { mutableStateOf(false) }
-        val density = LocalDensity.current
-        LaunchedEffect(current, monthValue) { scrolledAway = false }
-        val scrollThresholdPx = with(density) { Dimens.sm.toPx() }
-        val hideOnScroll = remember(scrollThresholdPx) {
-            object : NestedScrollConnection {
-                var accum = 0f
-                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                    val dy = consumed.y
-                    if (dy == 0f) return Offset.Zero
-                    if (dy < 0f) {
-                        if (scrolledAway) { accum = 0f; return Offset.Zero }
-                        if (accum > 0f) accum = 0f
-                        accum += dy
-                        if (accum < -scrollThresholdPx) { scrolledAway = true; accum = 0f }
-                    } else {
-                        if (!scrolledAway) { accum = 0f; return Offset.Zero }
-                        if (accum < 0f) accum = 0f
-                        accum += dy
-                        if (accum > scrollThresholdPx) { scrolledAway = false; accum = 0f }
-                    }
-                    return Offset.Zero
-                }
+        CompositionLocalProvider(LocalMoney provides money) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                // Welcome sits outside the NavHost, so the tabs keep Expenses as their start destination (D29).
+                if (!s.onboarded) WelcomeScreen(onFinish = { vm.settings { setOnboarded() } })
+                else Reveal { WorthShell(vm, l, s) }
             }
         }
-        val snackbar = remember { SnackbarHostState() }
-        val reselect = remember { MutableSharedFlow<Tab>(extraBufferCapacity = 1) }
-        var today by remember { mutableStateOf(LocalDate.now()) }
-        LifecycleResumeEffect(Unit) {
-            LocalDate.now().let { if (it != today) today = it }
-            onPauseOrDispose { }
-        }
-        // Seeded with the pill's real expanded/compact heights (nav-bar inset + bottom margin + container padding + row)
-        // so the FAB and list padding are right on the first frame; onSizeChanged refines expanded height for huge fonts.
-        val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        var expandedPill by remember(navBar, density.fontScale) { mutableStateOf(navBar + FloatingNavBarSpec.ExpandedTotalHeight) }
-        val compactPill = navBar + FloatingNavBarSpec.CompactTotalHeight
-        // Starts visible: the pill is part of the first frame, not an entrance.
-        val pillVisible = remember { MutableTransitionState(true) }
-        val reduced = rememberReducedMotion()
-        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    }
+}
 
-        // FABs and snackbar ride with the pill: same spatial spring as its compacting & slide, so the gap stays steady.
-        val fabTarget = when {
-            !onTab -> 0.dp
-            scrolledAway -> compactPill
-            else -> expandedPill
+/** Fades and settles content in when it takes over the screen from the welcome flow. */
+@Composable
+private fun Reveal(content: @Composable () -> Unit) {
+    val reduced = rememberReducedMotion()
+    val shown = remember { Animatable(if (reduced) 1f else 0f) }
+    val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(Unit) { shown.animateTo(1f, spec) }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value; scaleX = 0.94f + 0.06f * shown.value; scaleY = scaleX }) { content() }
+}
+
+/** Tabs, detail screens and overlays: everything past the welcome flow. */
+@Composable
+private fun WorthShell(vm: AppViewModel, l: Ledger, s: Settings) {
+    val navController = rememberNavController()
+    val entry by navController.currentBackStackEntryAsState()
+    val current = entry?.destination
+    // The back stack is empty on the very first frame; treat it as the start tab so the pill and FAB do not
+    // start hidden and slide in on launch.
+    val tab = if (entry == null) Tab.Expenses else current.tab()
+    val onTab = tab != null
+    // Expenses and Insights look at the same month.
+    var monthValue by rememberSaveable { mutableIntStateOf(MonthKey.of(LocalDate.now()).value) }
+    val month = MonthKey(monthValue)
+
+    // The pill floats over content (no reserved strip). Scrolling down compacts it to an icon-only bar shifted
+    // closer to the bottom edge, scrolling up expands it back with the active label; lists keep expanded padding.
+    var scrolledAway by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    LaunchedEffect(current, monthValue) { scrolledAway = false }
+    val scrollThresholdPx = with(density) { Dimens.sm.toPx() }
+    val hideOnScroll = remember(scrollThresholdPx) {
+        object : NestedScrollConnection {
+            var accum = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                val dy = consumed.y
+                if (dy == 0f) return Offset.Zero
+                if (dy < 0f) {
+                    if (scrolledAway) { accum = 0f; return Offset.Zero }
+                    if (accum > 0f) accum = 0f
+                    accum += dy
+                    if (accum < -scrollThresholdPx) { scrolledAway = true; accum = 0f }
+                } else {
+                    if (!scrolledAway) { accum = 0f; return Offset.Zero }
+                    if (accum < 0f) accum = 0f
+                    accum += dy
+                    if (accum > scrollThresholdPx) { scrolledAway = false; accum = 0f }
+                }
+                return Offset.Zero
+            }
         }
-        val fabLift by animateDpAsState(
-            fabTarget,
-            if (reduced) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(),
-            label = "fabLift",
-        )
-        Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
-            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) expandedPill else 0.dp, fabLift), LocalSnackbar provides snackbar, LocalTabReselect provides reselect, LocalToday provides today) {
-                SharedTransitionLayout {
-                    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                        NavHost(
-                            navController = navController,
-                            startDestination = ExpensesRoute,
-                            enterTransition = { if (isTabSwitch()) fadeThroughIn(effects) else sharedAxisEnter(spatial, effects, forward = true) },
-                            exitTransition = { if (isTabSwitch()) fadeOut(effects) else sharedAxisExit(spatial, effects, forward = true) },
-                            popEnterTransition = { if (isTabSwitch()) fadeThroughIn(effects) else sharedAxisEnter(spatial, effects, forward = false) },
-                            // Predictive back: the outgoing screen shrinks while the gesture is dragged (Findex).
-                            popExitTransition = { scaleOut(targetScale = 0.9f, animationSpec = effects) + fadeOut(effects) },
-                        ) {
-                            val openLoan = { id: Long -> navController.navigate(LoanDetailRoute(id)) }
-                            val openIncome = { id: Long -> navController.navigate(IncomeDetailRoute(id)) }
-                            composable<ExpensesRoute> {
-                                ProvideNavAnimatedScope(this) {
-                                    ExpensesScreen(vm, l, s.lastPaidFromIncomeId, month, { monthValue = it.value }, openLoan, { navController.navigate(AddLoanRoute()) })
-                                }
+    }
+    val snackbar = remember { SnackbarHostState() }
+    val reselect = remember { MutableSharedFlow<Tab>(extraBufferCapacity = 1) }
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LifecycleResumeEffect(Unit) {
+        LocalDate.now().let { if (it != today) today = it }
+        onPauseOrDispose { }
+    }
+    // Seeded with the pill's real expanded/compact heights (nav-bar inset + bottom margin + container padding + row)
+    // so the FAB and list padding are right on the first frame; onSizeChanged refines expanded height for huge fonts.
+    val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    var expandedPill by remember(navBar, density.fontScale) { mutableStateOf(navBar + FloatingNavBarSpec.ExpandedTotalHeight) }
+    val compactPill = navBar + FloatingNavBarSpec.CompactTotalHeight
+    // Starts visible: the pill is part of the first frame, not an entrance.
+    val pillVisible = remember { MutableTransitionState(true) }
+    val reduced = rememberReducedMotion()
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
+    // FABs and snackbar ride with the pill: same spatial spring as its compacting & slide, so the gap stays steady.
+    val fabTarget = when {
+        !onTab -> 0.dp
+        scrolledAway -> compactPill
+        else -> expandedPill
+    }
+    val fabLift by animateDpAsState(
+        fabTarget,
+        if (reduced) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "fabLift",
+    )
+    Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
+        CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) expandedPill else 0.dp, fabLift), LocalSnackbar provides snackbar, LocalTabReselect provides reselect, LocalToday provides today) {
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = ExpensesRoute,
+                        enterTransition = { if (isTabSwitch()) fadeThroughIn(effects) else sharedAxisEnter(spatial, effects, forward = true) },
+                        exitTransition = { if (isTabSwitch()) fadeOut(effects) else sharedAxisExit(spatial, effects, forward = true) },
+                        popEnterTransition = { if (isTabSwitch()) fadeThroughIn(effects) else sharedAxisEnter(spatial, effects, forward = false) },
+                        // Predictive back: the outgoing screen shrinks while the gesture is dragged (Findex).
+                        popExitTransition = { scaleOut(targetScale = 0.9f, animationSpec = effects) + fadeOut(effects) },
+                    ) {
+                        val openLoan = { id: Long -> navController.navigate(LoanDetailRoute(id)) }
+                        val openIncome = { id: Long -> navController.navigate(IncomeDetailRoute(id)) }
+                        composable<ExpensesRoute> {
+                            ProvideNavAnimatedScope(this) {
+                                ExpensesScreen(vm, l, s.lastPaidFromIncomeId, month, { monthValue = it.value }, openLoan, { navController.navigate(AddLoanRoute()) })
                             }
-                            composable<IncomeRoute> {
-                                ProvideNavAnimatedScope(this) { IncomeScreen(vm, l, openIncome, onLinkUnlinked = openIncome, onOpenTab = { navController.openTab(it) }) }
+                        }
+                        composable<IncomeRoute> {
+                            ProvideNavAnimatedScope(this) { IncomeScreen(vm, l, openIncome, onLinkUnlinked = openIncome, onOpenTab = { navController.openTab(it) }) }
+                        }
+                        composable<LoansRoute> {
+                            ProvideNavAnimatedScope(this) {
+                                LoansScreen(l, openLoan, onAdd = { navController.navigate(AddLoanRoute()) }, onLinkUnlinked = {
+                                    l.sources.firstOrNull()?.let { openIncome(it.id) } ?: navController.openTab(Tab.Income)
+                                })
                             }
-                            composable<LoansRoute> {
-                                ProvideNavAnimatedScope(this) {
-                                    LoansScreen(l, openLoan, onAdd = { navController.navigate(AddLoanRoute()) }, onLinkUnlinked = {
-                                        l.sources.firstOrNull()?.let { openIncome(it.id) } ?: navController.openTab(Tab.Income)
-                                    })
-                                }
+                        }
+                        composable<VaultRoute> {
+                            ProvideNavAnimatedScope(this) { VaultScreen(vm, l, onOpen = { navController.navigate(VaultItemRoute(it)) }, onOpenLoans = { navController.openTab(Tab.Loans) }) }
+                        }
+                        composable<InsightsRoute> {
+                            ProvideNavAnimatedScope(this) { InsightsScreen(l, month, { monthValue = it.value }) { navController.navigate(SettingsRoute) } }
+                        }
+                        composable<SettingsRoute> {
+                            ProvideNavAnimatedScope(this) {
+                                SettingsScreen(
+                                    vm = vm,
+                                    settings = s,
+                                    onOpenUpdates = { navController.navigate(UpdateRoute) },
+                                    onOpenAbout = { navController.navigate(AboutRoute) },
+                                    onBack = { navController.popBackStack() },
+                                )
                             }
-                            composable<VaultRoute> {
-                                ProvideNavAnimatedScope(this) { VaultScreen(vm, l, onOpen = { navController.navigate(VaultItemRoute(it)) }, onOpenLoans = { navController.openTab(Tab.Loans) }) }
+                        }
+                        composable<UpdateRoute> {
+                            ProvideNavAnimatedScope(this) { UpdateScreen(onBack = { navController.popBackStack() }) }
+                        }
+                        composable<AboutRoute> {
+                            ProvideNavAnimatedScope(this) {
+                                AboutScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onOpenAcknowledgements = { navController.navigate(AcknowledgementsRoute) },
+                                )
                             }
-                            composable<InsightsRoute> {
-                                ProvideNavAnimatedScope(this) { InsightsScreen(l, month, { monthValue = it.value }) { navController.navigate(SettingsRoute) } }
+                        }
+                        composable<AcknowledgementsRoute> {
+                            ProvideNavAnimatedScope(this) { AcknowledgementsScreen(onBack = { navController.popBackStack() }) }
+                        }
+                        composable<IncomeDetailRoute> { e ->
+                            val id = e.toRoute<IncomeDetailRoute>().id
+                            ProvideNavAnimatedScope(this) {
+                                IncomeDetailScreen(vm, l, id, { navController.popBackStack() }, openLoan, onAddLoan = { navController.navigate(AddLoanRoute(incomeId = it)) })
                             }
-                            composable<SettingsRoute> {
-                                ProvideNavAnimatedScope(this) {
-                                    SettingsScreen(
-                                        vm = vm,
-                                        settings = s,
-                                        onOpenUpdates = { navController.navigate(UpdateRoute) },
-                                        onOpenAbout = { navController.navigate(AboutRoute) },
-                                        onBack = { navController.popBackStack() },
-                                    )
-                                }
+                        }
+                        composable<LoanDetailRoute> { e ->
+                            val id = e.toRoute<LoanDetailRoute>().id
+                            ProvideNavAnimatedScope(this) {
+                                LoanDetailScreen(vm, l, id, { navController.popBackStack() }, onEdit = { navController.navigate(AddLoanRoute(loanId = id)) }, onOpenIncome = openIncome)
                             }
-                            composable<UpdateRoute> {
-                                ProvideNavAnimatedScope(this) { UpdateScreen(onBack = { navController.popBackStack() }) }
-                            }
-                            composable<AboutRoute> {
-                                ProvideNavAnimatedScope(this) {
-                                    AboutScreen(
-                                        onBack = { navController.popBackStack() },
-                                        onOpenAcknowledgements = { navController.navigate(AcknowledgementsRoute) },
-                                    )
-                                }
-                            }
-                            composable<AcknowledgementsRoute> {
-                                ProvideNavAnimatedScope(this) { AcknowledgementsScreen(onBack = { navController.popBackStack() }) }
-                            }
-                            composable<IncomeDetailRoute> { e ->
-                                val id = e.toRoute<IncomeDetailRoute>().id
-                                ProvideNavAnimatedScope(this) {
-                                    IncomeDetailScreen(vm, l, id, { navController.popBackStack() }, openLoan, onAddLoan = { navController.navigate(AddLoanRoute(incomeId = it)) })
-                                }
-                            }
-                            composable<LoanDetailRoute> { e ->
-                                val id = e.toRoute<LoanDetailRoute>().id
-                                ProvideNavAnimatedScope(this) {
-                                    LoanDetailScreen(vm, l, id, { navController.popBackStack() }, onEdit = { navController.navigate(AddLoanRoute(loanId = id)) }, onOpenIncome = openIncome)
-                                }
-                            }
-                            composable<VaultItemRoute> { e ->
-                                val id = e.toRoute<VaultItemRoute>().id
-                                ProvideNavAnimatedScope(this) { VaultItemScreen(vm, l, id) { navController.popBackStack() } }
-                            }
-                            composable<AddLoanRoute> { e ->
-                                val r = e.toRoute<AddLoanRoute>()
-                                ProvideNavAnimatedScope(this) { AddLoanScreen(vm, l, r.loanId, r.incomeId) { navController.popBackStack() } }
-                            }
+                        }
+                        composable<VaultItemRoute> { e ->
+                            val id = e.toRoute<VaultItemRoute>().id
+                            ProvideNavAnimatedScope(this) { VaultItemScreen(vm, l, id) { navController.popBackStack() } }
+                        }
+                        composable<AddLoanRoute> { e ->
+                            val r = e.toRoute<AddLoanRoute>()
+                            ProvideNavAnimatedScope(this) { AddLoanScreen(vm, l, r.loanId, r.incomeId) { navController.popBackStack() } }
                         }
                     }
                 }
             }
-            AnimatedVisibility(
-                visibleState = pillVisible.apply { targetState = onTab },
-                modifier = Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(spatial) { it } + fadeIn(effects),
-                exit = slideOutVertically(spatial) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
-            ) {
-                FloatingNavBar(
-                    tab = tab,
-                    collapsed = scrolledAway,
-                    // Tapping any tab restores the full pill; active tab scrolls to top, another tab switches directly.
-                    onSelect = {
-                        scrolledAway = false
-                        if (it == tab) reselect.tryEmit(it) else navController.openTab(it)
-                    },
-                    modifier = Modifier.onSizeChanged {
-                        if (!scrolledAway) {
-                            val measured = with(density) { it.height.toDp() }
-                            if (measured > expandedPill) expandedPill = measured
-                        }
-                    },
-                )
-            }
-            // Above the pill and the FAB, and last in z-order so it gets touches first.
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = fabLift + 80.dp))
         }
-        UpdateHost()
+        AnimatedVisibility(
+            visibleState = pillVisible.apply { targetState = onTab },
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(spatial) { it } + fadeIn(effects),
+            exit = slideOutVertically(spatial) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+        ) {
+            FloatingNavBar(
+                tab = tab,
+                collapsed = scrolledAway,
+                // Tapping any tab restores the full pill; active tab scrolls to top, another tab switches directly.
+                onSelect = {
+                    scrolledAway = false
+                    if (it == tab) reselect.tryEmit(it) else navController.openTab(it)
+                },
+                modifier = Modifier.onSizeChanged {
+                    if (!scrolledAway) {
+                        val measured = with(density) { it.height.toDp() }
+                        if (measured > expandedPill) expandedPill = measured
+                    }
+                },
+            )
+        }
+        // Above the pill and the FAB, and last in z-order so it gets touches first.
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = fabLift + 80.dp))
     }
-    }
+    UpdateHost()
 }
 
 /** Standard bottom-nav behavior: one back stack per tab, reselect restores it, Back from a tab returns to Expenses (start). */

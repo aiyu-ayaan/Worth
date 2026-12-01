@@ -76,7 +76,7 @@ Type-safe Navigation Compose (`@Serializable` routes).
 
 ```mermaid
 graph TD
-    Landing --> Onboarding --> Setup --> Expenses
+    Landing --> Walkthrough --> Expenses
     subgraph Tabs["Floating pill tabs"]
         Income
         Loans
@@ -108,7 +108,9 @@ graph TD
   `LocalBottomBarInsets.content` to their bottom scroll padding. It is hidden on non-tab screens (details, Settings,
   add forms).
 - Settings opens from the gear on the **Insights** top bar only (D20).
-- Landing/onboarding run once. A DataStore flag `onboarded` picks the start destination.
+- Landing and walkthrough (D29) run once and sit **outside** the `NavHost`: `WorthApp` shows `WelcomeScreen` until
+  the DataStore flag `onboarded` is set, so Expenses stays the graph's start destination. The welcome flow has its
+  own `SharedTransitionLayout`.
 - Sheets (`QuickAddExpense`, `LinkEmiSheet`, `PaidFromSheet`, month picker, category picker, sort/filter) are
   `ModalBottomSheet`s owned by the screen, not nav destinations.
 
@@ -120,7 +122,7 @@ motion or in previews). Keys live in `SharedKeys`:
 
 | Key | From → To |
 |-----|-----------|
-| `worth-mark` | Landing hero → Onboarding → Setup |
+| `worth-mark` | Landing hero → walkthrough header (welcome flow only) |
 | `month-hero` | Expenses month hero card → Insights header |
 | `income-{id}` | Income row (Income tab, "Paid from" row on loan detail) → Income detail (container transform) |
 | `loan-{id}` | Loan row (Loans tab, upcoming EMI strip, linked EMIs on income detail) → Loan detail |

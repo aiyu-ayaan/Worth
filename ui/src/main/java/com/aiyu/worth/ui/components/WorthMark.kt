@@ -2,46 +2,48 @@ package com.aiyu.worth.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
 
 /**
- * The Worth mark: a scalloped coin (`MaterialShapes.Cookie12Sided`) with a W drawn as one rounded stroke.
- * [morph] 0 = circle, 1 = cookie, so the landing screen can animate the coin into shape (M3).
+ * The Worth mark "Keep" (D27): a coin settling into a cupped pocket. Geometry on a 256 grid, same as
+ * `development/brand/logo/keep.py` and the launcher icon. [drop] 0 = coin above the pocket, 1 = settled;
+ * values past 1 are allowed so an overshoot easing can push the coin in and back.
  */
 @Composable
 fun WorthMark(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
-    morph: Float = 1f,
-    coin: Color = MaterialTheme.colorScheme.primaryContainer,
-    glyph: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    drop: Float = 1f,
+    pocket: Color = MaterialTheme.colorScheme.primary,
+    coin: Color = MaterialTheme.colorScheme.tertiary,
 ) {
-    val shapeMorph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie12Sided) }
-    Canvas(modifier.size(size).clip(MorphShape(shapeMorph, morph))) {
-        drawRect(coin)
-        // W on a 0..1 grid, same proportions as the launcher icon.
-        val w = this.size.width
-        val path = Path().apply {
-            moveTo(0.26f * w, 0.30f * w)
-            lineTo(0.38f * w, 0.70f * w)
-            lineTo(0.50f * w, 0.42f * w)
-            lineTo(0.62f * w, 0.70f * w)
-            lineTo(0.74f * w, 0.30f * w)
+    Canvas(modifier.size(size)) {
+        scale(this.size.width / GRID, pivot = Offset.Zero) {
+            val cup = Path().apply {
+                moveTo(38f, 106f)
+                lineTo(68f, 106f)
+                arcTo(Rect(Offset(128f, 106f), 60f), 180f, -180f, false)
+                lineTo(218f, 106f)
+                arcTo(Rect(Offset(128f, 106f), 90f), 0f, 180f, false)
+                close()
+            }
+            drawPath(cup, pocket)
+            translate(top = (drop - 1f) * COIN_FALL) {
+                drawCircle(coin, radius = 46f, center = Offset(128f, 106f), alpha = drop.coerceIn(0f, 1f))
+            }
         }
-        drawPath(path, glyph, style = Stroke(width = 0.085f * w, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
+private const val GRID = 256f
+private const val COIN_FALL = 96f

@@ -43,10 +43,10 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Unit tests for every **(test)** rule in `03-DATA-MODEL.md`
 
 ## M3 — Landing, onboarding, setup (#5)
-- [ ] Landing with morphing brand mark, shared `worth-mark`
-- [ ] 3-page pager with scroll-linked shape morph
+- [x] Landing with morphing brand mark, shared `worth-mark`
+- [x] 4-page "why you need Worth" pager with animated scenes and scroll-linked shape morph (D29)
 - [ ] Setup: currency picker sheet, name, first salary
-- [ ] `onboarded` start-destination switch
+- [x] `onboarded` flag shows the welcome flow once
 
 ## M4 — Month summary on Expenses (#6)
 - [x] Expenses top bar with month switcher (‹ ›)
