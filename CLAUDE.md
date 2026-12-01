@@ -5,7 +5,7 @@ Android-only, offline personal finance tracker. Salary is the anchor: each incom
 Material 3 Expressive UI that matches the sibling apps Findex (`../Findex`), Clavis (`../Clavis`) and Domus
 (`../domus/apps/android`).
 
-Status: three modules, theme and a floating pill with 5 tabs (Income, Loans, Vault, Expenses, Insights); data layer, Expenses, Income, Loans, Vault, Insights, the welcome walkthrough and the app lock are built; setup, budgets, export and polish are open. Tasks: `development/TODO.md`.
+Status: three modules, theme and a floating pill with 5 tabs (Income, Loans, Vault, Expenses, Insights); data layer, Expenses, Income, Loans, Subscriptions, Vault, Insights, the welcome walkthrough and the app lock are built; setup, budgets, export and polish are open. Tasks: `development/TODO.md`.
 
 ## Read first
 
@@ -17,6 +17,7 @@ Status: three modules, theme and a floating pill with 5 tabs (Income, Loans, Vau
 | Colors, type, shape, motion, sheets, charts | `development/docs/04-DESIGN-SYSTEM.md` |
 | Screen specs, flows, emulator checklist | `development/docs/05-SCREENS-AND-MOTION.md` |
 | Decisions and open sign-offs | `development/docs/06-DECISIONS.md` |
+| Paused work: loans, subscriptions, Vault links; what is left to check | `development/docs/07-HANDOFF.md` |
 
 Update the matching doc and `TODO.md` in the same commit as any change that alters them. Architecture changes
 update the diagrams in `02-ARCHITECTURE.md`.
