@@ -1,5 +1,10 @@
 package com.aiyu.worth.ui.settings
 
+import com.aiyu.worth.ui.reminder.DailyReminder
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.selection.toggleable
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,6 +87,35 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, versionName: String, on
                 headlineContent = { Text(stringResource(R.string.settings_currency)) },
                 supportingContent = { Text(settings.currencyCode + " · " + Currency.getInstance(settings.currencyCode).displayName) },
                 colors = row, modifier = Modifier.clip(MaterialTheme.shapes.large).clickable { pickingCurrency = true },
+            )
+            SectionHeader(stringResource(R.string.settings_reminder))
+            val context = LocalContext.current
+            var denied by rememberSaveable { mutableStateOf(false) }
+            val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                denied = !granted
+                if (granted) vm.settings { setReminder(true, settings.reminderMinute) }
+            }
+            val time = java.time.LocalTime.of(settings.reminderMinute / 60, settings.reminderMinute % 60)
+            val timeText = time.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_reminder)) },
+                supportingContent = { Text(if (denied) stringResource(R.string.settings_reminder_denied) else stringResource(R.string.settings_reminder_body, timeText)) },
+                trailingContent = { Switch(settings.reminderOn, onCheckedChange = null) },
+                colors = row,
+                modifier = Modifier.clip(groupedShape(0, 2)).toggleable(settings.reminderOn, role = Role.Switch) { on ->
+                    // Android 13+ needs the runtime permission; the switch only turns on once it is granted.
+                    if (on && !DailyReminder.canNotify(context) && android.os.Build.VERSION.SDK_INT >= 33) askPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    else { denied = false; vm.settings { setReminder(on, settings.reminderMinute) } }
+                },
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_reminder_time)) },
+                supportingContent = { Text(timeText) },
+                colors = row,
+                modifier = Modifier.clip(groupedShape(1, 2)).clickable {
+                    android.app.TimePickerDialog(context, { _, h, m -> vm.settings { setReminder(settings.reminderOn, h * 60 + m) } }, time.hour, time.minute,
+                        android.text.format.DateFormat.is24HourFormat(context)).show()
+                },
             )
             SectionHeader(stringResource(R.string.settings_about))
             ListItem(

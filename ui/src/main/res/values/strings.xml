@@ -276,6 +276,15 @@
     <string name="settings_dynamic_body">Use colors from your wallpaper</string>
     <string name="settings_money">Money</string>
     <string name="settings_currency">Currency</string>
+    <string name="settings_reminder">Daily reminder</string>
+    <string name="settings_reminder_body">At %1$s: what is left for today and a nudge to log what you spent.</string>
+    <string name="settings_reminder_denied">Notifications are off for Worth. Allow them in system settings to get the reminder.</string>
+    <string name="settings_reminder_time">Reminder time</string>
+    <string name="reminder_channel">Daily reminder</string>
+    <string name="reminder_public">Time to log today\'s spending</string>
+    <string name="reminder_title">%1$s left for today</string>
+    <string name="reminder_title_over">%1$s over today\'s limit</string>
+    <string name="reminder_body">You logged %1$s of today\'s %2$s limit. Add anything you bought so tomorrow stays honest.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_offline">Offline. Your data never leaves this phone.</string>

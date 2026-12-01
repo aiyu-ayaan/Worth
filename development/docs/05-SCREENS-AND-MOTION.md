@@ -203,7 +203,9 @@ works); tapping the same point again clears it. Donut and split bars already lab
 
 ## 9. Settings
 
-Appearance (theme `ButtonGroup`, dynamic color switch), Money (currency, budget start day), Data (export CSV,
+Appearance (theme `ButtonGroup`, dynamic color switch), Money (currency, budget start day), **Daily reminder**
+(D24: whole-row switch that asks for the notification permission on Android 13+ and stays off if denied, with a
+note; reminder time via the system time picker, default 9:00 PM), Data (export CSV,
 backup JSON, restore JSON, erase all data with a typed confirmation), About.
 
 ## 10. Global behaviors

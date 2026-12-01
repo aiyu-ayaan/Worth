@@ -6,6 +6,11 @@ Update the diagrams in this file with every structural change.
 
 ---
 
+- **Daily reminder** (D24): `ui/reminder/DailyReminder` schedules one inexact `AlarmManager.setWindow` alarm (no
+  exact-alarm permission). `ReminderReceiver` (Hilt, declared in the `:app` manifest) re-arms it on every fire, on
+  `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`, and `WorthApp` re-arms on start; it reads the ledger and posts today's
+  limit with a `VISIBILITY_PRIVATE` notification whose public version has no amounts.
+
 ## 1. Modules
 
 | Module | Package | Owns |

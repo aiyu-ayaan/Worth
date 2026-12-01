@@ -100,7 +100,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Income tab hero shows the same daily limit as Expenses
 - [x] "Today" refreshes when the app resumes on a new day
 - [x] Same daily limit on Income detail (pay-cycle based)
-- [ ] Daily reminder notification at a chosen hour
+- [x] Daily reminder notification at a chosen hour (inexact alarm, re-armed on fire / boot / update / app start; amounts hidden on the lock screen)
 - [x] "Can I afford ₹x?" check before buying (sheet from the Expenses hero; skip / buy and log it)
 
 ## M8 — Insights (#10)

@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui
 
+import com.aiyu.worth.ui.reminder.DailyReminder
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -109,6 +110,9 @@ fun WorthApp(onReady: () -> Unit) {
     // The system splash stays up until the first Room and DataStore values arrive, so no empty flash.
     if (l == null || s == null) return
     LaunchedEffect(Unit) { onReady() }
+    // Re-arm the reminder on every start and whenever its settings change (alarms do not survive force-stop or updates).
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(s.reminderOn, s.reminderMinute) { DailyReminder.schedule(appContext, s.reminderOn, s.reminderMinute) }
 
     val dark = when (s.themeMode) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
     val money = remember(s.currencyCode) { MoneyFormat(s.currencyCode) }

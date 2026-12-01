@@ -2,6 +2,10 @@
 <!-- No INTERNET permission (D12). allowBackup is off: finance data leaves the device only through the user's own JSON backup (D18). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Daily spending reminder (D24): post the notification, re-arm the inexact alarm after a reboot. No exact alarms. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:name=".WorthApplication"
         android:allowBackup="false"
@@ -21,6 +25,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Exported only for the protected system broadcasts below; the alarm uses an explicit intent. -->
+        <receiver
+            android:name="com.aiyu.worth.ui.reminder.ReminderReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
