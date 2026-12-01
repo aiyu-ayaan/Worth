@@ -25,6 +25,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsRoute
 @Serializable data class IncomeDetailRoute(val id: Long)
 @Serializable data class LoanDetailRoute(val id: Long)
+@Serializable data class VaultItemRoute(val id: Long)
 /** [loanId] 0 = new loan; [incomeId] pre-selects "Paid from" when opened from an income. */
 @Serializable data class AddLoanRoute(val loanId: Long = 0, val incomeId: Long = 0)
 

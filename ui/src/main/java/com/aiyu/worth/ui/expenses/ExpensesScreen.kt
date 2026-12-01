@@ -130,7 +130,7 @@ fun ExpensesScreen(
     onAddLoan: () -> Unit,
 ) {
     val today = LocalToday.current
-    val summary = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
+    val summary = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides) }
     val upcoming = remember(today, ledger) { upcomingEmis(ledger.loans, ledger.payments, today) }
     val days = remember(today, ledger, month) {
         ledger.expenses.filter { it.month == month.value }.groupBy { it.spentEpochDay }.toSortedMap(compareByDescending { it })

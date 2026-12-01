@@ -1,5 +1,8 @@
 package com.aiyu.worth.ui.vault
 
+import com.aiyu.worth.ui.components.sharedBoundsOrSelf
+import com.aiyu.worth.ui.components.SharedKeys
+import com.aiyu.worth.core.money.vaultValueOn
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
@@ -81,7 +84,7 @@ import kotlinx.coroutines.launch
 
 /** Vault tab (D23, 05-SCREENS-AND-MOTION.md §6a): net worth, split by kind, holdings grouped by kind. */
 @Composable
-fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
+fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onOpenLoans: () -> Unit) {
     val money = LocalMoney.current
     val c = MaterialTheme.colorScheme
     val today = LocalToday.current
@@ -142,7 +145,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
             // Part-to-whole only says something with two or more kinds.
             if (byType.size > 1) item(key = "split") {
                 SectionHeader(stringResource(R.string.vault_by_kind))
-                val totals = byType.mapValues { (_, list) -> list.sumOf { it.amountMinor } }
+                val totals = byType.mapValues { (_, list) -> list.sumOf { vaultValueOn(it, today) } }
                 val labels = byType.keys.associateWith { stringResource(it.label) }
                 Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainer), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(Dimens.lg)) {
@@ -162,7 +165,7 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
                 item(key = "h${type.name}") {
                     SectionHeader(stringResource(type.label)) {
                         Text(
-                            pluralStringResource(R.plurals.vault_holdings, list.size, list.size) + " · " + money.whole(list.sumOf { it.amountMinor }),
+                            pluralStringResource(R.plurals.vault_holdings, list.size, list.size) + " · " + money.whole(list.sumOf { vaultValueOn(it, today) }),
                             style = MaterialTheme.typography.labelLarge.tabular(), color = c.onSurfaceVariant, modifier = Modifier.padding(end = Dimens.xs),
                         )
                     }
@@ -175,14 +178,19 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
                         headlineContent = { Text(item.name, maxLines = 1) },
                         supportingContent = {
                             Text(
-                                listOfNotNull(item.note.takeIf { it.isNotBlank() }, stringResource(R.string.vault_updated, updated.format(mediumDate))).joinToString(" · "),
+                                listOfNotNull(
+                                    item.rateBps?.takeIf { item.grows }?.let { stringResource(R.string.vault_rate_short, java.math.BigDecimal(it).movePointLeft(2).stripTrailingZeros().toPlainString()) },
+                                    item.goalMinor?.let { g -> val v = vaultValueOn(item, today); if (v >= g) stringResource(R.string.vault_goal_done, money.whole(g)) else stringResource(R.string.vault_goal_progress, money.whole(v), money.whole(g), money.whole(g - v)) },
+                                    item.note.takeIf { it.isNotBlank() && item.goalMinor == null },
+                                    stringResource(R.string.vault_updated, updated.format(mediumDate)).takeIf { !item.grows && item.goalMinor == null },
+                                ).joinToString(" · "),
                                 maxLines = 1,
                             )
                         },
                         leadingContent = { ToneIcon(item.type.icon, toneOf(item.toneKey), size = 44.dp) },
-                        trailingContent = { Text(money.exact(item.amountMinor), style = MaterialTheme.typography.titleSmall.tabular()) },
+                        trailingContent = { Text(money.whole(vaultValueOn(item, today)), style = MaterialTheme.typography.titleSmall.tabular()) },
                         colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
-                        modifier = Modifier.animateItem().clip(shape).clickable(role = Role.Button) { editing = item },
+                        modifier = Modifier.animateItem().sharedBoundsOrSelf(SharedKeys.vault(item.id), shape).clip(shape).clickable(role = Role.Button) { onOpen(item.id) },
                     )
                 }
             }
@@ -192,12 +200,12 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
     if (adding || editing != null) {
         VaultSheet(
             initial = editing,
-            onSave = { vm.act { saveVaultItem(it) }; adding = false; editing = null },
+            onSave = { vm.act { saveVaultItem(it, today) }; adding = false; editing = null },
             onDelete = { item ->
                 adding = false; editing = null
-                vm.act { deleteVaultItem(item) }
                 scope.launch {
-                    if (snackbar.showSnackbar(deletedLabel, undoLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.act { restoreVaultItem(item) }
+                    val log = vm.repo.deleteVaultItem(item)
+                    if (snackbar.showSnackbar(deletedLabel, undoLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.repo.restoreVaultItem(item, log)
                 }
             },
             onDismiss = { adding = false; editing = null },

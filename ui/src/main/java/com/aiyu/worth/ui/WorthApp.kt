@@ -88,6 +88,8 @@ import com.aiyu.worth.ui.navigation.LoansRoute
 import com.aiyu.worth.ui.navigation.SettingsRoute
 import com.aiyu.worth.ui.navigation.Tab
 import com.aiyu.worth.ui.navigation.VaultRoute
+import com.aiyu.worth.ui.navigation.VaultItemRoute
+import com.aiyu.worth.ui.vault.VaultItemScreen
 import com.aiyu.worth.ui.vault.VaultScreen
 import com.aiyu.worth.ui.settings.SettingsScreen
 import com.aiyu.worth.ui.theme.Dimens
@@ -187,7 +189,7 @@ fun WorthApp(onReady: () -> Unit) {
                                 }
                             }
                             composable<VaultRoute> {
-                                ProvideNavAnimatedScope(this) { VaultScreen(vm, l, onOpenLoans = { navController.openTab(Tab.Loans) }) }
+                                ProvideNavAnimatedScope(this) { VaultScreen(vm, l, onOpen = { navController.navigate(VaultItemRoute(it)) }, onOpenLoans = { navController.openTab(Tab.Loans) }) }
                             }
                             composable<InsightsRoute> {
                                 ProvideNavAnimatedScope(this) { InsightsScreen(l, month, { monthValue = it.value }) { navController.navigate(SettingsRoute) } }
@@ -206,6 +208,10 @@ fun WorthApp(onReady: () -> Unit) {
                                 ProvideNavAnimatedScope(this) {
                                     LoanDetailScreen(vm, l, id, { navController.popBackStack() }, onEdit = { navController.navigate(AddLoanRoute(loanId = id)) }, onOpenIncome = openIncome)
                                 }
+                            }
+                            composable<VaultItemRoute> { e ->
+                                val id = e.toRoute<VaultItemRoute>().id
+                                ProvideNavAnimatedScope(this) { VaultItemScreen(vm, l, id) { navController.popBackStack() } }
                             }
                             composable<AddLoanRoute> { e ->
                                 val r = e.toRoute<AddLoanRoute>()

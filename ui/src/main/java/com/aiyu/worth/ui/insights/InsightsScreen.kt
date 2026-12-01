@@ -80,11 +80,11 @@ import java.time.format.DateTimeFormatter
 fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit, onOpenSettings: () -> Unit) {
     val money = LocalMoney.current
     val today = LocalToday.current
-    val s = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
+    val s = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides) }
     val trend = remember(today, ledger, month) {
         (5 downTo 0).map { back ->
             val m = month - back
-            val sum = monthSummary(m, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses)
+            val sum = monthSummary(m, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides)
             BarGroup(m.yearMonth.format(DateTimeFormatter.ofPattern("MMM")), sum.income, sum.spent + sum.emiDue)
         }
     }

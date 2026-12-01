@@ -80,7 +80,9 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] `netWorth` (vault − outstanding on open loans) with a unit test
 - [x] Vault tab (5th pill tab), hero with net worth, split by kind, grouped list
 - [x] Add / edit sheet with delete + undo
-- [ ] Value history and savings goals
+- [x] Value history and savings goals (schema v3, D25)
+- [x] Interest-earning holdings: FD / RD / SIP with compounding, maturity and growth chart
+- [x] Item detail screen with value chart, change since last update, goal progress
 
 ## M7 — Expenses and budgets (#9)
 - [x] Quick-add sheet with keypad, category chips, paid-from income chips, date and method chips

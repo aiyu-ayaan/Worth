@@ -142,7 +142,7 @@ fun IncomeDetailScreen(
     ) { padding ->
         if (source == null) return@Scaffold
         val cycle = remember(today, ledger, cycleDay) {
-            incomeCycle(source, LocalDate.ofEpochDay(cycleDay), today, ledger.entries, ledger.loans, ledger.payments, ledger.expenses)
+            incomeCycle(source, LocalDate.ofEpochDay(cycleDay), today, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides)
         }
         val categories = remember(today, ledger) { ledger.categories.associateBy { it.id } }
         val linkedStatuses = remember(today, ledger, incomeId) {

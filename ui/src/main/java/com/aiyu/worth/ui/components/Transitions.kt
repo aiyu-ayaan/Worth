@@ -19,6 +19,7 @@ object SharedKeys {
     const val ADD_LOAN = "add-loan"
     fun income(id: Long) = "income-$id"
     fun loan(id: Long) = "loan-$id"
+    fun vault(id: Long) = "vault-$id"
     fun category(id: Long) = "category-$id"
     fun amount(id: String) = "amount-$id"
 }

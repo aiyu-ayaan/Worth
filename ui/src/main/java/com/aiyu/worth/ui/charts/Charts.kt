@@ -163,6 +163,49 @@ fun BalanceLineChart(points: List<Long>, marker: Int, color: Color, summary: Str
     }
 }
 
+/**
+ * Value over time with x spaced by date (not by index), so uneven updates read honestly. [todayEpoch] draws a hairline
+ * (growth items project past today: the line after it is dashed). Tap / drag for the nearest point's tooltip.
+ */
+@Composable
+fun ValueLineChart(points: List<Pair<Long, Long>>, color: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 160.dp, todayEpoch: Long? = null, tooltip: ((Int) -> String)? = null) {
+    val progress = rememberDrawIn(points.size)
+    var sel by remember(points) { mutableStateOf<Int?>(null) }
+    val measurer = rememberTextMeasurer()
+    val tipStyle = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.inverseOnSurface)
+    val tipBg = MaterialTheme.colorScheme.inverseSurface
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    if (points.size < 2) return
+    val d0 = points.first().first
+    val span = (points.last().first - d0).coerceAtLeast(1)
+    Canvas(
+        modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }
+            .chartSelect(points, tooltip != null, { x, w -> val day = d0 + (x / w * span).toLong(); points.indices.minBy { abs(points[it].first - day) } }, { sel = it }, { sel }),
+    ) {
+        val top = 32.dp.toPx() // room for the tooltip
+        val lo = points.minOf { it.second }
+        val hi = max(lo + 1, points.maxOf { it.second })
+        fun x(day: Long) = size.width * ((day - d0).toFloat() / span)
+        fun y(v: Long) = top + (size.height - top) * (1f - (v - lo).toFloat() / (hi - lo)) * 0.9f
+        drawLine(grid, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        val shown = ((points.size - 1) * progress).toInt().coerceIn(1, points.size - 1)
+        val splitAt = todayEpoch?.let { t -> points.indexOfLast { it.first <= t }.coerceAtLeast(0) } ?: (points.size - 1)
+        val past = Path().apply { moveTo(x(points[0].first), y(points[0].second)); for (i in 1..minOf(shown, splitAt)) lineTo(x(points[i].first), y(points[i].second)) }
+        val area = Path().apply { addPath(past); lineTo(x(points[minOf(shown, splitAt)].first), size.height); lineTo(x(points[0].first), size.height); close() }
+        drawPath(area, color.copy(alpha = 0.15f))
+        drawPath(past, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        if (shown > splitAt) {
+            val future = Path().apply { moveTo(x(points[splitAt].first), y(points[splitAt].second)); for (i in splitAt + 1..shown) lineTo(x(points[i].first), y(points[i].second)) }
+            drawPath(future, color.copy(alpha = 0.7f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))))
+        }
+        todayEpoch?.takeIf { it in d0..points.last().first }?.let { t -> drawLine(grid, Offset(x(t), top), Offset(x(t), size.height), 1.dp.toPx()) }
+        val last = points[minOf(shown, splitAt)]
+        drawCircle(color, 4.dp.toPx(), Offset(x(last.first), y(last.second)))
+        sel?.let { i -> if (tooltip != null) { val p = Offset(x(points[i].first), y(points[i].second)); drawTooltip(measurer.measure(tooltip(i), tipStyle), p.x, size.height, tipBg, ink); drawCircle(color, 5.dp.toPx(), p) } }
+    }
+}
+
 /** Income split into proportional rounded segments (EMIs | Spent | Left); grows in from the start. */
 @Composable
 fun SplitBar(segments: List<Pair<Long, Color>>, summary: String, modifier: Modifier = Modifier, height: Dp = 20.dp) {

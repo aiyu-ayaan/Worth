@@ -93,6 +93,8 @@ graph TD
     Expenses -. FAB menu .-> AddLoan
     Expenses --> Categories --> CategoryDetail
     Vault -. sheet .-> VaultItemSheet
+    Vault --> VaultItem
+    VaultItem -. sheet .-> VaultItemSheet
     Vault -. Loans owed .-> Loans
     Insights -. gear .-> Settings
 ```
@@ -119,6 +121,7 @@ motion or in previews). Keys live in `SharedKeys`:
 | `month-hero` | Expenses month hero card → Insights header |
 | `income-{id}` | Income row (Income tab, "Paid from" row on loan detail) → Income detail (container transform) |
 | `loan-{id}` | Loan row (Loans tab, upcoming EMI strip, linked EMIs on income detail) → Loan detail |
+| `vault-{id}` | Vault row → Vault item detail |
 | `add-loan` | FAB menu item → Add loan screen |
 | `category-{id}` | Category row / donut legend → Category detail |
 | `amount-{id}` | Amount text inside a card → detail headline (shared element) |

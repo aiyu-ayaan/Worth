@@ -93,7 +93,7 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
     val bottom = LocalBottomBarInsets.current.content
     val fabBottom = LocalBottomBarInsets.current.fab
     val month = MonthKey.of(today)
-    val s = remember(today, ledger) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
+    val s = remember(today, ledger) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides) }
     val upcoming = remember(today, ledger) { upcomingEmis(ledger.loans, ledger.payments, today, days = 31) }
     val activeLoans = remember(today, ledger) { ledger.loans.filter { it.closedEpochDay == null } }
     val unlinked = activeLoans.count { it.linkedIncomeId == null }

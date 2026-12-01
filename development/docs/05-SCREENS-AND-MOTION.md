@@ -149,10 +149,17 @@ animation). Undo snackbar after unlink and move.
 - **Hero**: net worth (display, primary; error tone and sign when negative), one-line meaning, then two tiles:
   "You own" (vault total) and "Loans owed" (outstanding on open loans; tap → Loans tab).
 - **By kind** (only with two or more kinds): 100 % stacked bar + directly labelled rows (icon, kind, value, share).
-- **List** grouped by kind; header shows "N holdings · total". Row: kind icon in its tone, name, note · "Updated
-  <date>", value. Tap → edit sheet.
-- **Sheet**: kind chips, name (blank = kind name), current value, note; Save; Delete (edit only) with an undo
-  snackbar. Delete never depends on a swipe.
+- **List** grouped by kind; header shows "N holdings · total". Row: kind icon in its tone, name, then rate ("7.1 % a
+  year"), goal progress or note · "Updated <date>", and today's value. Tap → **item detail** (`vault-{id}`).
+- **Item detail**: today's value; growing items show Put in / Interest earned, "7.1 % a year, added quarterly" and
+  "Matures <date> at ₹x"; hand-valued items show the change since the previous update ("+₹2,000 since 3 Nov", arrow
+  icon). Goal card with progress. Chart: growth curve month by month (dashed after today) or the value log, x spaced
+  by date, tap / drag tooltips. Value log list with the change per update. "Update value" FAB; edit in the top bar.
+- **Sheet**: kind chips (scrolled to the selected kind), name (blank = kind name), **Earns interest** switch →
+  amount at start, rate %, months (blank = no end), compounding (Monthly / Quarterly / 6 months / Yearly), start
+  date, monthly deposit (RD / SIP) and a live "Worth ₹x today · ₹y on <maturity>" line; otherwise current value.
+  Goal and note. Save; Delete (edit only) with an undo snackbar that restores the value log. Delete never depends
+  on a swipe.
 - Empty state with "Add to vault". Extended FAB "Add to vault" above the pill.
 
 ## 7. Expenses
