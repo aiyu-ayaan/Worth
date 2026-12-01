@@ -27,9 +27,17 @@ dragged; the scene has parallax and replays when its page becomes current.
 | 3 | One honest limit a day | Spend line climbs, the projection crosses the budget, "Runs out early" pill |
 | 4 | Yours, and only yours | Fingerprint badge with rippling rings |
 
-Skip (text button, jumps to page 4), page dots that follow the finger, Next / "Start using Worth" (filled). Back
-goes to the previous page, and from page 1 to the landing. Finishing sets `onboarded = true` and opens Expenses.
+Skip (text button, jumps to page 4), page dots that follow the finger, Next / "Lock it to me and start" (filled). Back
+goes to the previous page, and from page 1 to the landing. The last button asks for the fingerprint or screen lock;
+only success sets `onboarded = true` and opens Expenses (without a screen lock it reads "Open security settings").
 It is shown once, also to installs that already hold data.
+
+## 2a. Lock screen (D28)
+
+Shown on every cold start and every return to the app. The mark drops in, "Worth is locked", and the system prompt
+opens by itself: fingerprint, with **Use PIN** (pattern / password) as fallback. Closing the prompt leaves the lock
+screen with an **Unlock** button; sensor errors show under the text. Unlocking fades and settles the app back where it
+was. Without a screen lock: "Set a screen lock first" and **Open security settings**.
 
 ## 3. Setup (planned)
 
@@ -231,7 +239,8 @@ backup JSON, restore JSON, erase all data with a typed confirmation), About.
 Run on an API 36 emulator (Pixel 8 profile) in light, dark and dynamic color, at font scale 1.0 and 1.5, and with
 animations off:
 
-1. Fresh install → landing → walkthrough → Expenses. Add salary ₹1,20,000, pay day 1.
+1. Fresh install → landing → walkthrough → authenticate → Expenses. Leave and return: the app is locked, and after
+   unlocking the same screen and open sheet are back. Add salary ₹1,20,000, pay day 1.
 2. Add a home loan ₹30,00,000 @ 8.5 % / 240 months linked to salary → EMI ₹26,035; add a no-cost EMI ₹30,000 / 6
    linked to salary → ₹5,000.
 3. Salary detail shows 2 linked EMIs and take-home ₹88,965.

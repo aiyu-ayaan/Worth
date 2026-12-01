@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.loans
 
+import com.aiyu.worth.ui.components.rememberDialogPresenter
 import android.app.DatePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +90,7 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
     var picking by rememberSaveable { mutableStateOf(false) }
     var addingIncome by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val showDialog = rememberDialogPresenter()
 
     val p = money.parse(principal)
     val rateBps = rate.toBigDecimalOrNull()?.movePointRight(2)?.toInt()
@@ -152,7 +154,7 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
                     supportingContent = { Text(first.format(mediumDate)) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     modifier = Modifier.clickable {
-                        DatePickerDialog(context, { _, y, m, d -> firstDue = LocalDate.of(y, m + 1, d).toEpochDay() }, first.year, first.monthValue - 1, first.dayOfMonth).show()
+                        showDialog(DatePickerDialog(context, { _, y, m, d -> firstDue = LocalDate.of(y, m + 1, d).toEpochDay() }, first.year, first.monthValue - 1, first.dayOfMonth))
                     },
                 )
             }

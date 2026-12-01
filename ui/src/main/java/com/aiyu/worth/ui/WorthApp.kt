@@ -1,5 +1,12 @@
 package com.aiyu.worth.ui
 
+import com.aiyu.worth.ui.lock.gateFor
+import com.aiyu.worth.ui.lock.LockScreen
+import com.aiyu.worth.ui.lock.Gate
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.activity.compose.LocalActivity
 import com.aiyu.worth.ui.welcome.WelcomeScreen
 import com.aiyu.worth.core.settings.Settings
 import com.aiyu.worth.core.data.Ledger
@@ -125,6 +132,9 @@ fun WorthApp() {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val l = ledger
     val s = settings
+    // Lock as soon as the app leaves the screen (a rotation is not leaving).
+    val activity = LocalActivity.current
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (activity?.isChangingConfigurations != true) vm.lock() }
     // Wait for the first Room and DataStore values before rendering tabs, so there is no empty-state flash.
     if (l == null || s == null) return
     LaunchedEffect(Unit) { updates.checkQuietly() }
@@ -138,15 +148,21 @@ fun WorthApp() {
     WorthTheme(darkTheme = dark, dynamicColor = s.dynamicColor) {
         CompositionLocalProvider(LocalMoney provides money) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                // Keeps the back stack and form state while the shell is out of the composition behind the lock.
+                val shellState = rememberSaveableStateHolder()
                 // Welcome sits outside the NavHost, so the tabs keep Expenses as their start destination (D29).
-                if (!s.onboarded) WelcomeScreen(onFinish = { vm.settings { setOnboarded() } })
-                else Reveal { WorthShell(vm, l, s) }
+                // The shell is removed, not covered, while locked: a cover would sit under its sheets and dialogs (D28).
+                when (gateFor(s.onboarded, vm.unlocked)) {
+                    Gate.WELCOME -> WelcomeScreen(onUnlocked = { vm.unlock(); vm.settings { setOnboarded() } })
+                    Gate.LOCKED -> LockScreen(onUnlocked = vm::unlock)
+                    Gate.OPEN -> Reveal { shellState.SaveableStateProvider("shell") { WorthShell(vm, l, s) } }
+                }
             }
         }
     }
 }
 
-/** Fades and settles content in when it takes over the screen from the welcome flow. */
+/** Fades and settles content in when it takes over the screen from the welcome or lock screen. */
 @Composable
 private fun Reveal(content: @Composable () -> Unit) {
     val reduced = rememberReducedMotion()
@@ -156,7 +172,7 @@ private fun Reveal(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value; scaleX = 0.94f + 0.06f * shown.value; scaleY = scaleX }) { content() }
 }
 
-/** Tabs, detail screens and overlays: everything past the welcome flow. */
+/** Tabs, detail screens and overlays: everything past the welcome and lock screens. */
 @Composable
 private fun WorthShell(vm: AppViewModel, l: Ledger, s: Settings) {
     val navController = rememberNavController()

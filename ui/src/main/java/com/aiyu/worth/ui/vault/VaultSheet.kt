@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.vault
 
+import com.aiyu.worth.ui.components.rememberDialogPresenter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import android.app.DatePickerDialog
@@ -76,6 +77,7 @@ fun VaultSheet(initial: VaultItem?, onSave: (VaultItem) -> Unit, onDelete: (Vaul
     val money = LocalMoney.current
     val today = LocalToday.current
     val context = LocalContext.current
+    val showDialog = rememberDialogPresenter()
     var type by rememberSaveable { mutableStateOf(initial?.type ?: VaultType.SAVINGS) }
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var amount by rememberSaveable { mutableStateOf(initial?.let { money.toInput(it.amountMinor) } ?: "") }
@@ -188,7 +190,7 @@ fun VaultSheet(initial: VaultItem?, onSave: (VaultItem) -> Unit, onDelete: (Vaul
                     AssistChip(
                         onClick = {
                             val d = LocalDate.ofEpochDay(start)
-                            DatePickerDialog(context, { _, y, m, dd -> start = LocalDate.of(y, m + 1, dd).toEpochDay() }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+                            showDialog(DatePickerDialog(context, { _, y, m, dd -> start = LocalDate.of(y, m + 1, dd).toEpochDay() }, d.year, d.monthValue - 1, d.dayOfMonth))
                         },
                         label = { Text(stringResource(R.string.vault_started, LocalDate.ofEpochDay(start).format(mediumDate))) },
                         leadingIcon = { Icon(Icons.Rounded.CalendarMonth, null) },

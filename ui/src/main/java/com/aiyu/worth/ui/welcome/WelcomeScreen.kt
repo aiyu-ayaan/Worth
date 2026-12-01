@@ -1,5 +1,8 @@
 package com.aiyu.worth.ui.welcome
 
+import com.aiyu.worth.ui.lock.rememberUnlocker
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SharedTransitionLayout
@@ -93,10 +96,10 @@ private val STORIES = listOf(
 
 /**
  * First run (D29): the animated landing, then one page per reason to use Worth. The brand mark is one shared element
- * from the landing into the pager header.
+ * from the landing into the pager header. The last page ends with the owner authenticating (D28).
  */
 @Composable
-fun WelcomeScreen(onFinish: () -> Unit) {
+fun WelcomeScreen(onUnlocked: () -> Unit) {
     var started by rememberSaveable { mutableStateOf(false) }
     val effects = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     SharedTransitionLayout(Modifier.fillMaxSize()) {
@@ -107,7 +110,7 @@ fun WelcomeScreen(onFinish: () -> Unit) {
                 label = "welcome",
             ) { inPager ->
                 ProvideNavAnimatedScope(this) {
-                    if (inPager) Walkthrough(onBackToLanding = { started = false }, onFinish = onFinish)
+                    if (inPager) Walkthrough(onBackToLanding = { started = false }, onUnlocked = onUnlocked)
                     else Landing(onStart = { started = true })
                 }
             }
@@ -176,7 +179,8 @@ private fun Landing(onStart: () -> Unit) {
 }
 
 @Composable
-private fun Walkthrough(onBackToLanding: () -> Unit, onFinish: () -> Unit) {
+private fun Walkthrough(onBackToLanding: () -> Unit, onUnlocked: () -> Unit) {
+    val unlocker = rememberUnlocker(onUnlocked)
     val reduced = rememberReducedMotion()
     val pager = rememberPagerState { STORIES.size }
     val scope = rememberCoroutineScope()
@@ -198,14 +202,26 @@ private fun Walkthrough(onBackToLanding: () -> Unit, onFinish: () -> Unit) {
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page -> StoryPage(page, pager, reduced) }
         PageDots(pager)
+        if (onLast) {
+            val note = unlocker.error ?: if (unlocker.deviceSecure) null else stringResource(R.string.lock_setup_body)
+            if (note != null) Text(
+                note,
+                Modifier.padding(start = Dimens.xl, end = Dimens.xl, top = Dimens.md).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
         Button(
-            onClick = { if (onLast) onFinish() else go(pager.currentPage + 1) },
+            onClick = { if (onLast) unlocker.run() else go(pager.currentPage + 1) },
             modifier = Modifier.padding(Dimens.xl).widthIn(max = 480.dp).fillMaxWidth().heightIn(min = 56.dp),
         ) {
-            Text(
-                stringResource(if (onLast) R.string.onboarding_finish else R.string.onboarding_next),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            val label = when {
+                !onLast -> R.string.onboarding_next
+                unlocker.deviceSecure -> R.string.onboarding_finish
+                else -> R.string.lock_open_settings
+            }
+            Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
         }
     }
 }

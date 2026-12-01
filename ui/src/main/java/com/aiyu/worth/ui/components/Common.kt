@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.components
 
+import androidx.compose.runtime.DisposableEffect
+import android.app.Dialog
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -178,3 +180,14 @@ fun BreakdownRow(icon: ImageVector, tone: Tone, label: String, value: String, sh
 
 val shortDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")
 val mediumDate: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+
+/**
+ * Shows a platform dialog (date / time picker) and closes it with the screen that opened it. It lives in its own
+ * window, so without this it would stay on top of the lock screen (D28).
+ */
+@Composable
+fun rememberDialogPresenter(): (Dialog) -> Unit {
+    val open = remember { arrayOfNulls<Dialog>(1) }
+    DisposableEffect(Unit) { onDispose { open[0]?.dismiss() } }
+    return remember { { dialog -> open[0] = dialog; dialog.show() } }
+}

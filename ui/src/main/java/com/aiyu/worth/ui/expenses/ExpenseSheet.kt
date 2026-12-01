@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.expenses
 
+import com.aiyu.worth.ui.components.rememberDialogPresenter
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -89,6 +90,7 @@ fun ExpenseSheet(
     var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
     val parsed = money.parse(amount)
     val context = LocalContext.current
+    val showDialog = rememberDialogPresenter()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg)) {
@@ -138,7 +140,7 @@ fun ExpenseSheet(
                 FilterChip(date == today.minusDays(1), onClick = { day = today.minusDays(1).toEpochDay() }, label = { Text(stringResource(R.string.common_yesterday)) })
                 val other = date != today && date != today.minusDays(1)
                 FilterChip(other, onClick = {
-                    DatePickerDialog(context, { _, y, m, d -> day = LocalDate.of(y, m + 1, d).toEpochDay() }, date.year, date.monthValue - 1, date.dayOfMonth).show()
+                    showDialog(DatePickerDialog(context, { _, y, m, d -> day = LocalDate.of(y, m + 1, d).toEpochDay() }, date.year, date.monthValue - 1, date.dayOfMonth))
                 }, label = { Text(if (other) date.format(mediumDate) else stringResource(R.string.common_pick_date)) })
             }
             OutlinedTextField(

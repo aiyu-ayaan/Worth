@@ -31,6 +31,8 @@ Worth is a private, salary-anchored personal finance tracker for Android. Each i
 - **Quick-add expenses**: Keypad-first bottom sheet (`ExpenseSheet`) with category chips, paid-from income source, date, and payment method (`UPI`, `CARD`, `CASH`, `BANK`, `OTHER`), grouped by day with swipe-to-delete and undo.
 - **Net worth Vault**: Track savings, deposits, investments, retirement, gold, cash, and property (`VaultItem`), interest-earning compounding (`MONTHLY`, `QUARTERLY`, `HALF_YEARLY`, `YEARLY`), value history logs (`VaultValue`), savings goals, and live net worth (`vault − outstanding debt`).
 - **Insights & interactive charts**: Month flow stacked breakdown, 6-month income vs. spend bars, category donut, spending pace burn-up with projection and run-out marker, EMI load gauge, and tap/drag chart tooltips with accessibility summaries.
+- **App lock**: Fingerprint with phone pattern / PIN fallback on every open; content is hidden from screenshots and Recents.
+- **Animated welcome**: A landing and a four-page walkthrough of why the app helps, shown once.
 - **Daily spending reminder**: Optional scheduled notification at a chosen hour (`DailyReminder`, `ReminderReceiver`) using an inexact alarm that re-arms across reboots and app updates, with amounts hidden on the lock screen.
 - **Material 3 Expressive UI**: Built in Jetpack Compose (`1.5.0-alpha26`) with dynamic color, indigo fallback light/dark color schemes, a scroll-compacting floating pill navigation bar (`FloatingNavBar`), and shared element transitions.
 - **Exact integer money math**: Stored amounts use `Long` minor units and interest rates use basis points—no `Double` or `Float` rounding drift for stored balances.

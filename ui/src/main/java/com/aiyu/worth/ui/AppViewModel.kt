@@ -1,5 +1,8 @@
 package com.aiyu.worth.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,6 +32,14 @@ class AppViewModel @Inject constructor(
     /** Null until Room delivers the first snapshot. */
     val ledger: StateFlow<Ledger?> = repo.ledger.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val settings: StateFlow<Settings?> = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** True only after the owner authenticated (D28). Not saved, so a new process starts locked. */
+    var unlocked by mutableStateOf(false)
+        private set
+
+    fun unlock() { unlocked = true }
+
+    fun lock() { unlocked = false }
 
     init {
         viewModelScope.launch { repo.seedCategoriesIfEmpty(DefaultCategories.seed(context)) }

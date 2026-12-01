@@ -49,6 +49,12 @@ Design principles that follow:
 - Setup (planned): currency (default INR, picker for others), optional display name, first salary (skippable).
 - Shown only on first run.
 
+### App lock (D28)
+- Opens only for the phone's owner: fingerprint, falling back to the phone pattern / PIN / password. Locks again every
+  time the app leaves the screen.
+- A phone without a screen lock shows how to set one up and nothing else.
+- Hidden from screenshots, screen recordings and the Recents preview.
+
 ### Navigation
 - Floating pill bottom navigation (Rewire style) with four tabs: **Income · Loans · Expenses · Insights**.
   No Home tab and no extra dashboard screen. The app opens on **Expenses**. Settings is a gear on every tab's top bar.
@@ -105,7 +111,6 @@ Design principles that follow:
 
 ## 4. Post-MVP (not now)
 
-- App lock (biometric / screen lock) and `FLAG_SECURE` toggle.
 - Loan prepayment / part-payment and rate change events.
 - Recurring bills and subscriptions (rent, OTT) as auto-expenses.
 - Bank SMS / notification parsing.

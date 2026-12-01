@@ -76,7 +76,10 @@ Type-safe Navigation Compose (`@Serializable` routes).
 
 ```mermaid
 graph TD
-    Landing --> Walkthrough --> Expenses
+    Landing --> Walkthrough -->|authenticate| Expenses
+    Start((App start)) -->|not onboarded| Landing
+    Start -->|onboarded| Lock[Lock screen] -->|authenticate| Expenses
+    Expenses -.->|app leaves the screen| Lock
     subgraph Tabs["Floating pill tabs"]
         Income
         Loans
@@ -113,6 +116,15 @@ graph TD
   own `SharedTransitionLayout`.
 - Sheets (`QuickAddExpense`, `LinkEmiSheet`, `PaidFromSheet`, month picker, category picker, sort/filter) are
   `ModalBottomSheet`s owned by the screen, not nav destinations.
+
+### App lock gate (D28)
+
+`gateFor(onboarded, unlocked)` in `ui/lock` picks **Welcome**, **Locked** or **Open**; only Open composes the shell.
+`unlocked` is memory-only state in `AppViewModel` (a new process starts locked) and is cleared on `ON_STOP` unless the
+activity is only changing configuration. The shell sits in a `SaveableStateProvider`, so the back stack and form state
+return after unlocking, while its sheets and dialogs leave the screen with it. Platform picker dialogs are shown with
+`rememberDialogPresenter()` for the same reason. `MainActivity` is a `FragmentActivity` (needed by
+`androidx.biometric`) and sets `FLAG_SECURE`.
 
 ## 4. Shared transitions
 

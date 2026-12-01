@@ -469,7 +469,7 @@
     <string name="landing_start">Get started</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
-    <string name="onboarding_finish">Start using Worth</string>
+    <string name="onboarding_finish">Lock it to me and start</string>
     <string name="cd_onboarding_page">Page %1$d of %2$d</string>
     <string name="onboarding_vanish_title">Where did the salary go?</string>
     <string name="onboarding_vanish_body">It lands on payday. Auto-debits and small UPI spends add up, and by the 20th it is gone. Worth shows where, every day.</string>
@@ -483,5 +483,15 @@
     <string name="onboarding_limit_body">Worth tells you what you can spend today, and the date your money runs out if you do not slow down.</string>
     <string name="onboarding_limit_pill">Runs out early</string>
     <string name="onboarding_private_title">Yours, and only yours</string>
-    <string name="onboarding_private_body">No account, no ads, no tracking. Your money records stay on this phone.</string>
+    <string name="onboarding_private_body">Worth opens only with your fingerprint or screen lock. No account, no ads, and your money records stay on this phone.</string>
+
+    <!-- App lock (D28) -->
+    <string name="lock_title">Worth is locked</string>
+    <string name="lock_body">Only you can open it. Use your fingerprint, or your phone\'s pattern, PIN or password.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_setup_title">Set a screen lock first</string>
+    <string name="lock_setup_body">Worth needs a pattern, PIN or password on this phone to keep your money private.</string>
+    <string name="lock_open_settings">Open security settings</string>
+    <string name="lock_prompt_title">Unlock Worth</string>
+    <string name="lock_prompt_subtitle">Confirm it is you</string>
 </resources>

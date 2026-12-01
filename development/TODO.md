@@ -48,6 +48,13 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Setup: currency picker sheet, name, first salary
 - [x] `onboarded` flag shows the welcome flow once
 
+## M3a — App lock (#18, D28)
+- [x] Lock on cold start and return from background; shell removed while locked
+- [x] Fingerprint with pattern / PIN / password fallback; blocked without a screen lock
+- [x] `FLAG_SECURE`; platform picker dialogs close with their screen
+- [x] Emulator check (API 37): PIN, fingerprint, wrong finger, lockout, rotation, screen off, process death
+- [ ] Check on an Android 9 or 10 device (class 2 biometric branch)
+
 ## M4 — Month summary on Expenses (#6)
 - [x] Expenses top bar with month switcher (‹ ›)
 - [ ] Month picker sheet
@@ -132,7 +139,6 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Fix found bugs, re-run
 
 ## Post-MVP
-- [ ] App lock and `FLAG_SECURE` toggle
 - [ ] Loan prepayment / rate change
 - [ ] Recurring bills and subscriptions
 - [ ] Widget, shortcuts, QS tile

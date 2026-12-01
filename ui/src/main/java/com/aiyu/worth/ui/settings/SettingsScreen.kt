@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.settings
 
+import com.aiyu.worth.ui.components.rememberDialogPresenter
 import com.aiyu.worth.ui.reminder.DailyReminder
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.selection.toggleable
@@ -109,6 +110,7 @@ fun SettingsScreen(
             )
             SectionHeader(stringResource(R.string.settings_reminder))
             val context = LocalContext.current
+            val showDialog = rememberDialogPresenter()
             var denied by rememberSaveable { mutableStateOf(false) }
             val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 denied = !granted
@@ -132,8 +134,8 @@ fun SettingsScreen(
                 supportingContent = { Text(timeText) },
                 colors = row,
                 modifier = Modifier.clip(groupedShape(1, 2)).clickable {
-                    android.app.TimePickerDialog(context, { _, h, m -> vm.settings { setReminder(settings.reminderOn, h * 60 + m) } }, time.hour, time.minute,
-                        android.text.format.DateFormat.is24HourFormat(context)).show()
+                    showDialog(android.app.TimePickerDialog(context, { _, h, m -> vm.settings { setReminder(settings.reminderOn, h * 60 + m) } }, time.hour, time.minute,
+                        android.text.format.DateFormat.is24HourFormat(context)))
                 },
             )
             SectionHeader(stringResource(R.string.settings_about))
