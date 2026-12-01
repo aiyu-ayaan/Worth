@@ -2,5 +2,5 @@
 <resources>
     <color name="splash_background">#131318</color>
     <color name="splash_mark">#C3C0FF</color>
-    <color name="splash_glyph">#6E3900</color>
+    <color name="splash_coin">#FFB77D</color>
 </resources>
