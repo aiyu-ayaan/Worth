@@ -104,7 +104,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 val ledger = repo.ledger.first()
                 if (ledger.sources.isEmpty()) return@launch
                 val today = LocalDate.now()
-                val sum = monthSummary(MonthKey.of(today), today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides)
+                val sum = monthSummary(MonthKey.of(today), today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides, ledger.subscriptions)
                 val spentToday = ledger.expenses.filter { it.spentEpochDay == today.toEpochDay() }.sumOf { it.amountMinor }
                 val t = todayBudget(sum.left, spentToday, sum.daysLeft)
                 val money = MoneyFormat(s.currencyCode)

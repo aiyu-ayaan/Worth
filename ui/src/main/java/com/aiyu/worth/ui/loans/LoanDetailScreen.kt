@@ -1,5 +1,23 @@
 package com.aiyu.worth.ui.loans
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
+import com.aiyu.worth.ui.components.ToneIcon
+import com.aiyu.worth.ui.util.toneOf
+import com.aiyu.worth.ui.util.icon
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import com.aiyu.worth.core.db.VaultItem
+import com.aiyu.worth.core.money.countsInVault
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +87,7 @@ import java.time.LocalDate
 
 /** Loan detail: outstanding, payoff, principal vs interest, balance curve, paid-from link, schedule (05 §6). */
 @Composable
-fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () -> Unit, onEdit: () -> Unit, onOpenIncome: (Long) -> Unit) {
+fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, loansInVault: Boolean, onBack: () -> Unit, onEdit: () -> Unit, onOpenIncome: (Long) -> Unit) {
     val money = LocalMoney.current
     val today = LocalToday.current
     val loan = ledger.loans.firstOrNull { it.id == loanId }
@@ -78,6 +96,7 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () 
     var picking by rememberSaveable { mutableStateOf(false) }
     var addingIncome by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    var pickingItem by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.sharedBoundsOrSelf(SharedKeys.loan(loanId), MaterialTheme.shapes.large),
@@ -128,9 +147,9 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () 
                             if (next == null) Text(stringResource(R.string.loan_all_paid), style = MaterialTheme.typography.titleLarge)
                             else {
                                 MoneyText(next.installment.amount, style = MaterialTheme.typography.titleLarge, animate = false)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                // The chip drops under the date when the button leaves no room beside it.
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.sm), itemVerticalAlignment = Alignment.CenterVertically) {
                                     Text(next.installment.dueDate.format(mediumDate), style = MaterialTheme.typography.bodyMedium)
-                                    Spacer(Modifier.width(Dimens.sm))
                                     EmiStateChip(next.state)
                                 }
                             }
@@ -153,15 +172,35 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () 
                 )
             }
             item {
+                // Whether this loan is subtracted from net worth, and the holding it belongs to (D31).
+                val counted = loan.countsInVault(loansInVault)
+                val rows = if (counted && ledger.vault.isNotEmpty()) 2 else 1
+                Column(Modifier.padding(top = Dimens.md), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.loan_in_vault)) },
+                        supportingContent = { Text(stringResource(if (counted) R.string.loan_in_vault_on else R.string.loan_in_vault_off)) },
+                        trailingContent = { Switch(counted, onCheckedChange = null) },
+                        colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                        modifier = Modifier.clip(groupedShape(0, rows)).toggleable(counted, role = Role.Switch) { on -> vm.act { setLoanInVault(loan.id, on) } },
+                    )
+                    if (rows == 2) ListItem(
+                        headlineContent = { Text(stringResource(R.string.vault_holding)) },
+                        supportingContent = { Text(ledger.vault.firstOrNull { it.id == loan.vaultItemId }?.name ?: stringResource(R.string.common_none)) },
+                        colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                        modifier = Modifier.clip(groupedShape(1, rows)).clickable { pickingItem = true },
+                    )
+                }
+            }
+            item {
                 SectionHeader(stringResource(R.string.loan_principal_paid) + " · " + stringResource(R.string.loan_interest))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // The legend drops under the donut when it would not fit beside it.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.lg), itemVerticalAlignment = Alignment.CenterVertically) {
                     DonutChart(
                         listOf(loan.principalMinor to c.primary, st.totalInterest to c.tertiary),
                         summary = stringResource(R.string.loan_principal_paid) + " " + money.whole(loan.principalMinor) + ", " + stringResource(R.string.loan_interest) + " " + money.whole(st.totalInterest),
                         size = 120.dp, thickness = 18.dp,
                     )
-                    Spacer(Modifier.width(Dimens.lg))
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).widthIn(min = 200.dp * LocalDensity.current.fontScale)) {
                         LegendRow(c.primary, stringResource(R.string.loan_principal_paid), money.whole(loan.principalMinor))
                         LegendRow(c.tertiary, stringResource(R.string.loan_interest), money.whole(st.totalInterest))
                         LegendRow(c.secondary, stringResource(R.string.loan_preview_total), money.whole(loan.principalMinor + st.totalInterest))
@@ -197,7 +236,8 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () 
                 )
             }
         }
-        if (picking) PaidFromSheet(loan.linkedIncomeId, ledger.sources, ledger.loans, onPick = { id -> vm.act { setPaidFrom(loan.id, id) }; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
+        if (picking) PaidFromSheet(loan.linkedIncomeId, ledger.sources, ledger.loans, ledger.subscriptions, onPick = { id -> vm.act { setPaidFrom(loan.id, id) }; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
+        if (pickingItem) HoldingSheet(loan.vaultItemId, ledger.vault, onPick = { id -> vm.act { setLoanInVault(loan.id, true, id) }; pickingItem = false }, onDismiss = { pickingItem = false })
         if (addingIncome) IncomeSheet(null, onSave = { s -> addingIncome = false; vm.act { val id = saveIncome(s); setPaidFrom(loan.id, id) } }, onDismiss = { addingIncome = false })
         if (deleting) AlertDialog(
             onDismissRequest = { deleting = false },
@@ -206,5 +246,26 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () 
             confirmButton = { TextButton(onClick = { deleting = false; onBack(); vm.act { deleteLoan(loan) } }) { Text(stringResource(R.string.common_delete)) } },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
+    }
+}
+
+/** Single choice: the holding this loan belongs to, or none. */
+@Composable
+private fun HoldingSheet(selected: Long?, items: List<VaultItem>, onPick: (Long?) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+            Text(stringResource(R.string.vault_holding), style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.loan_holding_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Dimens.md))
+            val rows: List<VaultItem?> = items + null
+            rows.forEachIndexed { i, item ->
+                ListItem(
+                    headlineContent = { Text(item?.name ?: stringResource(R.string.common_none)) },
+                    leadingContent = { if (item != null) ToneIcon(item.type.icon, toneOf(item.toneKey), size = 40.dp) else Icon(Icons.Rounded.LinkOff, null) },
+                    trailingContent = { RadioButton(selected = item?.id == selected, onClick = null) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.clip(groupedShape(i, rows.size)).selectable(item?.id == selected, role = Role.RadioButton) { onPick(item?.id) },
+                )
+            }
+        }
     }
 }

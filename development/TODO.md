@@ -144,8 +144,17 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] `worth` signing key and the four `ANDROID_*` repository secrets
 - [x] First alpha `v0.0.1-alpha.1`
 
+## Loans, subscriptions and Vault links (#22–#25)
+- [x] Sheets scroll; loan form works out EMI, amount or tenure
+- [x] Subscriptions (D32); Vault link and unlink (D31)
+- [x] Loans and subscriptions in one filtered list (D33); card spacing and sentence capitals on text fields
+- [x] Material 3 date picker everywhere; first EMI date defaults to today
+- [x] Figures stack on narrow screens with large fonts
+- [ ] Docked-keyboard check on a phone (#22): [`docs/07-HANDOFF.md`](docs/07-HANDOFF.md)
+
 ## Post-MVP
 - [ ] Loan prepayment / rate change
-- [ ] Recurring bills and subscriptions
+- [x] Recurring subscriptions (D32)
+- [ ] Recurring bills with variable amounts
 - [ ] Widget, shortcuts, QS tile
 - [ ] Translations

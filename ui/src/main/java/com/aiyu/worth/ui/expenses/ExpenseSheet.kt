@@ -1,7 +1,11 @@
 package com.aiyu.worth.ui.expenses
 
-import com.aiyu.worth.ui.components.rememberDialogPresenter
-import android.app.DatePickerDialog
+import com.aiyu.worth.ui.components.DateDialog
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -90,10 +94,10 @@ fun ExpenseSheet(
     var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
     val parsed = money.parse(amount)
     val context = LocalContext.current
-    val showDialog = rememberDialogPresenter()
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg)) {
             Text(
                 stringResource(if (initial == null) R.string.expense_add else R.string.expense_edit),
                 style = MaterialTheme.typography.titleMedium,
@@ -134,19 +138,19 @@ fun ExpenseSheet(
             Label(R.string.expense_method)
             ChipRow(PayMethod.entries, { it == method }, { method = it }) { Text(stringResource(it.label)) }
 
-            Row(Modifier.padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
+            if (pickingDate) DateDialog(day, onPick = { day = it }, onDismiss = { pickingDate = false })
+            FlowRow(Modifier.padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm), itemVerticalAlignment = Alignment.CenterVertically) {
                 val date = LocalDate.ofEpochDay(day)
                 FilterChip(date == today, onClick = { day = today.toEpochDay() }, label = { Text(stringResource(R.string.common_today)) })
                 FilterChip(date == today.minusDays(1), onClick = { day = today.minusDays(1).toEpochDay() }, label = { Text(stringResource(R.string.common_yesterday)) })
                 val other = date != today && date != today.minusDays(1)
-                FilterChip(other, onClick = {
-                    showDialog(DatePickerDialog(context, { _, y, m, d -> day = LocalDate.of(y, m + 1, d).toEpochDay() }, date.year, date.monthValue - 1, date.dayOfMonth))
-                }, label = { Text(if (other) date.format(mediumDate) else stringResource(R.string.common_pick_date)) })
+                FilterChip(other, onClick = { pickingDate = true }, label = { Text(if (other) date.format(mediumDate) else stringResource(R.string.common_pick_date)) })
             }
             OutlinedTextField(
                 note, { note = it.take(80) },
                 label = { Text(stringResource(R.string.expense_note)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().padding(top = Dimens.sm),
             )
             Button(

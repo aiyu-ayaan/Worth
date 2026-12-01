@@ -36,6 +36,8 @@ data class Settings(
     val updateSnoozedUntil: Long = 0,
     /** The welcome walkthrough has been finished (D28). */
     val onboarded: Boolean = false,
+    /** Loans without their own choice are subtracted from Vault net worth (D31). */
+    val loansInVault: Boolean = true,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("settings")
@@ -55,6 +57,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val updateChecked = longPreferencesKey("update_last_checked")
         val updateSnoozed = longPreferencesKey("update_snoozed_until")
         val onboarded = booleanPreferencesKey("onboarded")
+        val loansInVault = booleanPreferencesKey("loansInVault")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -70,6 +73,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
             updateLastChecked = p[Keys.updateChecked] ?: 0,
             updateSnoozedUntil = p[Keys.updateSnoozed] ?: 0,
             onboarded = p[Keys.onboarded] ?: false,
+            loansInVault = p[Keys.loansInVault] ?: true,
         )
     }
 
@@ -79,6 +83,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun setThemeMode(mode: ThemeMode) { context.dataStore.edit { it[Keys.theme] = mode.name } }
     suspend fun setDynamicColor(on: Boolean) { context.dataStore.edit { it[Keys.dynamic] = on } }
     suspend fun setLastPaidFrom(id: Long?) { context.dataStore.edit { if (id == null) it.remove(Keys.lastIncome) else it[Keys.lastIncome] = id } }
+
+    suspend fun setLoansInVault(on: Boolean) { context.dataStore.edit { it[Keys.loansInVault] = on } }
 
     suspend fun setOnboarded() { context.dataStore.edit { it[Keys.onboarded] = true } }
 

@@ -15,10 +15,10 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @Database(
-    entities = [IncomeSource::class, IncomeEntry::class, Loan::class, EmiPayment::class, Category::class, Expense::class, Budget::class, VaultItem::class, VaultValue::class, IncomeOverride::class],
-    version = 3,
+    entities = [IncomeSource::class, IncomeEntry::class, Loan::class, EmiPayment::class, Category::class, Expense::class, Budget::class, VaultItem::class, VaultValue::class, IncomeOverride::class, Subscription::class],
+    version = 4,
     // Additive changes only; never fallbackToDestructiveMigration (records are the user's money history).
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = Migration2To3::class)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = Migration2To3::class), AutoMigration(from = 3, to = 4)],
     exportSchema = true,
 )
 abstract class WorthDatabase : RoomDatabase() {
@@ -27,6 +27,7 @@ abstract class WorthDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
     abstract fun vaultDao(): VaultDao
     abstract fun incomeOverrideDao(): IncomeOverrideDao
+    abstract fun subscriptionDao(): SubscriptionDao
 }
 
 /** v3 adds vault value history: start every existing holding's log with its current value, so no chart starts empty. */
@@ -48,4 +49,5 @@ object DatabaseModule {
     @Provides fun expenseDao(db: WorthDatabase) = db.expenseDao()
     @Provides fun vaultDao(db: WorthDatabase) = db.vaultDao()
     @Provides fun incomeOverrideDao(db: WorthDatabase) = db.incomeOverrideDao()
+    @Provides fun subscriptionDao(db: WorthDatabase) = db.subscriptionDao()
 }

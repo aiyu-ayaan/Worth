@@ -112,7 +112,7 @@ Design principles that follow:
 ## 4. Post-MVP (not now)
 
 - Loan prepayment / part-payment and rate change events.
-- Recurring bills and subscriptions (rent, OTT) as auto-expenses.
+- Recurring bills with variable amounts (rent, utilities) as auto-expenses. Fixed subscriptions are in (D32).
 - Bank SMS / notification parsing.
 - Home-screen widget, quick-settings tile, app shortcuts.
 - Translations beyond English (strings are ready for it).

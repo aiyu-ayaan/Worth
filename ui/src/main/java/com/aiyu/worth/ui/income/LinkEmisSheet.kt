@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.income
 
+import com.aiyu.worth.core.money.takeHome
+import com.aiyu.worth.core.db.Subscription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +49,7 @@ fun LinkEmisSheet(
     income: IncomeSource,
     loans: List<Loan>,
     incomes: List<IncomeSource>,
+    subscriptions: List<Subscription>,
     onSave: (List<Long>) -> Unit,
     onAddLoan: () -> Unit,
     onDismiss: () -> Unit,
@@ -54,12 +57,12 @@ fun LinkEmisSheet(
     val money = LocalMoney.current
     val active = loans.filter { it.closedEpochDay == null }
     var picked by rememberSaveable { mutableStateOf(active.filter { it.linkedIncomeId == income.id }.map { it.id }.toSet()) }
-    val before = income.amountMinor - active.filter { it.linkedIncomeId == income.id }.sumOf { it.emiMinor }
-    val after = income.amountMinor - active.filter { it.id in picked }.sumOf { it.emiMinor }
+    val before = takeHome(income, loans, subscriptions)
+    val after = takeHome(income, emptyList(), subscriptions) - active.filter { it.id in picked }.sumOf { it.emiMinor }
     val names = incomes.associate { it.id to it.name }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg)) {
             Text(stringResource(R.string.link_title, income.name), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.link_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = Dimens.xs))
             Text(
@@ -69,7 +72,7 @@ fun LinkEmisSheet(
                 modifier = Modifier.padding(vertical = Dimens.sm),
             )
             if (active.isEmpty()) Text(stringResource(R.string.link_empty), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = Dimens.md))
-            Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
                 active.forEachIndexed { i, loan ->
                     val checked = loan.id in picked
                     val other = loan.linkedIncomeId?.takeIf { it != income.id }?.let { names[it] }

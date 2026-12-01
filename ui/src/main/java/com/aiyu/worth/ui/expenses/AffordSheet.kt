@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.expenses
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +62,7 @@ fun AffordSheet(left: Long, spentToday: Long, daysLeft: Int, onLog: (Long) -> Un
     val check = parsed?.let { affordCheck(it, left, spentToday, daysLeft) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg), verticalArrangement = Arrangement.spacedBy(Dimens.md)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg), verticalArrangement = Arrangement.spacedBy(Dimens.md)) {
             Text(stringResource(R.string.afford_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.afford_body), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             OutlinedTextField(

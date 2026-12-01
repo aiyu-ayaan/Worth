@@ -1,5 +1,11 @@
 package com.aiyu.worth.ui.vault
 
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.clickable
+import com.aiyu.worth.ui.loans.cycleLabel
+import com.aiyu.worth.core.money.loanStatus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,7 +78,7 @@ import kotlinx.coroutines.launch
 
 /** One holding (05 §6a): value, interest or change since last update, goal, chart over time, value log. */
 @Composable
-fun VaultItemScreen(vm: AppViewModel, ledger: Ledger, id: Long, onBack: () -> Unit) {
+fun VaultItemScreen(vm: AppViewModel, ledger: Ledger, id: Long, onOpenLoan: (Long) -> Unit, onBack: () -> Unit) {
     val item = ledger.vault.firstOrNull { it.id == id } ?: return
     val money = LocalMoney.current
     val c = MaterialTheme.colorScheme
@@ -80,6 +86,9 @@ fun VaultItemScreen(vm: AppViewModel, ledger: Ledger, id: Long, onBack: () -> Un
     val snackbar = LocalSnackbar.current
     val context = LocalContext.current
     var editing by rememberSaveable { mutableStateOf(false) }
+    var linking by rememberSaveable { mutableStateOf(false) }
+    val linkedLoans = remember(today, ledger, id) { ledger.loans.filter { it.vaultItemId == id }.map { loanStatus(it, ledger.payments, today) }.filterNot { it.isClosed } }
+    val linkedSubs = ledger.subscriptions.filter { it.vaultItemId == id && it.cancelledEpochDay == null }
     val value = vaultValueOn(item, today)
     val log = remember(ledger, id) { ledger.vaultValues.filter { it.itemId == id }.sortedBy { it.epochDay } }
     // Growth items: the computed curve, month by month from the start to maturity (or a year ahead), today included.
@@ -176,6 +185,45 @@ fun VaultItemScreen(vm: AppViewModel, ledger: Ledger, id: Long, onBack: () -> Un
                     }
                 }
             }
+            item(key = "links") {
+                SectionHeader(stringResource(R.string.vault_links)) {
+                    FilledTonalButton(onClick = { linking = true }) {
+                        Icon(Icons.Rounded.Link, null)
+                        Spacer(Modifier.width(Dimens.xs))
+                        Text(stringResource(R.string.vault_link))
+                    }
+                }
+                val rows = linkedLoans.size + linkedSubs.size
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+                    if (rows == 0) Text(stringResource(R.string.vault_links_none), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                    linkedLoans.forEachIndexed { i, st ->
+                        ListItem(
+                            headlineContent = { Text(st.loan.name) },
+                            supportingContent = { Text(stringResource(R.string.vault_owed_short, money.whole(st.outstanding))) },
+                            leadingContent = { ToneIcon(st.loan.type.icon, toneOf(st.loan.toneKey), size = 40.dp) },
+                            colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                            modifier = Modifier.clip(groupedShape(i, rows)).clickable { onOpenLoan(st.loan.id) },
+                        )
+                    }
+                    linkedSubs.forEachIndexed { i, s ->
+                        ListItem(
+                            headlineContent = { Text(s.name) },
+                            supportingContent = { Text(stringResource(cycleLabel(s.everyMonths))) },
+                            leadingContent = { ToneIcon(Icons.Rounded.Autorenew, toneOf(s.toneKey), size = 40.dp) },
+                            trailingContent = { Text(money.whole(s.amountMinor), style = MaterialTheme.typography.titleSmall.tabular()) },
+                            colors = ListItemDefaults.colors(containerColor = c.surfaceContainerLow),
+                            modifier = Modifier.clip(groupedShape(linkedLoans.size + i, rows)),
+                        )
+                    }
+                    if (linkedLoans.isNotEmpty()) {
+                        val owed = linkedLoans.sumOf { it.outstanding }
+                        Row(Modifier.fillMaxWidth().padding(Dimens.sm)) {
+                            Figure(stringResource(R.string.vault_owed), money.negative(owed), Modifier.weight(1f))
+                            Figure(stringResource(R.string.vault_after_loans), if (value < owed) money.negative(owed - value) else money.whole(value - owed), Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
             item(key = "chart") {
                 SectionHeader(stringResource(if (item.grows) R.string.vault_growth else R.string.vault_history))
                 Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainerLow), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth()) {
@@ -213,6 +261,8 @@ fun VaultItemScreen(vm: AppViewModel, ledger: Ledger, id: Long, onBack: () -> Un
         }
     }
 
+    if (linking) VaultLinkSheet(item, ledger, onSave = { loans, subs -> vm.act { replaceVaultLinks(id, loans, subs) }; linking = false }, onDismiss = { linking = false })
+
     if (editing) {
         VaultSheet(
             initial = item,
@@ -224,8 +274,8 @@ fun VaultItemScreen(vm: AppViewModel, ledger: Ledger, id: Long, onBack: () -> Un
                 val undo = context.getString(R.string.common_undo)
                 // Activity-scoped, so the undo survives this screen leaving composition.
                 vm.viewModelScope.launch {
-                    val values = vm.repo.deleteVaultItem(del)
-                    if (snackbar.showSnackbar(deleted, undo, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.repo.restoreVaultItem(del, values)
+                    val gone = vm.repo.deleteVaultItem(del)
+                    if (snackbar.showSnackbar(deleted, undo, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.repo.restoreVaultItem(gone)
                 }
             },
             onDismiss = { editing = false },

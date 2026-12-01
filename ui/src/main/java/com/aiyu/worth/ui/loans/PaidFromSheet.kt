@@ -1,5 +1,8 @@
 package com.aiyu.worth.ui.loans
 
+import com.aiyu.worth.core.db.Subscription
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -34,10 +37,10 @@ import com.aiyu.worth.ui.util.toneOf
 
 /** Single choice: which income pays this EMI (05-SCREENS-AND-MOTION.md §5a). Includes None and inline Add income. */
 @Composable
-fun PaidFromSheet(selected: Long?, incomes: List<IncomeSource>, loans: List<Loan>, onPick: (Long?) -> Unit, onAddIncome: () -> Unit, onDismiss: () -> Unit) {
+fun PaidFromSheet(selected: Long?, incomes: List<IncomeSource>, loans: List<Loan>, subscriptions: List<Subscription>, onPick: (Long?) -> Unit, onAddIncome: () -> Unit, onDismiss: () -> Unit) {
     val money = LocalMoney.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
             Text(stringResource(R.string.paid_from_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.paid_from_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Dimens.md))
             val rows: List<IncomeSource?> = incomes + null
@@ -45,7 +48,7 @@ fun PaidFromSheet(selected: Long?, incomes: List<IncomeSource>, loans: List<Loan
                 val shape = groupedShape(i, rows.size + 1)
                 ListItem(
                     headlineContent = { Text(s?.name ?: stringResource(R.string.common_none)) },
-                    supportingContent = s?.let { { Text(stringResource(R.string.paid_from_take_home, money.whole(takeHome(it, loans)))) } },
+                    supportingContent = s?.let { { Text(stringResource(R.string.paid_from_take_home, money.whole(takeHome(it, loans, subscriptions)))) } },
                     leadingContent = { if (s != null) ToneIcon(s.type.icon, toneOf(s.toneKey), size = 40.dp) else Icon(Icons.Rounded.LinkOff, null) },
                     trailingContent = { RadioButton(selected = s?.id == selected, onClick = null) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),

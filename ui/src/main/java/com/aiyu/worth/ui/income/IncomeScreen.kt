@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.income
 
+import com.aiyu.worth.core.money.monthlyCost
+import com.aiyu.worth.ui.components.committedLabel
 import com.aiyu.worth.core.money.todayBudget
 import com.aiyu.worth.ui.components.LocalToday
 import com.aiyu.worth.ui.components.TabScrollEffects
@@ -93,7 +95,7 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
     val bottom = LocalBottomBarInsets.current.content
     val fabBottom = LocalBottomBarInsets.current.fab
     val month = MonthKey.of(today)
-    val s = remember(today, ledger) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides) }
+    val s = remember(today, ledger) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides, ledger.subscriptions) }
     val upcoming = remember(today, ledger) { upcomingEmis(ledger.loans, ledger.payments, today, days = 31) }
     val activeLoans = remember(today, ledger) { ledger.loans.filter { it.closedEpochDay == null } }
     val unlinked = activeLoans.count { it.linkedIncomeId == null }
@@ -155,19 +157,20 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
                 }
                 Tile(c.surfaceContainerHigh, onClick = { main?.let { onOpen(it.id) } }, modifier = Modifier.weight(1f)) {
                     Label(stringResource(R.string.income_take_home_label), c.onSurfaceVariant)
-                    MoneyText(ledger.sources.filter { it.recurrence == Recurrence.MONTHLY }.sumOf { takeHome(it, ledger.loans) }, style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(R.string.income_after_emis), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+                    MoneyText(ledger.sources.filter { it.recurrence == Recurrence.MONTHLY }.sumOf { takeHome(it, ledger.loans, ledger.subscriptions) }, style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(if (ledger.subscriptions.any { it.cancelledEpochDay == null }) R.string.income_after_committed else R.string.income_after_emis), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
                 }
             }
 
             // Row: EMIs this month (Loans) | spent this month (Expenses).
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                 Tile(MoneyTones.emi.container, onClick = { onOpenTab(Tab.Loans) }, modifier = Modifier.weight(1f)) {
-                    Label(stringResource(R.string.money_emis), MoneyTones.emi.onContainer, arrow = true)
-                    MoneyText(s.emiDue, style = MaterialTheme.typography.titleLarge, color = MoneyTones.emi.onContainer)
+                    Label(committedLabel(s.subscriptions), MoneyTones.emi.onContainer, arrow = true)
+                    MoneyText(s.committed, style = MaterialTheme.typography.titleLarge, color = MoneyTones.emi.onContainer)
                     val next = upcoming.firstOrNull()
                     Text(
-                        next?.let { stringResource(R.string.income_next_emi_short, it.loan.name, it.installment.dueDate.format(shortDate)) } ?: stringResource(R.string.income_no_emis_due),
+                        if (s.subscriptions > 0) stringResource(R.string.money_subs_included, money.whole(s.subscriptions))
+                        else next?.let { stringResource(R.string.income_next_emi_short, it.loan.name, it.installment.dueDate.format(shortDate)) } ?: stringResource(R.string.income_no_emis_due),
                         style = MaterialTheme.typography.labelMedium, color = MoneyTones.emi.onContainer, maxLines = 2,
                     )
                 }
@@ -221,10 +224,11 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
                             MoneyText(src.amountMinor, style = MaterialTheme.typography.titleMedium, animate = false)
                         }
                         if (src.recurrence == Recurrence.MONTHLY) {
-                            val home = takeHome(src, ledger.loans)
-                            SplitBar(listOf(emi to MoneyTones.emi.accent, home.coerceAtLeast(0) to MoneyTones.income.accent), stringResource(R.string.income_take_home, money.whole(home)), height = 10.dp)
+                            val home = takeHome(src, ledger.loans, ledger.subscriptions)
+                            val subs = ledger.subscriptions.filter { it.linkedIncomeId == src.id && it.cancelledEpochDay == null }.sumOf { it.monthlyCost }
+                            SplitBar(listOf(emi + subs to MoneyTones.emi.accent, home.coerceAtLeast(0) to MoneyTones.income.accent), stringResource(R.string.income_take_home, money.whole(home)), height = 10.dp)
                             Row {
-                                Text(stringResource(R.string.money_emis) + " " + money.whole(emi), style = MaterialTheme.typography.labelMedium.tabular(), color = c.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                Text(committedLabel(subs) + " " + money.whole(emi + subs), style = MaterialTheme.typography.labelMedium.tabular(), color = c.onSurfaceVariant, modifier = Modifier.weight(1f))
                                 Text(stringResource(R.string.income_take_home, money.whole(home)), style = MaterialTheme.typography.labelMedium.tabular(), color = if (home < 0) c.error else c.onSurfaceVariant)
                             }
                         }

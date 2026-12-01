@@ -40,6 +40,9 @@ opens by itself: fingerprint, with **Use PIN** (pattern / password) as fallback.
 screen with an **Unlock** button; sensor errors show under the text. Unlocking fades and settles the app back where it
 was. Without a screen lock: "Set a screen lock first" and **Open security settings**.
 
+The last page also carries the **Subtract loans from net worth** switch (default on, D31), saved as soon as it is
+toggled.
+
 ## 3. Setup (planned)
 
 - Currency: row showing the current choice (default INR, D13), tap opens a picker sheet with search.
@@ -148,10 +151,23 @@ animation). Undo snackbar after unlink and move.
 
 ## 6. Loans
 
-- **List**: header with total outstanding and total monthly EMI. Tabs: Active / Closed. Row: shaped icon, name,
-  lender, EMI, "18 of 60 paid" + thin wavy progress.
-- **Add loan** (full screen): type chips, name, lender, principal, rate (%), tenure with a months/years segmented
-  button, first EMI date, EMI day, **Paid from** row (sheet, §5a). The **live preview card** shows EMI, total
+- **One list** (D33) of loans, EMIs and subscriptions. Filter chips under the title: **All · Loans & EMIs ·
+  Subscriptions**; they scroll sideways on narrow screens.
+- **Summary card** (`primaryContainer`) follows the filter. All: fixed cost each month, split into loans and
+  subscriptions, plus total outstanding. Loans & EMIs: outstanding, monthly EMIs, active count. Subscriptions: cost
+  per month, per year, active count. A figure drops under its label when both do not fit one line.
+- **Rows**: running ones under **Active**, ordered by next due date; closed loans and cancelled subscriptions under
+  **Ended**.
+- **Add**: with All, a FAB menu (Add loan or EMI, Add subscription); with a filter, an extended FAB for that kind.
+- **Subscription row**: name, cycle, next charge, paying income, amount. Add / edit is a form sheet: name, amount,
+  cycle chips, first charge date, Paid from and Vault holding chips, Cancel / Start again, Delete with undo. Start
+  again after a missed charge creates a new entry, so the months it was off stay uncharged.
+- Subscription charges show as **Fixed** costs with EMIs on the month tiles and flow bar, and in their own list on
+  income detail.
+- **Loan row**: shaped icon, name, EMI, next due date and paying income, thin wavy progress, "18 of 60 paid".
+- **Add loan** (full screen): type chips, name, lender, a **Work out** segmented button (EMI / Amount / Tenure) that
+  decides which figure is calculated from the other two, principal, rate (%), tenure with a months/years segmented
+  button under it, first EMI date (today until changed), EMI day, **Paid from** row (sheet, §5a). The **live preview card** shows EMI, total
   interest, total payable and payoff month, animating on each change. "Use bank's EMI" switch reveals an
   override field. Validation errors sit under each field.
 - **Detail** (`loan-{id}`): large outstanding amount, payoff progress, principal vs interest donut, balance line
@@ -175,6 +191,10 @@ animation). Undo snackbar after unlink and move.
   Goal and note. Save; Delete (edit only) with an undo snackbar that restores the value log. Delete never depends
   on a swipe.
 - Empty state with "Add to vault". Extended FAB "Add to vault" above the pill.
+- **Links (D31)**: the hero says how many loans are not counted; a row with linked loans shows "₹x owed". Item
+  detail lists linked loans and subscriptions, "Owed" and "Yours after loans", and a **Link** button opening a
+  multi-select sheet. Loan detail has a **Count in Vault** switch and a **Vault holding** picker. The default for
+  loans without a choice is asked on the last welcome page and sits in Settings.
 
 ## 7. Expenses
 
@@ -213,7 +233,7 @@ works); tapping the same point again clears it. Donut and split bars already lab
 
 ## 9. Settings
 
-Appearance (theme `ButtonGroup`, dynamic color switch), Money (currency, budget start day), **Daily reminder**
+Appearance (theme `ButtonGroup`, dynamic color switch), Money (currency, budget start day, **Subtract loans in Vault**, D31), **Daily reminder**
 (D24: whole-row switch that asks for the notification permission on Android 13+ and stays off if denied, with a
 note; reminder time via the system time picker, default 9:00 PM), Data (export CSV,
 backup JSON, restore JSON, erase all data with a typed confirmation), About.

@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -121,22 +122,25 @@ fun FloatingNavBar(tab: Tab?, collapsed: Boolean, onSelect: (Tab) -> Unit, modif
     val labelEnter = if (reduced) EnterTransition.None else expandHorizontally(spatialSize, expandFrom = Alignment.Start) + fadeIn(effects)
     val labelExit = if (reduced) ExitTransition.None else shrinkHorizontally(spatialSize, shrinkTowards = Alignment.Start) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
 
-    Box(
+    BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(start = Dimens.sm, end = Dimens.sm, bottom = bottomMargin),
         contentAlignment = Alignment.Center,
     ) {
+        // Below this the selected label would squeeze the last tab off the pill, so all five stay icon-only.
+        val labelFits = maxWidth >= MinLabelWidth
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = elevation) {
             Row(Modifier.padding(containerPadding).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                 Tab.entries.forEach { t ->
                     val selected = t == tab
-                    Box(Modifier.padding(horizontal = Dimens.xxs / 2)) {
+                    // The selected tab is measured last, so a long label ellipsizes instead of shrinking other tabs.
+                    Box(Modifier.then(if (selected) Modifier.weight(1f, fill = false) else Modifier).padding(horizontal = Dimens.xxs / 2)) {
                         PillItem(
                             t = t,
                             selected = selected,
-                            showLabel = selected && !collapsed,
+                            showLabel = selected && !collapsed && labelFits,
                             itemHeight = itemHeight,
                             horizontalPadding = itemHorizontalPadding,
                             iconSize = iconSize,
@@ -150,6 +154,9 @@ fun FloatingNavBar(tab: Tab?, collapsed: Boolean, onSelect: (Tab) -> Unit, modif
         }
     }
 }
+
+/** Narrowest content width that holds five 48 dp tabs plus a label. */
+private val MinLabelWidth = 336.dp
 
 @Composable
 private fun PillItem(

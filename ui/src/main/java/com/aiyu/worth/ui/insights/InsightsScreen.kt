@@ -1,5 +1,8 @@
 package com.aiyu.worth.ui.insights
 
+import com.aiyu.worth.ui.components.FigureGroup
+import com.aiyu.worth.ui.components.flowSummary
+import com.aiyu.worth.ui.components.committedLabel
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
@@ -80,12 +83,12 @@ import java.time.format.DateTimeFormatter
 fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit, onOpenSettings: () -> Unit) {
     val money = LocalMoney.current
     val today = LocalToday.current
-    val s = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides) }
+    val s = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides, ledger.subscriptions) }
     val trend = remember(today, ledger, month) {
         (5 downTo 0).map { back ->
             val m = month - back
-            val sum = monthSummary(m, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides)
-            BarGroup(m.yearMonth.format(DateTimeFormatter.ofPattern("MMM")), sum.income, sum.spent + sum.emiDue)
+            val sum = monthSummary(m, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses, ledger.incomeOverrides, ledger.subscriptions)
+            BarGroup(m.yearMonth.format(DateTimeFormatter.ofPattern("MMM")), sum.income, sum.spent + sum.committed)
         }
     }
     val days = month.yearMonth.lengthOfMonth()
@@ -104,7 +107,7 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
     val categories = remember(today, ledger) { ledger.categories.associateBy { it.id } }
     val c = MaterialTheme.colorScheme
     val bottom = LocalBottomBarInsets.current.content
-    val nothing = s.income == 0L && s.spent == 0L && s.emiDue == 0L
+    val nothing = s.income == 0L && s.spent == 0L && s.committed == 0L
 
     val bar = TopAppBarDefaults.pinnedScrollBehavior()
     val scroll = rememberScrollState()
@@ -139,20 +142,20 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                 val emi = MoneyTones.emi.accent
                 val spend = MoneyTones.spend.accent
                 SplitBar(
-                    listOf(s.emiDue to emi, s.spent to spend, s.left.coerceAtLeast(0) to c.primary),
-                    stringResource(R.string.insights_flow_summary, money.whole(s.income), money.whole(s.emiDue), money.whole(s.spent), money.whole(s.left)),
+                    listOf(s.committed to emi, s.spent to spend, s.left.coerceAtLeast(0) to c.primary),
+                    flowSummary(money.whole(s.income), money.whole(s.committed), money.whole(s.spent), money.whole(s.left), s.subscriptions),
                 )
-                Row(Modifier.fillMaxWidth().padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                FigureGroup(Modifier.padding(top = Dimens.sm)) { item ->
                     val base = s.income.coerceAtLeast(1)
-                    Stat(emi, stringResource(R.string.money_emis), money.whole(s.emiDue), (s.emiDue * 100 / base).toInt(), Modifier.weight(1f))
-                    Stat(spend, stringResource(R.string.money_spent), money.whole(s.spent), (s.spent * 100 / base).toInt(), Modifier.weight(1f))
-                    Stat(c.primary, stringResource(R.string.money_left), money.whole(s.left.coerceAtLeast(0)), (s.left.coerceAtLeast(0) * 100 / base).toInt(), Modifier.weight(1f))
+                    Stat(emi, committedLabel(s.subscriptions), money.whole(s.committed), (s.committed * 100 / base).toInt(), item)
+                    Stat(spend, stringResource(R.string.money_spent), money.whole(s.spent), (s.spent * 100 / base).toInt(), item)
+                    Stat(c.primary, stringResource(R.string.money_left), money.whole(s.left.coerceAtLeast(0)), (s.left.coerceAtLeast(0) * 100 / base).toInt(), item)
                 }
             }
 
             // 2. Will it last? Burn-up against the spending budget with a daily-average projection (D24).
             if (lastDay > 0) InsightCard {
-                val budget = (s.income - s.emiDue).coerceAtLeast(0)
+                val budget = (s.income - s.committed).coerceAtLeast(0)
                 val f = remember(perDay, budget) { spendForecast(perDay, days, budget) }
                 val current = MonthKey.of(today) == month
                 val dayFmt = remember { DateTimeFormatter.ofPattern("d MMM") }
@@ -186,10 +189,10 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                     summary = stringResource(R.string.insights_pace_summary, money.whole(f.spentSoFar), money.whole(budget), money.whole(f.projected)),
                     tooltip = { i -> tipPace.format(dayLabel(i + 1), money.whole(cumulative[i])) },
                 )
-                Row(Modifier.fillMaxWidth().padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    Figure(stringResource(R.string.insights_spent_so_far), money.whole(f.spentSoFar), Modifier.weight(1f))
-                    Figure(stringResource(R.string.insights_per_day), money.whole(f.dailyAverage), Modifier.weight(1f))
-                    Figure(stringResource(R.string.insights_month_end), if (showProjection || !current) money.whole(f.projected) else "—", Modifier.weight(1f))
+                FigureGroup(Modifier.padding(top = Dimens.md)) { item ->
+                    Figure(stringResource(R.string.insights_spent_so_far), money.whole(f.spentSoFar), item)
+                    Figure(stringResource(R.string.insights_per_day), money.whole(f.dailyAverage), item)
+                    Figure(stringResource(R.string.insights_month_end), if (showProjection || !current) money.whole(f.projected) else "—", item)
                 }
                 Row(Modifier.padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.lg)) {
                     Key(MoneyTones.spend.accent, stringResource(R.string.insights_pace_you))
@@ -253,10 +256,10 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                 // Exact figures for the selected month; the bars give the shape, these give the numbers.
                 val sel = trend.last()
                 val diff = sel.a - sel.b
-                Row(Modifier.fillMaxWidth().padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    Figure(stringResource(R.string.money_income), money.whole(sel.a), Modifier.weight(1f))
-                    Figure(stringResource(R.string.insights_spend), money.whole(sel.b), Modifier.weight(1f))
-                    Figure(stringResource(if (diff >= 0) R.string.insights_saved else R.string.insights_overspent), (if (diff >= 0) "+" else "−") + money.whole(kotlin.math.abs(diff)), Modifier.weight(1f))
+                FigureGroup(Modifier.padding(top = Dimens.md)) { item ->
+                    Figure(stringResource(R.string.money_income), money.whole(sel.a), item)
+                    Figure(stringResource(R.string.insights_spend), money.whole(sel.b), item)
+                    Figure(stringResource(if (diff >= 0) R.string.insights_saved else R.string.insights_overspent), (if (diff >= 0) "+" else "−") + money.whole(kotlin.math.abs(diff)), item)
                 }
             }
 

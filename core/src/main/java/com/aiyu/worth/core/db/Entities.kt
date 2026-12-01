@@ -68,8 +68,11 @@ data class IncomeEntry(
  */
 @Entity(
     tableName = "loan",
-    foreignKeys = [ForeignKey(IncomeSource::class, ["id"], ["linkedIncomeId"], onDelete = ForeignKey.SET_NULL)],
-    indices = [Index("linkedIncomeId")],
+    foreignKeys = [
+        ForeignKey(IncomeSource::class, ["id"], ["linkedIncomeId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(VaultItem::class, ["id"], ["vaultItemId"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [Index("linkedIncomeId"), Index("vaultItemId")],
 )
 data class Loan(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -87,6 +90,35 @@ data class Loan(
     val paidBefore: Int = 0,
     val autoDebit: Boolean = true,
     val closedEpochDay: Long? = null,
+    val toneKey: String,
+    val createdAt: Long = System.currentTimeMillis(),
+    /** Subtracted from Vault net worth: true / false when the user chose, null = follow the setting (D31). */
+    val inVault: Boolean? = null,
+    /** The holding this loan is tied to (a house for a home loan); set only while [inVault] is true. */
+    val vaultItemId: Long? = null,
+)
+
+/**
+ * A recurring charge (D32): [amountMinor] on [startEpochDay] and every [everyMonths] months after, up to and
+ * including [cancelledEpochDay]. [linkedIncomeId] pays it; [vaultItemId] only lists it on that holding.
+ */
+@Entity(
+    tableName = "subscription",
+    foreignKeys = [
+        ForeignKey(IncomeSource::class, ["id"], ["linkedIncomeId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(VaultItem::class, ["id"], ["vaultItemId"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [Index("linkedIncomeId"), Index("vaultItemId")],
+)
+data class Subscription(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val amountMinor: Long,
+    val everyMonths: Int,
+    val startEpochDay: Long,
+    val linkedIncomeId: Long? = null,
+    val vaultItemId: Long? = null,
+    val cancelledEpochDay: Long? = null,
     val toneKey: String,
     val createdAt: Long = System.currentTimeMillis(),
 )

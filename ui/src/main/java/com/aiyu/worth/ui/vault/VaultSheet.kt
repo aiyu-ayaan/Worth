@@ -1,9 +1,8 @@
 package com.aiyu.worth.ui.vault
 
-import com.aiyu.worth.ui.components.rememberDialogPresenter
+import com.aiyu.worth.ui.components.DateDialog
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
-import android.app.DatePickerDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,7 +76,7 @@ fun VaultSheet(initial: VaultItem?, onSave: (VaultItem) -> Unit, onDelete: (Vaul
     val money = LocalMoney.current
     val today = LocalToday.current
     val context = LocalContext.current
-    val showDialog = rememberDialogPresenter()
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
     var type by rememberSaveable { mutableStateOf(initial?.type ?: VaultType.SAVINGS) }
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var amount by rememberSaveable { mutableStateOf(initial?.let { money.toInput(it.amountMinor) } ?: "") }
@@ -121,6 +120,7 @@ fun VaultSheet(initial: VaultItem?, onSave: (VaultItem) -> Unit, onDelete: (Vaul
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg),
             verticalArrangement = Arrangement.spacedBy(Dimens.sm),
         ) {
+            if (pickingDate) DateDialog(start, onPick = { start = it }, onDismiss = { pickingDate = false })
             Text(stringResource(if (initial == null) R.string.vault_add else R.string.vault_edit), style = MaterialTheme.typography.headlineSmall)
             // Scrolled so the selected kind is in view when editing (Gold sits past the screen edge otherwise).
             val chips = rememberLazyListState()
@@ -188,10 +188,7 @@ fun VaultSheet(initial: VaultItem?, onSave: (VaultItem) -> Unit, onDelete: (Vaul
                         }
                     }
                     AssistChip(
-                        onClick = {
-                            val d = LocalDate.ofEpochDay(start)
-                            showDialog(DatePickerDialog(context, { _, y, m, dd -> start = LocalDate.of(y, m + 1, dd).toEpochDay() }, d.year, d.monthValue - 1, d.dayOfMonth))
-                        },
+                        onClick = { pickingDate = true },
                         label = { Text(stringResource(R.string.vault_started, LocalDate.ofEpochDay(start).format(mediumDate))) },
                         leadingIcon = { Icon(Icons.Rounded.CalendarMonth, null) },
                     )

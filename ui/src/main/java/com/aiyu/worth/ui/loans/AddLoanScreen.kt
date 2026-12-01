@@ -1,7 +1,7 @@
 package com.aiyu.worth.ui.loans
 
-import com.aiyu.worth.ui.components.rememberDialogPresenter
-import android.app.DatePickerDialog
+import com.aiyu.worth.ui.components.DateDialog
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -67,6 +67,9 @@ import com.aiyu.worth.ui.util.label
 import java.math.BigDecimal
 import java.time.LocalDate
 
+/** Which of the three linked figures the form works out from the other two. */
+private enum class Solve(val label: Int) { EMI(R.string.loan_calc_emi), AMOUNT(R.string.loan_calc_amount), TENURE(R.string.loan_calc_tenure) }
+
 /** Add / edit a loan with a live EMI preview (05-SCREENS-AND-MOTION.md §6). [presetIncomeId] comes from "Link EMIs → Add a loan". */
 @Composable
 fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId: Long, onDone: () -> Unit) {
@@ -82,28 +85,65 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
     var rate by rememberSaveable { mutableStateOf(existing?.let { BigDecimal(it.annualRateBps).movePointLeft(2).stripTrailingZeros().toPlainString() } ?: "") }
     var years by rememberSaveable { mutableStateOf(false) }
     var tenure by rememberSaveable { mutableStateOf(existing?.tenureMonths?.toString() ?: "") }
-    var firstDue by rememberSaveable { mutableLongStateOf(existing?.firstEmiEpochDay ?: today.plusMonths(1).withDayOfMonth(5).toEpochDay()) }
+    var firstDue by rememberSaveable { mutableLongStateOf(existing?.firstEmiEpochDay ?: today.toEpochDay()) }
     var incomeId by rememberSaveable { mutableStateOf(existing?.linkedIncomeId ?: defaultIncome) }
     var autoDebit by rememberSaveable { mutableStateOf(existing?.autoDebit ?: true) }
     var override by rememberSaveable { mutableStateOf(existing?.emiOverridden ?: false) }
     var bankEmi by rememberSaveable { mutableStateOf(existing?.takeIf { it.emiOverridden }?.let { money.toInput(it.emiMinor) } ?: "") }
+    var solve by rememberSaveable { mutableStateOf(Solve.EMI) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var addingIncome by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    val showDialog = rememberDialogPresenter()
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
 
-    val p = money.parse(principal)
+    val typedAmount = money.parse(principal)?.takeIf { it > 0 }
     val rateBps = rate.toBigDecimalOrNull()?.movePointRight(2)?.toInt()
-    val months = tenure.toIntOrNull()?.let { if (years) it * 12 else it }
+    val typedMonths = tenure.toIntOrNull()?.let { if (years) it * 12 else it }
+    val typedEmi = money.parse(bankEmi)?.takeIf { it > 0 }
     val rateOk = rateBps != null && rateBps in 0..EmiCalculator.MAX_RATE_BPS
-    val tenureOk = months != null && months in 1..EmiCalculator.MAX_TENURE
-    val computed = if ((p ?: 0) > 0 && rateOk && tenureOk) EmiCalculator.emi(p!!, rateBps!!, months!!, money.minorPerUnit) else null
-    val overrideValue = money.parse(bankEmi)
-    val overrideOk = !override || (overrideValue != null && p != null && rateBps != null && months != null && EmiCalculator.isValidOverride(overrideValue, p, rateBps, months))
-    val emi = if (override) overrideValue?.takeIf { overrideOk } else computed
+    val tenureOk = typedMonths != null && typedMonths in 1..EmiCalculator.MAX_TENURE
+    val unit = money.minorPerUnit
+    val p = if (solve != Solve.AMOUNT) typedAmount
+    else if (typedEmi != null && rateOk && tenureOk) EmiCalculator.principalFor(typedEmi, rateBps!!, typedMonths!!, unit).takeIf { it > 0 } else null
+    val months = if (solve != Solve.TENURE) typedMonths?.takeIf { tenureOk }
+    else if (p != null && typedEmi != null && rateOk) EmiCalculator.tenureFor(p, rateBps!!, typedEmi, unit) else null
+    val computed = if (p != null && rateOk && months != null) EmiCalculator.emi(p, rateBps!!, months, unit) else null
+    // The EMI is typed unless it is the figure being worked out (and the bank figure is not used instead).
+    val emiTyped = solve != Solve.EMI || override
+    val emiTooLow = emiTyped && typedEmi != null && p != null && rateOk && typedEmi <= EmiCalculator.firstInterest(p, rateBps!!)
+    val tenureTooLong = solve == Solve.TENURE && !emiTooLow && typedEmi != null && p != null && rateOk && months == null
+    val emi = if (!emiTyped) computed else typedEmi?.takeIf { p != null && rateOk && months != null && EmiCalculator.isValidOverride(it, p, rateBps!!, months) }
     val first = LocalDate.ofEpochDay(firstDue)
     val schedule = if (emi != null) EmiCalculator.schedule(p!!, rateBps!!, months!!, emi, first, first.dayOfMonth) else emptyList()
     val valid = emi != null && schedule.isNotEmpty()
+    val duration = months?.let { pluralStringResource(R.plurals.loan_month_count, it, it) }
+
+    // Switching keeps what is on screen: the figure that was worked out becomes a typed value.
+    fun switchTo(next: Solve) {
+        if (p != null) principal = money.toInput(p)
+        if (months != null) { tenure = months.toString(); years = false }
+        if (emi != null) bankEmi = money.toInput(emi)
+        // A typed EMI that differs from the formula stays in use when going back to "work out the EMI".
+        if (next == Solve.EMI) override = emi != null && emi != computed
+        solve = next
+    }
+
+    val amountField: @Composable () -> Unit = {
+        OutlinedTextField(
+            principal, { principal = it.filter { c -> c.isDigit() || c == '.' }.take(13) }, label = { Text(stringResource(R.string.loan_principal)) },
+            prefix = { Text(money.symbol) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    val emiField: @Composable () -> Unit = {
+        OutlinedTextField(
+            bankEmi, { bankEmi = it.filter { c -> c.isDigit() || c == '.' }.take(12) }, label = { Text(stringResource(R.string.loan_bank_emi)) },
+            prefix = { Text(money.symbol) }, isError = emiTooLow || tenureTooLong, singleLine = true,
+            supportingText = {
+                if (emiTooLow) Text(stringResource(R.string.loan_emi_too_low, money.whole(EmiCalculator.firstInterest(p!!, rateBps!!))))
+                else if (tenureTooLong) Text(stringResource(R.string.loan_emi_too_long, EmiCalculator.MAX_TENURE))
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+        )
+    }
 
     Scaffold(
         modifier = Modifier.sharedBoundsOrSelf(if (existing != null) SharedKeys.loan(existing.id) else SharedKeys.ADD_LOAN, MaterialTheme.shapes.large),
@@ -123,28 +163,35 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
                     FilterChip(t == type, onClick = { type = t; if (t == LoanType.CONSUMER && rate.isBlank()) rate = "0" }, label = { Text(stringResource(t.label)) }, leadingIcon = { Icon(t.icon, null) })
                 }
             }
-            OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.loan_name)) }, placeholder = { Text(typeName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(lender, { lender = it.take(40) }, label = { Text(stringResource(R.string.loan_lender)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(
-                principal, { principal = it.filter { c -> c.isDigit() || c == '.' }.take(13) }, label = { Text(stringResource(R.string.loan_principal)) },
-                prefix = { Text(money.symbol) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
-            )
+            OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.loan_name)) }, placeholder = { Text(typeName) }, singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(lender, { lender = it.take(40) }, label = { Text(stringResource(R.string.loan_lender)) }, singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.loan_calculate), style = MaterialTheme.typography.labelLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                Solve.entries.forEachIndexed { i, option ->
+                    SegmentedButton(option == solve, onClick = { if (option != solve) switchTo(option) }, shape = SegmentedButtonDefaults.itemShape(i, Solve.entries.size), icon = {}) {
+                        Text(stringResource(option.label), maxLines = 1)
+                    }
+                }
+            }
+            if (solve != Solve.AMOUNT) amountField()
+            if (solve != Solve.EMI) emiField()
             OutlinedTextField(
                 rate, { rate = it.filter { c -> c.isDigit() || c == '.' }.take(5) }, label = { Text(stringResource(R.string.loan_rate)) },
                 supportingText = { Text(stringResource(if (rate.isNotEmpty() && !rateOk) R.string.loan_error_rate else R.string.loan_rate_hint)) },
                 isError = rate.isNotEmpty() && !rateOk, suffix = { Text("%") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+            // Stacked, so neither the field nor the unit labels are squeezed on narrow screens or large fonts.
+            if (solve != Solve.TENURE) Column {
                 OutlinedTextField(
                     tenure, { tenure = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.loan_tenure)) },
                     isError = tenure.isNotEmpty() && !tenureOk, singleLine = true,
                     supportingText = { if (tenure.isNotEmpty() && !tenureOk) Text(stringResource(R.string.loan_error_tenure)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
-                SingleChoiceSegmentedButtonRow(Modifier.weight(1f).padding(top = Dimens.sm)) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     listOf(false, true).forEachIndexed { i, y ->
-                        SegmentedButton(years == y, onClick = { years = y }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(if (y) R.string.loan_years else R.string.loan_months)) }
+                        SegmentedButton(years == y, onClick = { years = y }, shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}) { Text(stringResource(if (y) R.string.loan_years else R.string.loan_months), maxLines = 1) }
                     }
                 }
             }
@@ -153,9 +200,7 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
                     headlineContent = { Text(stringResource(R.string.loan_first_emi)) },
                     supportingContent = { Text(first.format(mediumDate)) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.clickable {
-                        showDialog(DatePickerDialog(context, { _, y, m, d -> firstDue = LocalDate.of(y, m + 1, d).toEpochDay() }, first.year, first.monthValue - 1, first.dayOfMonth))
-                    },
+                    modifier = Modifier.clickable { pickingDate = true },
                 )
             }
             Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)) {
@@ -173,24 +218,24 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 modifier = Modifier.clip(MaterialTheme.shapes.large),
             )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.loan_use_bank_emi)) },
-                trailingContent = { Switch(override, { override = it; if (it && bankEmi.isEmpty() && computed != null) bankEmi = money.toInput(computed) }) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                modifier = Modifier.clip(MaterialTheme.shapes.large),
-            )
-            if (override) {
-                OutlinedTextField(
-                    bankEmi, { bankEmi = it.filter { c -> c.isDigit() || c == '.' }.take(12) }, label = { Text(stringResource(R.string.loan_bank_emi)) },
-                    prefix = { Text(money.symbol) }, isError = !overrideOk, singleLine = true,
-                    supportingText = { if (!overrideOk && p != null && rateBps != null) Text(stringResource(R.string.loan_emi_too_low, money.whole(EmiCalculator.firstInterest(p, rateBps)))) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+            if (solve == Solve.EMI) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.loan_use_bank_emi)) },
+                    trailingContent = { Switch(override, { override = it; if (it && bankEmi.isEmpty() && computed != null) bankEmi = money.toInput(computed) }) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.clip(MaterialTheme.shapes.large),
                 )
+                if (override) emiField()
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth().padding(top = Dimens.sm)) {
                 Column(Modifier.padding(Dimens.lg)) {
-                    Text(stringResource(R.string.loan_preview_emi), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text(emi?.let { money.whole(it) } ?: "—", style = MaterialTheme.typography.displaySmallEmphasized, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    val (title, figure) = when (solve) {
+                        Solve.EMI -> R.string.loan_preview_emi to emi?.let { money.whole(it) }
+                        Solve.AMOUNT -> R.string.loan_principal to p?.let { money.whole(it) }
+                        Solve.TENURE -> R.string.loan_tenure to duration
+                    }
+                    Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(figure ?: "—", style = MaterialTheme.typography.displaySmallEmphasized, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     if (schedule.isNotEmpty()) {
                         val interest = schedule.sumOf { it.interest }
                         LegendRow(MaterialTheme.colorScheme.tertiary, stringResource(R.string.loan_preview_interest), money.whole(interest))
@@ -215,7 +260,8 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
             ) { Text(stringResource(R.string.common_save)) }
         }
     }
-    if (picking) PaidFromSheet(incomeId, ledger.sources, ledger.loans, onPick = { incomeId = it; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
+    if (pickingDate) DateDialog(firstDue, onPick = { firstDue = it }, onDismiss = { pickingDate = false })
+    if (picking) PaidFromSheet(incomeId, ledger.sources, ledger.loans, ledger.subscriptions, onPick = { incomeId = it; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
     if (addingIncome) IncomeSheet(null, onSave = { s ->
         addingIncome = false
         vm.act { val id = saveIncome(s); incomeId = id }

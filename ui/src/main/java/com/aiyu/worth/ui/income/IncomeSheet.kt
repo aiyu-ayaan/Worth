@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.income
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import com.aiyu.worth.core.money.MonthKey
@@ -83,7 +84,7 @@ fun IncomeSheet(initial: IncomeSource?, onSave: (IncomeSource) -> Unit, onDismis
                     FilterChip(t == type, onClick = { type = t }, label = { Text(stringResource(t.label)) }, leadingIcon = { Icon(t.icon, null) })
                 }
             }
-            OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.income_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.income_name)) }, singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 Recurrence.entries.forEachIndexed { i, r ->
                     SegmentedButton(r == recurrence, onClick = { recurrence = r }, shape = SegmentedButtonDefaults.itemShape(i, Recurrence.entries.size)) {

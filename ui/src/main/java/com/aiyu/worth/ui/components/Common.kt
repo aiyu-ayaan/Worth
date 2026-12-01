@@ -1,5 +1,13 @@
 package com.aiyu.worth.ui.components
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.DisposableEffect
 import android.app.Dialog
 import androidx.compose.animation.core.Animatable
@@ -61,9 +69,29 @@ fun groupedShape(index: Int, count: Int): RoundedCornerShape {
 
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(top = Dimens.lg, bottom = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = Dimens.xs))
+    // The action drops under the title when both do not fit one line, so the title never breaks mid-word.
+    FlowRow(
+        modifier.fillMaxWidth().padding(top = Dimens.lg, bottom = Dimens.sm),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = Dimens.xs))
         action?.invoke()
+    }
+}
+
+/**
+ * Figures side by side at one height, or stacked when the screen is too narrow for that: under 300 dp of width per unit
+ * of font scale (04-DESIGN-SYSTEM.md §7a). Give each figure the [content] modifier.
+ */
+@Composable
+fun FigureGroup(modifier: Modifier = Modifier, content: @Composable (item: Modifier) -> Unit) {
+    val screen = LocalConfiguration.current
+    val gap = Arrangement.spacedBy(Dimens.sm)
+    if (screen.screenWidthDp / screen.fontScale < 300f) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = gap) { content(Modifier.fillMaxWidth()) }
+    } else {
+        Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = gap) { content(Modifier.weight(1f).fillMaxHeight()) }
     }
 }
 
@@ -93,13 +121,19 @@ fun MoneyText(
     val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     LaunchedEffect(minor) { if (animate && !reduced) anim.animateTo(minor.toFloat(), spec) else anim.snapTo(minor.toFloat()) }
     val shown = if (anim.isRunning) anim.value.toLong() else minor
-    Text(if (exact) money.exact(shown) else money.whole(shown), modifier, style = style.tabular(), color = color)
+    // Shrinks instead of wrapping or colliding: large amounts must fit narrow screens and large fonts.
+    Text(
+        if (exact) money.exact(shown) else money.whole(shown), modifier, style = style.tabular(), color = color, maxLines = 1, softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+    )
 }
 
 /** `‹ November 2026 ›` pill. */
 @Composable
 fun MonthSwitcher(month: MonthKey, onChange: (MonthKey) -> Unit, modifier: Modifier = Modifier) {
-    val label = remember(month) { month.yearMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")) }
+    // Short month name when width in text units is tight, so the screen title beside it stays readable.
+    val roomy = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale >= 360
+    val label = remember(month, roomy) { month.yearMonth.format(DateTimeFormatter.ofPattern(if (roomy) "MMMM yyyy" else "MMM yyyy")) }
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onChange(month - 1) }) {
@@ -127,6 +161,8 @@ fun EmiStateChip(state: EmiState, modifier: Modifier = Modifier) {
         stringResource(label),
         style = MaterialTheme.typography.labelMedium,
         color = fg,
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier.background(bg, CircleShape).padding(horizontal = Dimens.sm, vertical = Dimens.xxs),
     )
 }
@@ -167,7 +203,7 @@ fun BreakdownRow(icon: ImageVector, tone: Tone, label: String, value: String, sh
             Icon(icon, contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(Dimens.md))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = Dimens.sm))
         Column(horizontalAlignment = Alignment.End) {
             Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = valueColor)
             if (share != null) Text(
@@ -191,3 +227,12 @@ fun rememberDialogPresenter(): (Dialog) -> Unit {
     DisposableEffect(Unit) { onDispose { open[0]?.dismiss() } }
     return remember { { dialog -> open[0] = dialog; dialog.show() } }
 }
+
+/** The label for committed money: "EMIs" until subscriptions are part of the figure. */
+@Composable
+fun committedLabel(subscriptions: Long): String = stringResource(if (subscriptions > 0) R.string.money_committed else R.string.money_emis)
+
+/** Screen-reader summary of the month or cycle flow bar. */
+@Composable
+fun flowSummary(income: String, committed: String, spent: String, left: String, subscriptions: Long): String =
+    stringResource(if (subscriptions > 0) R.string.insights_flow_summary_committed else R.string.insights_flow_summary, income, committed, spent, left)
