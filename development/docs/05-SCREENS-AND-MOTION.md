@@ -68,15 +68,19 @@ Empty states: no income → hero card says "Add your salary to see what is left"
   - Tiles row: **Credited to account** (received or "not marked yet") | **Take-home** after all EMIs.
   - Tiles row: **EMIs** this month with the next due (opens Loans) | **Spent** this month with the top category
     (opens Expenses).
-  - Unlinked-EMIs chip, then **Your income**: one card per source with "Pays n EMIs · ₹x" and a split bar
-    EMIs | take-home. Tap → income detail.
+  - Unlinked-EMIs chip, then **Your income**: one card per source with "Pays n EMIs · ₹x", "+₹6,000 every 3
+    months" when it has regular extra pay, and a split bar EMIs | take-home. Tap → income detail.
+  - **Income sheet**: monthly incomes have a **Gets extra pay regularly** row (whole row toggles) → extra amount,
+    every 1 / 2 / 3 / 4 / 6 / 12 months chips, and "Next extra pay in" month chips (D25).
 - **Detail** (`income-{id}` container transform), one pay cycle at a time (‹ › to move between cycles):
   1. Current cycle: **Left for today from this salary**, a daily limit fixed for the day from this pay cycle
      (`todayBudget(cycle.left, spent today from this income, cycle.daysLeft)`), "of ₹x today · ₹y spent", and
      tomorrow's lower limit when over. Other cycles: **Left**. Then "₹x left · n days to payday" and a pace line
      ("70 % used, 15 days left" in tertiary when ahead of time).
   2. **Credited to account** card: actual credited vs expected, "Mark received" button (pre-filled, editable)
-     when nothing is credited in this cycle.
+     when nothing is credited in this cycle. "Includes ₹x extra pay this month" when extra is due; **Edit this
+     month's amount** opens a dialog that sets the expected amount for this cycle's month only, with "Use usual
+     amount" to clear it (D25).
   3. Salary flow: stacked bar + labelled rows: income → EMIs → spent → left, with % of income.
   4. **EMIs reserved** grouped list: each linked loan with amount, due date, paid / due / overdue chip; tap → loan
      detail; "Link EMIs" tonal button → sheet.

@@ -135,6 +135,25 @@
     <string name="income_credited">Credited to account</string>
     <string name="income_not_credited">Not marked received yet</string>
     <string name="income_expected_amount">Expected %1$s</string>
+    <string name="income_includes_extra">Includes %1$s extra pay this month</string>
+    <string name="income_set_by_you">Amount set by you for this month</string>
+    <string name="income_edit_month">Edit this month\'s amount</string>
+    <string name="income_edit_month_title">Amount for %1$s</string>
+    <string name="income_edit_month_body">Getting more or less than usual this month? Set it here. Other months stay the same.</string>
+    <string name="income_reset_month">Use usual amount</string>
+    <string name="income_extra">Gets extra pay regularly</string>
+    <string name="income_extra_hint">Bonus or variable pay that comes every few months.</string>
+    <string name="income_extra_amount">Extra amount</string>
+    <string name="income_extra_every">Every</string>
+    <string name="income_extra_first">Next extra pay in</string>
+    <plurals name="income_every_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="income_extra_line">
+        <item quantity="one">+%1$s every month</item>
+        <item quantity="other">+%1$s every %2$d months</item>
+    </plurals>
     <string name="income_diff_less">%1$s less than usual</string>
     <string name="income_diff_more">%1$s more than usual</string>
     <string name="income_mark_received">Mark received</string>

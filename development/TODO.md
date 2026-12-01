@@ -67,6 +67,8 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Received history list
 - [x] Delete with unlink warning
 
+- [x] Variable salary: regular extra pay every N months, and edit one month's expected amount (D25)
+
 ## M6 — Loans (#8)
 - [x] Loan list (Active / Closed, totals)
 - [x] Add/edit loan with live EMI preview and bank-EMI override

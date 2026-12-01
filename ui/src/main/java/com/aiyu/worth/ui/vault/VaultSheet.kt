@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.vault
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import android.app.DatePickerDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -138,9 +140,9 @@ fun VaultSheet(initial: VaultItem?, onSave: (VaultItem) -> Unit, onDelete: (Vaul
             ListItem(
                 headlineContent = { Text(stringResource(R.string.vault_grows)) },
                 supportingContent = { Text(stringResource(R.string.vault_grows_hint)) },
-                trailingContent = { Switch(grows, { grows = it }) },
+                trailingContent = { Switch(grows, onCheckedChange = null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().toggleable(grows, role = Role.Switch) { grows = it },
             )
 
             OutlinedTextField(

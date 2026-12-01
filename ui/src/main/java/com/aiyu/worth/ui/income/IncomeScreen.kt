@@ -213,6 +213,10 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
                                     if (linked.isEmpty()) stringResource(R.string.income_no_emis) else pluralStringResource(R.plurals.income_pays_emis, linked.size, linked.size, money.whole(emi)),
                                     style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant,
                                 )
+                                if (src.extraMinor > 0 && src.extraEveryMonths > 0) Text(
+                                    pluralStringResource(R.plurals.income_extra_line, src.extraEveryMonths, money.whole(src.extraMinor), src.extraEveryMonths),
+                                    style = MaterialTheme.typography.labelMedium, color = c.primary,
+                                )
                             }
                             MoneyText(src.amountMinor, style = MaterialTheme.typography.titleMedium, animate = false)
                         }

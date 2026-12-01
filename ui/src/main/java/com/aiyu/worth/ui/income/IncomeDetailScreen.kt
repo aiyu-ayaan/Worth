@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.income
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Edit
 import com.aiyu.worth.core.money.todayBudget
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.foundation.background
@@ -108,6 +110,7 @@ fun IncomeDetailScreen(
     var cycleDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     var linking by rememberSaveable { mutableStateOf(false) }
     var receiving by rememberSaveable { mutableStateOf(false) }
+    var editingMonth by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -218,6 +221,16 @@ fun IncomeDetailScreen(
                             Text(stringResource(R.string.income_expected_amount, money.whole(cycle.expected)), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                             Button(onClick = { receiving = true }, modifier = Modifier.padding(top = Dimens.xs)) { Text(stringResource(R.string.income_mark_received)) }
                         }
+                        // Variable pay (D25): extra due this cycle, or a hand-set amount for this month.
+                        if (cycle.isOverridden) Text(stringResource(R.string.income_set_by_you), style = MaterialTheme.typography.bodyMedium, color = c.tertiary)
+                        else if (cycle.extra > 0) Text(stringResource(R.string.income_includes_extra, money.whole(cycle.extra)), style = MaterialTheme.typography.bodyMedium, color = c.primary)
+                        if (source.recurrence == com.aiyu.worth.core.db.Recurrence.MONTHLY) {
+                            TextButton(onClick = { editingMonth = true }, contentPadding = PaddingValues(0.dp)) {
+                                Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(Dimens.xs))
+                                Text(stringResource(R.string.income_edit_month))
+                            }
+                        }
                     }
                 }
             }
@@ -326,6 +339,16 @@ fun IncomeDetailScreen(
             onDismiss = { addingExpense = false; editingExpense = null },
         )
         if (linking) LinkEmisSheet(source, ledger.loans, ledger.sources, onSave = { ids -> vm.act { replaceLinks(source.id, ids) }; linking = false }, onAddLoan = { linking = false; onAddLoan(source.id) }, onDismiss = { linking = false })
+        if (editingMonth) {
+            val monthKey = com.aiyu.worth.core.money.MonthKey.of(cycle.start)
+            MonthAmountDialog(
+                title = stringResource(R.string.income_edit_month_title, monthKey.yearMonth.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy"))),
+                current = cycle.expected, canReset = cycle.isOverridden,
+                onSave = { vm.act { setIncomeOverride(source.id, monthKey.value, it) }; editingMonth = false },
+                onReset = { vm.act { setIncomeOverride(source.id, monthKey.value, null) }; editingMonth = false },
+                onDismiss = { editingMonth = false },
+            )
+        }
         if (receiving) ReceiveDialog(cycle.expected, defaultDay = if (today in cycle.start..cycle.end) today else cycle.start, onSave = { amount, day -> vm.act { markReceived(source.id, amount, day) }; receiving = false }, onDismiss = { receiving = false })
     }
     if (editing && source != null) IncomeSheet(source, onSave = { vm.act { saveIncome(it) }; editing = false }, onDismiss = { editing = false })
@@ -357,5 +380,34 @@ private fun ReceiveDialog(expected: Long, defaultDay: LocalDate, onSave: (Long, 
         },
         confirmButton = { TextButton(onClick = { onSave(parsed!!, defaultDay) }, enabled = (parsed ?: 0) > 0) { Text(stringResource(R.string.common_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}
+
+/** Expected amount for one month only (income_override). */
+@Composable
+private fun MonthAmountDialog(title: String, current: Long, canReset: Boolean, onSave: (Long) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
+    val money = LocalMoney.current
+    var text by rememberSaveable { mutableStateOf(money.toInput(current)) }
+    val parsed = money.parse(text)?.takeIf { it > 0 }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                Text(stringResource(R.string.income_edit_month_body), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    text, { text = it.filter { c -> c.isDigit() || c == '.' }.take(12) },
+                    prefix = { Text(money.symbol) }, singleLine = true, isError = parsed == null,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { parsed?.let(onSave) }, enabled = parsed != null) { Text(stringResource(R.string.common_save)) } },
+        dismissButton = {
+            Row {
+                if (canReset) TextButton(onClick = onReset) { Text(stringResource(R.string.income_reset_month)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+            }
+        },
     )
 }

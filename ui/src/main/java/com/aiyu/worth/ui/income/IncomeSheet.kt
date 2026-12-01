@@ -1,5 +1,17 @@
 package com.aiyu.worth.ui.income
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import com.aiyu.worth.core.money.MonthKey
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.Switch
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,12 +65,18 @@ fun IncomeSheet(initial: IncomeSource?, onSave: (IncomeSource) -> Unit, onDismis
     var amount by rememberSaveable { mutableStateOf(initial?.let { money.toInput(it.amountMinor) } ?: "") }
     var recurrence by rememberSaveable { mutableStateOf(initial?.recurrence ?: Recurrence.MONTHLY) }
     var payDay by rememberSaveable { mutableStateOf((initial?.payDay ?: 1).toString()) }
+    var hasExtra by rememberSaveable { mutableStateOf((initial?.extraEveryMonths ?: 0) > 0) }
+    var extra by rememberSaveable { mutableStateOf(initial?.extraMinor?.takeIf { it > 0 }?.let { money.toInput(it) } ?: "") }
+    var every by rememberSaveable { mutableIntStateOf(initial?.extraEveryMonths?.takeIf { it > 0 } ?: 3) }
+    val thisMonth = remember { MonthKey.of(LocalDate.now()) }
+    var firstExtra by rememberSaveable { mutableIntStateOf(initial?.extraStartMonth ?: thisMonth.value) }
+    val extraMinor = money.parse(extra)?.takeIf { it > 0 }
     val parsed = money.parse(amount)
     val day = payDay.toIntOrNull()
-    val valid = name.isNotBlank() && (parsed ?: 0) > 0 && day != null && day in 1..31
+    val valid = name.isNotBlank() && (parsed ?: 0) > 0 && day != null && day in 1..31 && (!hasExtra || recurrence != Recurrence.MONTHLY || extraMinor != null)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Dimens.lg).padding(bottom = Dimens.lg), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
             Text(stringResource(if (initial == null) R.string.income_add else R.string.income_edit), style = MaterialTheme.typography.headlineSmall)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.sm), contentPadding = PaddingValues(vertical = Dimens.xs)) {
                 items(IncomeType.entries) { t ->
@@ -91,6 +109,39 @@ fun IncomeSheet(initial: IncomeSource?, onSave: (IncomeSource) -> Unit, onDismis
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // Variable pay (D25): e.g. ₹6,000 more every 3 months.
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.income_extra)) },
+                    supportingContent = { Text(stringResource(R.string.income_extra_hint)) },
+                    trailingContent = { Switch(hasExtra, onCheckedChange = null) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.toggleable(hasExtra, role = Role.Switch) { hasExtra = it },
+                )
+                AnimatedVisibility(hasExtra) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                        OutlinedTextField(
+                            extra, { extra = it.filter { c -> c.isDigit() || c == '.' }.take(12) },
+                            label = { Text(stringResource(R.string.income_extra_amount)) },
+                            prefix = { Text(money.symbol) }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(stringResource(R.string.income_extra_every), style = MaterialTheme.typography.labelLarge)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                            items(listOf(1, 2, 3, 4, 6, 12)) { n ->
+                                FilterChip(n == every, onClick = { every = n }, label = { Text(pluralStringResource(R.plurals.income_every_months, n, n)) })
+                            }
+                        }
+                        Text(stringResource(R.string.income_extra_first), style = MaterialTheme.typography.labelLarge)
+                        // This month and the next 11; an earlier start month (editing) stays listed first.
+                        val months = remember(firstExtra) { ((listOf(MonthKey(firstExtra)).filter { it < thisMonth }) + (0..11).map { thisMonth + it }) }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                            items(months, key = { it.value }) { m ->
+                                FilterChip(m.value == firstExtra, onClick = { firstExtra = m.value }, label = { Text(m.yearMonth.format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy"))) })
+                            }
+                        }
+                    }
+                }
             }
             Button(
                 onClick = {
@@ -102,6 +153,9 @@ fun IncomeSheet(initial: IncomeSource?, onSave: (IncomeSource) -> Unit, onDismis
                             .copy(
                                 name = name.trim(), type = type, amountMinor = parsed!!, recurrence = recurrence,
                                 payDay = if (recurrence == Recurrence.MONTHLY) day!! else today.dayOfMonth,
+                                extraMinor = if (hasExtra && recurrence == Recurrence.MONTHLY) extraMinor ?: 0 else 0,
+                                extraEveryMonths = if (hasExtra && recurrence == Recurrence.MONTHLY) every else 0,
+                                extraStartMonth = if (hasExtra && recurrence == Recurrence.MONTHLY) firstExtra else null,
                                 startEpochDay = initial?.startEpochDay ?: start.toEpochDay(),
                             )
                     )
