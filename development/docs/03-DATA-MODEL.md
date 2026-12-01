@@ -132,6 +132,7 @@ The current cycle is the one containing today. **(test)** e.g. payDay 31: 31 Jan
 | `tomorrowAllowance` | `max(left, 0) / (daysLeft − 1)`; null on the last day. Shown when today is over, so the cost of overspending is visible. **(test)** |
 | `dailyAverage`, `projected` | `spentSoFar / daysElapsed`; `spentSoFar + dailyAverage × daysRemaining`. `reliable` only from day 3. **(test)** |
 | `runsOutDay` | Budget = income − EMIs. Already crossed: the day the running total reached it; else `today + ceil((budget − spent) / average)` when the projection exceeds the budget; else null. **(test)** |
+| Afford check | `affordCheck(amount, left, spentToday, daysLeft)`: within today's limit / over today (shows tomorrow's new limit) / more than the month has left; `daysOfLimit = amount / today's allowance`. **(test)** |
 | Streak | Days in a row, ending yesterday, with spend ≤ `budget / daysInMonth`. **(test)** |
 
 ## 5. Settings (DataStore)

@@ -47,7 +47,10 @@ The top of the **Expenses** tab is the month summary:
    today"** under a daily limit that stays fixed all day ("of ₹869 today · ₹2,200 spent" + a linear bar). Over the
    limit: the title turns to "Over today's limit", the amount over in error, and a pill says tomorrow's lower limit.
    From day 3, one forecast pill: "At this pace your money runs out on 21 Dec" (error) or "On pace to keep ₹x".
-   A streak pill shows 2+ days in a row under the limit. Then "₹x left this month". Other months: "Safe to spend
+   A streak pill shows 2+ days in a row under the limit. **Can I afford it?** tonal button opens a sheet: type a
+   price, see the verdict (within today / over today with tomorrow's new limit / more than the month has left), the
+   price in days of the daily limit, and what is left for the month; "Skip it" (thanks snackbar) or "Buy and log it"
+   (expense sheet with the amount filled). Then "₹x left this month". Other months: "Safe to spend
    today" / "Left" as a large amount that counts up, with "₹x left this month" under it. Three tiles below: Income, EMIs, Spent (each with icon + sign). A wavy progress shows
    how much of income is used. Negative left shows "Over by ₹x" with a warning icon. Tap → Insights.
 3. **Upcoming EMIs**: `LazyRow` of loan chips (name, amount, "in 3 days" / "overdue 2 days"). Tap → loan

@@ -283,3 +283,34 @@ fun spendForecast(perDay: List<Long>, daysInMonth: Int, budget: Long): SpendFore
 /** Days in a row, ending yesterday, with spending at or under [dailyLimit]. [perDay] index 0 = day 1, last = today. */
 fun underLimitStreak(perDay: List<Long>, dailyLimit: Long): Int =
     perDay.dropLast(1).asReversed().takeWhile { it <= dailyLimit }.size
+
+enum class AffordVerdict { WITHIN_TODAY, OVER_TODAY, OVER_MONTH }
+
+/**
+ * "Can I afford ₹x?" before buying (D24). Same inputs as [todayBudget]; [daysOfLimit] reframes the price as days of
+ * today's limit ("that is 3 days of spending"), which is the number that makes an impulse buy feel real.
+ */
+data class AffordCheck(
+    val verdict: AffordVerdict,
+    val leftTodayAfter: Long,
+    val tomorrowAllowanceAfter: Long?,
+    val monthLeftAfter: Long,
+    val daysOfLimit: Float?,
+)
+
+fun affordCheck(amount: Long, left: Long, spentToday: Long, daysLeft: Int): AffordCheck {
+    val now = todayBudget(left, spentToday, daysLeft)
+    val after = todayBudget(left - amount, spentToday + amount, daysLeft)
+    val monthAfter = left - amount
+    return AffordCheck(
+        verdict = when {
+            monthAfter < 0 -> AffordVerdict.OVER_MONTH
+            after.isOver -> AffordVerdict.OVER_TODAY
+            else -> AffordVerdict.WITHIN_TODAY
+        },
+        leftTodayAfter = after.leftToday,
+        tomorrowAllowanceAfter = after.tomorrowAllowance,
+        monthLeftAfter = monthAfter,
+        daysOfLimit = if (now.allowance > 0) amount.toFloat() / now.allowance else null,
+    )
+}

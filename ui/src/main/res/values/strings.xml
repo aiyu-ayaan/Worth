@@ -292,6 +292,19 @@
     <string name="vault_type_other">Other</string>
 
     <!-- Spending control (D24) -->
+    <string name="afford_open">Can I afford it?</string>
+    <string name="afford_title">Can I afford it?</string>
+    <string name="afford_body">Check before you buy. Type the price and see what it does to today and the rest of the month.</string>
+    <string name="afford_price">Price</string>
+    <string name="afford_within">Yes. You would still have %1$s left for today.</string>
+    <string name="afford_over_today">It puts you %1$s over today\'s limit. Tomorrow\'s limit would drop to %2$s.</string>
+    <string name="afford_over_today_last">It puts you %1$s over today\'s limit.</string>
+    <string name="afford_over_month">No. It is %1$s more than you have left this month.</string>
+    <string name="afford_days">That is %1$s days of your daily limit.</string>
+    <string name="afford_month_after">%1$s would be left for the rest of the month.</string>
+    <string name="afford_skip">Skip it</string>
+    <string name="afford_log">Buy and log it</string>
+    <string name="afford_skipped">Nice. %1$s stays with you.</string>
     <string name="expense_left_today">Left for today</string>
     <string name="income_cycle_left_today">Left for today from this salary</string>
     <string name="income_cycle_over_today">Over today\'s limit for this salary</string>

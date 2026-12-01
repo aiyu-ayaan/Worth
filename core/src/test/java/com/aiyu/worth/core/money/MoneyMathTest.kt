@@ -113,6 +113,22 @@ class MoneyMathTest {
         assertEquals(0, underLimitStreak(listOf(0L), 1_000L))
     }
 
+    @Test fun affordCheckThreeOutcomes() {
+        // 31 000 left this morning, nothing spent yet, 31 days: limit 1 000 today.
+        val ok = affordCheck(amount = 600_00, left = 31_000_00, spentToday = 0, daysLeft = 31)
+        assertEquals(AffordVerdict.WITHIN_TODAY, ok.verdict)
+        assertEquals(400_00L, ok.leftTodayAfter)
+        assertEquals(0.6f, ok.daysOfLimit!!, 0.001f)
+        val overToday = affordCheck(amount = 4_000_00, left = 31_000_00, spentToday = 0, daysLeft = 31)
+        assertEquals(AffordVerdict.OVER_TODAY, overToday.verdict)
+        assertEquals(-3_000_00L, overToday.leftTodayAfter)
+        assertEquals(900_00L, overToday.tomorrowAllowanceAfter) // 27 000 over 30 days
+        assertEquals(4f, overToday.daysOfLimit!!, 0.001f)
+        val overMonth = affordCheck(amount = 40_000_00, left = 31_000_00, spentToday = 0, daysLeft = 31)
+        assertEquals(AffordVerdict.OVER_MONTH, overMonth.verdict)
+        assertEquals(-9_000_00L, overMonth.monthLeftAfter)
+    }
+
     private fun loan(id: Long, emi: Long, linked: Long?, auto: Boolean = true) = Loan(id = id, name = "L$id", type = LoanType.PERSONAL, principalMinor = emi * 10, annualRateBps = 0, tenureMonths = 10, firstEmiEpochDay = LocalDate.of(2026, 11, 5).toEpochDay(), emiDay = 5, emiMinor = emi, linkedIncomeId = linked, autoDebit = auto, toneKey = "INDIGO")
     private fun spend(amount: Long, day: LocalDate, income: Long? = 1) = Expense(amountMinor = amount, categoryId = 1, spentEpochDay = day.toEpochDay(), month = MonthKey.of(day).value, method = PayMethod.UPI, incomeId = income)
 

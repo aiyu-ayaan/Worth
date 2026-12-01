@@ -87,6 +87,7 @@ import com.aiyu.worth.core.money.todayBudget
 import com.aiyu.worth.core.money.underLimitStreak
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.LinearProgressIndicator
 import com.aiyu.worth.core.money.upcomingEmis
 import com.aiyu.worth.ui.AppViewModel
@@ -152,6 +153,8 @@ fun ExpensesScreen(
     var editing by remember { mutableStateOf<Expense?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var addingIncome by rememberSaveable { mutableStateOf(false) }
+    var affording by rememberSaveable { mutableStateOf(false) }
+    var prefill by rememberSaveable { mutableStateOf<Long?>(null) }
     var fabOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -200,7 +203,7 @@ fun ExpensesScreen(
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), shape = MaterialTheme.shapes.extraLargeIncreased) {
                         EmptyState(Icons.Rounded.Payments, ToneKey.GREEN, stringResource(R.string.expense_no_income_title), stringResource(R.string.expense_no_income_body), stringResource(R.string.expense_add_income), { addingIncome = true })
                     }
-                } else MonthHero(summary, control)
+                } else MonthHero(summary, control, onAfford = { affording = true })
             }
             if (upcoming.isNotEmpty() && month == MonthKey.of(today)) {
                 item(key = "upcomingHeader") { com.aiyu.worth.ui.components.SectionHeader(stringResource(R.string.expense_upcoming)) }
@@ -239,6 +242,16 @@ fun ExpensesScreen(
         }
     }
 
+    if (affording && control != null) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val money = LocalMoney.current
+        AffordSheet(
+            left = summary.left, spentToday = control.today.spentToday, daysLeft = summary.daysLeft,
+            onLog = { prefill = it; affording = false; adding = true },
+            onSkip = { amt -> affording = false; scope.launch { snackbar.showSnackbar(context.getString(R.string.afford_skipped, money.whole(amt))) } },
+            onDismiss = { affording = false },
+        )
+    }
     if (adding || editing != null) {
         ExpenseSheet(
             initial = editing,
@@ -249,16 +262,17 @@ fun ExpensesScreen(
             onSave = { e ->
                 vm.act { saveExpense(e) }
                 vm.settings { setLastPaidFrom(e.incomeId) }
-                adding = false; editing = null
+                adding = false; editing = null; prefill = null
             },
-            onDismiss = { adding = false; editing = null },
+            onDismiss = { adding = false; editing = null; prefill = null },
+            initialAmount = prefill,
         )
     }
     if (addingIncome) IncomeSheet(initial = null, onSave = { s -> vm.act { saveIncome(s) }; addingIncome = false }, onDismiss = { addingIncome = false })
 }
 
 @Composable
-private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary, control: Control?) {
+private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary, control: Control?, onAfford: () -> Unit) {
     val money = LocalMoney.current
     val c = MaterialTheme.colorScheme
     Card(
@@ -267,7 +281,7 @@ private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary, control: Contro
         modifier = Modifier.fillMaxWidth().sharedBoundsOrSelf(SharedKeys.MONTH_HERO, MaterialTheme.shapes.extraLargeIncreased),
     ) {
         Column(Modifier.padding(Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-            if (control != null) TodayLimit(control, s.left)
+            if (control != null) TodayLimit(control, s.left, onAfford)
             else {
                 val safe = s.safeToSpendPerDay
                 Text(stringResource(if (safe != null) R.string.money_safe_today else R.string.money_left), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
@@ -302,7 +316,7 @@ private data class Control(val today: TodayBudget, val forecast: SpendForecast, 
  * spend. Going over shows the cost (tomorrow's lower limit); a streak and a run-out date sit right under it.
  */
 @Composable
-private fun TodayLimit(k: Control, monthLeft: Long) {
+private fun TodayLimit(k: Control, monthLeft: Long, onAfford: () -> Unit) {
     val money = LocalMoney.current
     val c = MaterialTheme.colorScheme
     val t = k.today
@@ -326,6 +340,11 @@ private fun TodayLimit(k: Control, monthLeft: Long) {
         c.errorContainer, c.onErrorContainer,
     ) else if (f.reliable && f.projectedLeft > 0) Signal(Icons.Rounded.Savings, stringResource(R.string.expense_on_pace, money.whole(f.projectedLeft)), c.secondaryContainer, c.onSecondaryContainer)
     if (k.streak >= 2) Signal(Icons.Rounded.LocalFireDepartment, pluralStringResource(R.plurals.expense_streak, k.streak, k.streak), c.tertiaryContainer, c.onTertiaryContainer)
+    androidx.compose.material3.FilledTonalButton(onClick = onAfford, modifier = Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
+        Icon(Icons.Rounded.ShoppingCart, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(Dimens.sm))
+        Text(stringResource(R.string.afford_open))
+    }
 }
 
 /** One coaching line: icon + words on a tonal pill, never color alone. */

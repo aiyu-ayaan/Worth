@@ -97,7 +97,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] "Today" refreshes when the app resumes on a new day
 - [x] Same daily limit on Income detail (pay-cycle based)
 - [ ] Daily reminder notification at a chosen hour
-- [ ] "Can I afford ₹x?" check before buying
+- [x] "Can I afford ₹x?" check before buying (sheet from the Expenses hero; skip / buy and log it)
 
 ## M8 — Insights (#10)
 - [x] Settings gear on the Insights top bar (only entry to Settings)

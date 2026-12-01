@@ -69,10 +69,12 @@ fun ExpenseSheet(
     addIncome: suspend (IncomeSource) -> Long,
     onSave: (Expense) -> Unit,
     onDismiss: () -> Unit,
+    /** Pre-filled amount for a new expense ("Buy and log it" from the afford check). */
+    initialAmount: Long? = null,
 ) {
     val money = LocalMoney.current
     val today = LocalDate.now()
-    var amount by rememberSaveable { mutableStateOf(initial?.let { money.toInput(it.amountMinor) } ?: "") }
+    var amount by rememberSaveable { mutableStateOf(initial?.let { money.toInput(it.amountMinor) } ?: initialAmount?.let { money.toInput(it) } ?: "") }
     var categoryId by rememberSaveable { mutableLongStateOf(initial?.categoryId ?: categories.firstOrNull()?.id ?: 0L) }
     // Paid from is mandatory (D21): last used income by default, the user can pick another.
     val defaultIncome = initial?.incomeId?.takeIf { id -> incomes.any { it.id == id } }
