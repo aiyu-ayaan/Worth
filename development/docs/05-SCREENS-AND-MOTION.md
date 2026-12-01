@@ -167,7 +167,7 @@ animation). Undo snackbar after unlink and move.
 - **Loan row**: shaped icon, name, EMI, next due date and paying income, thin wavy progress, "18 of 60 paid".
 - **Add loan** (full screen): type chips, name, lender, a **Work out** segmented button (EMI / Amount / Tenure) that
   decides which figure is calculated from the other two, principal, rate (%), tenure with a months/years segmented
-  button under it, first EMI date, EMI day, **Paid from** row (sheet, §5a). The **live preview card** shows EMI, total
+  button under it, first EMI date (today until changed), EMI day, **Paid from** row (sheet, §5a). The **live preview card** shows EMI, total
   interest, total payable and payoff month, animating on each change. "Use bank's EMI" switch reveals an
   override field. Validation errors sit under each field.
 - **Detail** (`loan-{id}`): large outstanding amount, payoff progress, principal vs interest donut, balance line

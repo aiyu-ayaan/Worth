@@ -1,6 +1,6 @@
 package com.aiyu.worth.ui.loans
 
-import android.app.DatePickerDialog
+import com.aiyu.worth.ui.components.DateDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +41,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -92,8 +91,7 @@ fun SubscriptionRow(sub: Subscription, next: LocalDate?, income: String?, modifi
 fun SubscriptionSheet(initial: Subscription?, ledger: Ledger, onSave: (Subscription) -> Unit, onDelete: (Subscription) -> Unit, onDismiss: () -> Unit) {
     val money = LocalMoney.current
     val today = LocalToday.current
-    val context = LocalContext.current
-    val showDialog = com.aiyu.worth.ui.components.rememberDialogPresenter()
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var amount by rememberSaveable { mutableStateOf(initial?.let { money.toInput(it.amountMinor) } ?: "") }
     var every by rememberSaveable { mutableIntStateOf(initial?.everyMonths ?: 1) }
@@ -123,10 +121,11 @@ fun SubscriptionSheet(initial: Subscription?, ledger: Ledger, onSave: (Subscript
             ChipPicker(R.string.sub_cycle, CYCLES, every, { stringResource(cycleLabel(it)) }) { every = it }
             val first = LocalDate.ofEpochDay(start)
             AssistChip(
-                onClick = { showDialog(DatePickerDialog(context, { _, y, m, d -> start = LocalDate.of(y, m + 1, d).toEpochDay() }, first.year, first.monthValue - 1, first.dayOfMonth)) },
+                onClick = { pickingDate = true },
                 label = { Text(stringResource(R.string.sub_first_charge, first.format(mediumDate))) },
                 leadingIcon = { Icon(Icons.Rounded.CalendarMonth, null) },
             )
+            if (pickingDate) DateDialog(start, onPick = { start = it }, onDismiss = { pickingDate = false })
             if (ledger.sources.isNotEmpty()) {
                 val none = stringResource(R.string.common_none)
                 ChipPicker(R.string.loan_paid_from, listOf<Long?>(null) + ledger.sources.map { it.id }, incomeId, { id -> ledger.sources.firstOrNull { it.id == id }?.name ?: none }) { incomeId = it }

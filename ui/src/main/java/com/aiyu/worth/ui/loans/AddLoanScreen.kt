@@ -1,8 +1,7 @@
 package com.aiyu.worth.ui.loans
 
+import com.aiyu.worth.ui.components.DateDialog
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import com.aiyu.worth.ui.components.rememberDialogPresenter
-import android.app.DatePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,7 +44,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -87,7 +85,7 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
     var rate by rememberSaveable { mutableStateOf(existing?.let { BigDecimal(it.annualRateBps).movePointLeft(2).stripTrailingZeros().toPlainString() } ?: "") }
     var years by rememberSaveable { mutableStateOf(false) }
     var tenure by rememberSaveable { mutableStateOf(existing?.tenureMonths?.toString() ?: "") }
-    var firstDue by rememberSaveable { mutableLongStateOf(existing?.firstEmiEpochDay ?: today.plusMonths(1).withDayOfMonth(5).toEpochDay()) }
+    var firstDue by rememberSaveable { mutableLongStateOf(existing?.firstEmiEpochDay ?: today.toEpochDay()) }
     var incomeId by rememberSaveable { mutableStateOf(existing?.linkedIncomeId ?: defaultIncome) }
     var autoDebit by rememberSaveable { mutableStateOf(existing?.autoDebit ?: true) }
     var override by rememberSaveable { mutableStateOf(existing?.emiOverridden ?: false) }
@@ -95,8 +93,7 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
     var solve by rememberSaveable { mutableStateOf(Solve.EMI) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var addingIncome by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    val showDialog = rememberDialogPresenter()
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
 
     val typedAmount = money.parse(principal)?.takeIf { it > 0 }
     val rateBps = rate.toBigDecimalOrNull()?.movePointRight(2)?.toInt()
@@ -203,9 +200,7 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
                     headlineContent = { Text(stringResource(R.string.loan_first_emi)) },
                     supportingContent = { Text(first.format(mediumDate)) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.clickable {
-                        showDialog(DatePickerDialog(context, { _, y, m, d -> firstDue = LocalDate.of(y, m + 1, d).toEpochDay() }, first.year, first.monthValue - 1, first.dayOfMonth))
-                    },
+                    modifier = Modifier.clickable { pickingDate = true },
                 )
             }
             Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)) {
@@ -265,6 +260,7 @@ fun AddLoanScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, presetIncomeId
             ) { Text(stringResource(R.string.common_save)) }
         }
     }
+    if (pickingDate) DateDialog(firstDue, onPick = { firstDue = it }, onDismiss = { pickingDate = false })
     if (picking) PaidFromSheet(incomeId, ledger.sources, ledger.loans, ledger.subscriptions, onPick = { incomeId = it; picking = false }, onAddIncome = { picking = false; addingIncome = true }, onDismiss = { picking = false })
     if (addingIncome) IncomeSheet(null, onSave = { s ->
         addingIncome = false

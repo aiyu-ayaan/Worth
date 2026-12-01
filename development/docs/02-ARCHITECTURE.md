@@ -126,8 +126,9 @@ graph TD
 `gateFor(onboarded, unlocked)` in `ui/lock` picks **Welcome**, **Locked** or **Open**; only Open composes the shell.
 `unlocked` is memory-only state in `AppViewModel` (a new process starts locked) and is cleared on `ON_STOP` unless the
 activity is only changing configuration. The shell sits in a `SaveableStateProvider`, so the back stack and form state
-return after unlocking, while its sheets and dialogs leave the screen with it. Platform picker dialogs are shown with
-`rememberDialogPresenter()` for the same reason. `MainActivity` is a `FragmentActivity` (needed by
+return after unlocking, while its sheets and dialogs leave the screen with it. Dates are picked in the Compose
+`DateDialog`, which is covered by the same rule; the platform time picker is shown with `rememberDialogPresenter()`
+for the same reason. `MainActivity` is a `FragmentActivity` (needed by
 `androidx.biometric`) and sets `FLAG_SECURE`.
 
 ## 4. Shared transitions

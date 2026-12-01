@@ -158,6 +158,9 @@ rows scroll sideways, and the floating pill drops the selected label below 336 d
 Text fields for names, lenders and notes use `KeyboardCapitalization.Sentences`, so the soft keyboard starts with a
 capital letter.
 
+Every date is picked in `DateDialog` (Material 3 `DatePicker`). Windows shorter than 560 dp type the date instead,
+and screens narrower than the 360 dp dialog get it scaled to fit.
+
 ## 8. Charts
 
 Drawn with Compose `Canvas`; no chart library. Every chart:
