@@ -14,6 +14,12 @@ import com.aiyu.worth.ui.navigation.Tab
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
+/**
+ * Today's date, refreshed when the app resumes on a new day (WorthApp). Screens read this instead of remembering
+ * LocalDate.now(), so the daily limit, streak and forecast never show yesterday after the app sat in recents overnight.
+ */
+val LocalToday = staticCompositionLocalOf<java.time.LocalDate> { java.time.LocalDate.now() }
+
 /** Emits a tab when it is tapped while already selected (standard bottom-nav behavior: scroll to top). */
 val LocalTabReselect = staticCompositionLocalOf<SharedFlow<Tab>> { MutableSharedFlow() }
 

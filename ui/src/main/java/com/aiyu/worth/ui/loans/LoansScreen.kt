@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.loans
 
+import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.aiyu.worth.ui.navigation.Tab
 import com.aiyu.worth.ui.components.TabScrollEffects
@@ -56,16 +57,15 @@ import com.aiyu.worth.ui.theme.ToneKey
 import com.aiyu.worth.ui.util.LocalMoney
 import com.aiyu.worth.ui.util.icon
 import com.aiyu.worth.ui.util.toneOf
-import java.time.LocalDate
 
 /** Loans tab (05-SCREENS-AND-MOTION.md §6). */
 @Composable
 fun LoansScreen(ledger: Ledger, onOpen: (Long) -> Unit, onAdd: () -> Unit, onLinkUnlinked: () -> Unit) {
     val money = LocalMoney.current
-    val today = remember { LocalDate.now() }
-    val statuses = remember(ledger) { ledger.loans.map { loanStatus(it, ledger.payments, today) } }
+    val today = LocalToday.current
+    val statuses = remember(today, ledger) { ledger.loans.map { loanStatus(it, ledger.payments, today) } }
     val (active, closed) = statuses.partition { !it.isClosed }
-    val incomes = remember(ledger) { ledger.sources.associate { it.id to it.name } }
+    val incomes = remember(today, ledger) { ledger.sources.associate { it.id to it.name } }
     val bottom = LocalBottomBarInsets.current.content
     val unlinked = active.count { it.loan.linkedIncomeId == null }
 

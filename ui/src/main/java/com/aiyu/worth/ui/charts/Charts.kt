@@ -83,16 +83,24 @@ data class BarGroup(val label: String, val a: Long, val b: Long)
  * drawn at full strength; earlier months are softer. Months without data show a faint stub so gaps read as "nothing".
  */
 @Composable
-fun GroupedBarChart(groups: List<BarGroup>, colorA: Color, colorB: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 160.dp) {
+fun GroupedBarChart(groups: List<BarGroup>, colorA: Color, colorB: Color, summary: String, modifier: Modifier = Modifier, height: Dp = 160.dp, scaleLabel: ((Long) -> String)? = null) {
     val progress = rememberDrawIn(groups)
     val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     val stub = MaterialTheme.colorScheme.surfaceContainerHighest
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
         if (groups.isEmpty()) return@Canvas
-        val maxV = max(1L, groups.maxOf { max(it.a, it.b) }).toFloat() * 1.1f
+        val peak = max(1L, groups.maxOf { max(it.a, it.b) })
+        val maxV = peak.toFloat() * 1.1f
         listOf(0f, 0.5f, 1f).forEach { f ->
             val gy = size.height * (1f - f / 1.1f)
             drawLine(grid, Offset(0f, gy), Offset(size.width, gy), 1.dp.toPx(), pathEffect = if (f == 0f) null else PathEffect.dashPathEffect(floatArrayOf(4f, 8f)))
+            // Scale on the dashed gridlines (one axis, text ink): the bars read as amounts, not just shapes.
+            if (f > 0f && scaleLabel != null) {
+                val t = measurer.measure(scaleLabel((peak * f).toLong()), labelStyle)
+                drawText(t, topLeft = Offset(0f, gy - t.size.height - 2.dp.toPx()))
+            }
         }
         val slot = size.width / groups.size
         val bar = (slot * 0.26f).coerceAtMost(16.dp.toPx())

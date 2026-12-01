@@ -65,6 +65,8 @@ import com.aiyu.worth.ui.components.FloatingNavBar
 import com.aiyu.worth.ui.components.LocalBottomBarInsets
 import com.aiyu.worth.ui.components.LocalSnackbar
 import com.aiyu.worth.ui.components.LocalTabReselect
+import com.aiyu.worth.ui.components.LocalToday
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.aiyu.worth.ui.components.LocalSharedTransitionScope
 import com.aiyu.worth.ui.components.ProvideNavAnimatedScope
@@ -136,6 +138,11 @@ fun WorthApp(onReady: () -> Unit) {
         }
         val snackbar = remember { SnackbarHostState() }
         val reselect = remember { MutableSharedFlow<Tab>(extraBufferCapacity = 1) }
+        var today by remember { mutableStateOf(LocalDate.now()) }
+        LifecycleResumeEffect(Unit) {
+            LocalDate.now().let { if (it != today) today = it }
+            onPauseOrDispose { }
+        }
         val density = LocalDensity.current
         // Seeded with the pill's real height (nav-bar inset + bottom margin + 6dp padding × 2 + touch row) so the FAB
         // and list padding are right on the first frame; onSizeChanged refines it for large font scales.
@@ -147,7 +154,7 @@ fun WorthApp(onReady: () -> Unit) {
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
         Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
-            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp), LocalSnackbar provides snackbar, LocalTabReselect provides reselect) {
+            CompositionLocalProvider(LocalBottomBarInsets provides BottomBarInsets(if (onTab) pill else 0.dp), LocalSnackbar provides snackbar, LocalTabReselect provides reselect, LocalToday provides today) {
                 SharedTransitionLayout {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                         NavHost(

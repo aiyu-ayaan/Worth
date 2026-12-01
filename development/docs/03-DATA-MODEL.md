@@ -94,7 +94,7 @@ For a month `M`:
 
 Per-salary take-home: `salary.amountMinor − Σ emiMinor of active loans with linkedIncomeId = salary.id`. **(test)**
 
-Waterfall order: `income` → `−emiDue` → `−spent` → `left`.
+Month flow order (stacked bar and labelled rows): `income` → `−emiDue` → `−spent` → `left`.
 
 `safeToSpendPerDay` (Expenses hero) = `max(left, 0) / daysLeftInMonth` where `daysLeftInMonth` counts today; for a
 past month it is not shown. **(test)**

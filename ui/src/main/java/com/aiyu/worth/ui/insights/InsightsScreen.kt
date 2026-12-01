@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.insights
 
+import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import com.aiyu.worth.ui.navigation.Tab
@@ -78,9 +79,9 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit, onOpenSettings: () -> Unit) {
     val money = LocalMoney.current
-    val today = remember { LocalDate.now() }
-    val s = remember(ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
-    val trend = remember(ledger, month) {
+    val today = LocalToday.current
+    val s = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
+    val trend = remember(today, ledger, month) {
         (5 downTo 0).map { back ->
             val m = month - back
             val sum = monthSummary(m, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses)
@@ -94,13 +95,13 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
         else -> 0
     }
     // One total per elapsed day (index 0 = day 1), then the running total for the chart.
-    val perDay = remember(ledger, month, lastDay) {
+    val perDay = remember(today, ledger, month, lastDay) {
         val all = LongArray(days)
         ledger.expenses.filter { it.month == month.value }.forEach { all[LocalDate.ofEpochDay(it.spentEpochDay).dayOfMonth - 1] += it.amountMinor }
         all.take(lastDay)
     }
     val cumulative = remember(perDay) { perDay.runningReduce { a, b -> a + b } }
-    val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
+    val categories = remember(today, ledger) { ledger.categories.associateBy { it.id } }
     val c = MaterialTheme.colorScheme
     val bottom = LocalBottomBarInsets.current.content
     val nothing = s.income == 0L && s.spent == 0L && s.emiDue == 0L
@@ -234,7 +235,7 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                 Text(stringResource(R.string.insights_trend), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.insights_trend_hint), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                 Spacer(Modifier.height(Dimens.sm))
-                GroupedBarChart(trend, MoneyTones.income.accent, MoneyTones.spend.accent, stringResource(R.string.insights_trend_summary))
+                GroupedBarChart(trend, MoneyTones.income.accent, MoneyTones.spend.accent, stringResource(R.string.insights_trend_summary), height = 180.dp, scaleLabel = { money.short(it) })
                 Row(Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
                     trend.forEachIndexed { i, g ->
                         Text(g.label, style = if (i == trend.lastIndex) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
@@ -244,6 +245,14 @@ fun InsightsScreen(ledger: Ledger, month: MonthKey, onMonth: (MonthKey) -> Unit,
                 Row(Modifier.padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.lg)) {
                     Key(MoneyTones.income.accent, stringResource(R.string.money_income))
                     Key(MoneyTones.spend.accent, stringResource(R.string.insights_spend))
+                }
+                // Exact figures for the selected month; the bars give the shape, these give the numbers.
+                val sel = trend.last()
+                val diff = sel.a - sel.b
+                Row(Modifier.fillMaxWidth().padding(top = Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                    Figure(stringResource(R.string.money_income), money.whole(sel.a), Modifier.weight(1f))
+                    Figure(stringResource(R.string.insights_spend), money.whole(sel.b), Modifier.weight(1f))
+                    Figure(stringResource(if (diff >= 0) R.string.insights_saved else R.string.insights_overspent), (if (diff >= 0) "+" else "−") + money.whole(kotlin.math.abs(diff)), Modifier.weight(1f))
                 }
             }
 

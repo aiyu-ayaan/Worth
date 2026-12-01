@@ -36,7 +36,9 @@ Design principles that follow:
 | **Loan = EMI plan** | Every EMI belongs to a loan. A no-cost EMI is a loan at 0 %. The app computes the EMI, the amortization schedule, interest paid and payoff date. |
 | **Everything links** | Income ← EMIs (loan paid from income) and income ← expenses (expense paid from income). Income detail shows the actual salary credited to the account, the EMIs it pays, what was spent from it, and what is left until the next payday. |
 | **Month view** | Everything is grouped by calendar month: income received, EMIs due/paid, expenses by category, money left. |
-| **Charts that explain** | Waterfall (salary → EMIs → expenses → left), donut (category split), bars (income vs spend per month), line (loan balance payoff). |
+| **Charts that explain** | Labelled stacked bar (salary → EMIs → expenses → left), burn-up "will it last" forecast, donut (category split), bars (income vs spend per month), line (loan balance payoff). |
+| **Built for overspenders** (D24) | A daily limit fixed for the day, the cost of going over (tomorrow's lower limit), the date the money runs out at this pace, and a streak of days under the limit. |
+| **Vault** (D23) | Savings, deposits, investments, gold, cash and property at current value; net worth = vault − loans owed. |
 | **Offline and private** | No account, no network, no analytics. Data stays in an on-device Room database. Export and backup are user-initiated files. |
 
 ## 3. MVP features
@@ -55,7 +57,7 @@ Design principles that follow:
 - Hero card: income, EMIs, spent, **left**; wavy progress for "month used".
 - Upcoming EMIs strip (next 7 days, overdue first), with mark paid.
 - FAB menu: Add expense, Add income, Add loan.
-- The waterfall (income → EMIs → spent → left) and the category donut live in **Insights**.
+- The month flow (income → EMIs → spent → left), the "will it last" burn-up and the category donut live in **Insights**.
 
 ### Income
 - Income sources: Salary, Freelance, Rental, Interest, Other. Recurring monthly or one-time.
@@ -109,7 +111,7 @@ Design principles that follow:
 - Home-screen widget, quick-settings tile, app shortcuts.
 - Translations beyond English (strings are ready for it).
 - Cloud sync, multi-user, shared wallets.
-- Savings goals and investments.
+- Savings goals and value history (holdings themselves are in: Vault, D23).
 
 ## 5. Non-goals
 

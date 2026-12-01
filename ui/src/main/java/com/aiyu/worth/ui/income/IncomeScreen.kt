@@ -1,5 +1,7 @@
 package com.aiyu.worth.ui.income
 
+import com.aiyu.worth.core.money.todayBudget
+import com.aiyu.worth.ui.components.LocalToday
 import com.aiyu.worth.ui.components.TabScrollEffects
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.TopAppBarDefaults
@@ -86,16 +88,16 @@ import java.time.temporal.ChronoUnit
 @Composable
 fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLinkUnlinked: (Long) -> Unit, onOpenTab: (Tab) -> Unit) {
     val money = LocalMoney.current
-    val today = remember { LocalDate.now() }
+    val today = LocalToday.current
     var adding by rememberSaveable { mutableStateOf(false) }
     val bottom = LocalBottomBarInsets.current.content
     val month = MonthKey.of(today)
-    val s = remember(ledger) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
-    val upcoming = remember(ledger) { upcomingEmis(ledger.loans, ledger.payments, today, days = 31) }
-    val activeLoans = remember(ledger) { ledger.loans.filter { it.closedEpochDay == null } }
+    val s = remember(today, ledger) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
+    val upcoming = remember(today, ledger) { upcomingEmis(ledger.loans, ledger.payments, today, days = 31) }
+    val activeLoans = remember(today, ledger) { ledger.loans.filter { it.closedEpochDay == null } }
     val unlinked = activeLoans.count { it.linkedIncomeId == null }
     val main = ledger.sources.firstOrNull { it.type == IncomeType.SALARY && it.recurrence == Recurrence.MONTHLY } ?: ledger.sources.firstOrNull()
-    val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
+    val categories = remember(today, ledger) { ledger.categories.associateBy { it.id } }
     val addLabel = stringResource(R.string.income_add)
     val c = MaterialTheme.colorScheme
 
@@ -126,8 +128,11 @@ fun IncomeScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onLin
 
             // Hero: safe to spend today + days to payday.
             Tile(c.primaryContainer, onClick = { main?.let { onOpen(it.id) } }, modifier = Modifier.sharedBoundsOrSelf(SharedKeys.MONTH_HERO, MaterialTheme.shapes.extraLargeIncreased), big = true) {
-                Text(stringResource(R.string.money_safe_today), style = MaterialTheme.typography.titleSmall, color = c.onPrimaryContainer)
-                MoneyText(s.safeToSpendPerDay ?: s.left, style = MaterialTheme.typography.displayMediumEmphasized, color = c.onPrimaryContainer)
+                // Same number as the Expenses hero (D24): one "today" figure everywhere.
+                val spentToday = remember(today, ledger) { ledger.expenses.filter { it.spentEpochDay == today.toEpochDay() }.sumOf { it.amountMinor } }
+                val t = todayBudget(s.left, spentToday, s.daysLeft)
+                Text(stringResource(if (t.isOver) R.string.expense_over_today_title else R.string.expense_left_today), style = MaterialTheme.typography.titleSmall, color = c.onPrimaryContainer)
+                MoneyText(if (t.isOver) -t.leftToday else t.leftToday, style = MaterialTheme.typography.displayMediumEmphasized, color = c.onPrimaryContainer)
                 val payday = main?.takeIf { it.recurrence == Recurrence.MONTHLY }?.let { payCycle(it.payDay, today).endInclusive.plusDays(1) }
                 if (payday != null) {
                     val daysTo = ChronoUnit.DAYS.between(today, payday).toInt()

@@ -316,4 +316,6 @@
     <string name="insights_spent_so_far">Spent so far</string>
     <string name="insights_per_day">Per day</string>
     <string name="insights_month_end">Month end</string>
+    <string name="insights_saved">Kept</string>
+    <string name="insights_overspent">Short</string>
 </resources>

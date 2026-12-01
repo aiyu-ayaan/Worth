@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.loans
 
+import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,7 +71,7 @@ import java.time.LocalDate
 @Composable
 fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () -> Unit, onEdit: () -> Unit, onOpenIncome: (Long) -> Unit) {
     val money = LocalMoney.current
-    val today = remember { LocalDate.now() }
+    val today = LocalToday.current
     val loan = ledger.loans.firstOrNull { it.id == loanId }
     var menu by remember { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -99,8 +100,8 @@ fun LoanDetailScreen(vm: AppViewModel, ledger: Ledger, loanId: Long, onBack: () 
         },
     ) { padding ->
         if (loan == null) return@Scaffold
-        val st = remember(ledger, loanId) { loanStatus(loan, ledger.payments, today) }
-        val paidNumbers = remember(ledger) { ledger.payments.filter { it.loanId == loanId }.map { it.installmentNo }.toSet() }
+        val st = remember(today, ledger, loanId) { loanStatus(loan, ledger.payments, today) }
+        val paidNumbers = remember(today, ledger) { ledger.payments.filter { it.loanId == loanId }.map { it.installmentNo }.toSet() }
         val c = MaterialTheme.colorScheme
         LazyColumn(
             Modifier.fillMaxSize(),

@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.vault
 
+import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -47,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.aiyu.worth.core.data.Ledger
 import com.aiyu.worth.core.db.VaultItem
@@ -73,7 +76,6 @@ import com.aiyu.worth.ui.util.label
 import com.aiyu.worth.ui.util.tone
 import com.aiyu.worth.ui.util.toneOf
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 
@@ -82,15 +84,16 @@ import kotlinx.coroutines.launch
 fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
     val money = LocalMoney.current
     val c = MaterialTheme.colorScheme
-    val today = remember { LocalDate.now() }
-    val worth = remember(ledger) { netWorth(ledger.vault, ledger.loans, ledger.payments, today) }
-    val byType = remember(ledger) { ledger.vault.groupBy { it.type }.toSortedMap() }
+    val today = LocalToday.current
+    val worth = remember(today, ledger) { netWorth(ledger.vault, ledger.loans, ledger.payments, today) }
+    val byType = remember(today, ledger) { ledger.vault.groupBy { it.type }.toSortedMap() }
     val bottom = LocalBottomBarInsets.current.content
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val deletedLabel = stringResource(R.string.vault_deleted)
     val undoLabel = stringResource(R.string.common_undo)
 
+    val addLabel = stringResource(R.string.vault_add)
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<VaultItem?>(null) }
 
@@ -105,7 +108,8 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpenLoans: () -> Unit) {
                 onClick = { adding = true },
                 icon = { Icon(Icons.Rounded.Add, null) },
                 text = { Text(stringResource(R.string.vault_add)) },
-                modifier = Modifier.padding(bottom = bottom),
+                // The alpha ExtendedFAB does not expose its text to accessibility; label it explicitly (as Income, Loans).
+                modifier = Modifier.padding(bottom = bottom).semantics { contentDescription = addLabel },
             )
         },
     ) { padding ->

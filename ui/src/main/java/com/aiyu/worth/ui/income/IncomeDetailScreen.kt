@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.income
 
+import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +103,7 @@ fun IncomeDetailScreen(
 ) {
     val source = ledger.sources.firstOrNull { it.id == incomeId }
     val money = LocalMoney.current
-    val today = remember { LocalDate.now() }
+    val today = LocalToday.current
     var cycleDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     var linking by rememberSaveable { mutableStateOf(false) }
     var receiving by rememberSaveable { mutableStateOf(false) }
@@ -139,14 +140,14 @@ fun IncomeDetailScreen(
         },
     ) { padding ->
         if (source == null) return@Scaffold
-        val cycle = remember(ledger, cycleDay) {
+        val cycle = remember(today, ledger, cycleDay) {
             incomeCycle(source, LocalDate.ofEpochDay(cycleDay), today, ledger.entries, ledger.loans, ledger.payments, ledger.expenses)
         }
-        val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
-        val linkedStatuses = remember(ledger, incomeId) {
+        val categories = remember(today, ledger) { ledger.categories.associateBy { it.id } }
+        val linkedStatuses = remember(today, ledger, incomeId) {
             ledger.loans.filter { it.linkedIncomeId == incomeId && it.closedEpochDay == null }.map { loanStatus(it, ledger.payments, today) }
         }
-        val cycleExpenses = remember(ledger, cycle) {
+        val cycleExpenses = remember(today, ledger, cycle) {
             ledger.expenses.filter { it.incomeId == incomeId && it.spentEpochDay in cycle.start.toEpochDay()..cycle.end.toEpochDay() }
         }
         val c = MaterialTheme.colorScheme

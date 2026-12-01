@@ -177,7 +177,7 @@ Settings gear in the top bar (D20), month switcher, then cards on `surfaceContai
    pace, Budget.
 3. **Where it went**: donut with rounded, gapped slices and the total spent in the center; top five categories as
    rows with icon, %, amount and a thin bar.
-4. **Income vs spend**: six months of paired bars with dashed gridlines; the selected month is full strength,
+4. **Income vs spend**: six months of paired bars with dashed gridlines labelled with the scale (₹17K, ₹34K); figures under it for the selected month: income, spend + EMIs, kept / short; the selected month is full strength,
    earlier months softer, empty months a faint stub.
 5. **EMI load**: semicircle gauge with a tick at 50 % and a plain verdict.
 
@@ -212,7 +212,7 @@ animations off:
 2. Add a home loan ₹30,00,000 @ 8.5 % / 240 months linked to salary → EMI ₹26,035; add a no-cost EMI ₹30,000 / 6
    linked to salary → ₹5,000.
 3. Salary detail shows 2 linked EMIs and take-home ₹88,965.
-4. Add 10 expenses across 5 categories; the Expenses month hero and the Insights donut and waterfall update; left is correct.
+4. Add 10 expenses across 5 categories; the Expenses month hero and the Insights donut, month flow and burn-up update; left is correct.
 5. Mark an EMI paid from the upcoming EMI strip on Expenses; loan detail shows 1 of 240 paid.
 6. Switch months forward and back; future months show expected income.
 7. Link and unlink EMIs from both sides (§5a): income detail sheet, loan Paid from sheet, move between two incomes,

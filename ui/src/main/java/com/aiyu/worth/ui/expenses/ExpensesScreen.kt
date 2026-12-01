@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.expenses
 
+import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -127,14 +128,14 @@ fun ExpensesScreen(
     onOpenLoan: (Long) -> Unit,
     onAddLoan: () -> Unit,
 ) {
-    val today = remember { LocalDate.now() }
-    val summary = remember(ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
-    val upcoming = remember(ledger) { upcomingEmis(ledger.loans, ledger.payments, today) }
-    val days = remember(ledger, month) {
+    val today = LocalToday.current
+    val summary = remember(today, ledger, month) { monthSummary(month, today, ledger.sources, ledger.entries, ledger.loans, ledger.payments, ledger.expenses) }
+    val upcoming = remember(today, ledger) { upcomingEmis(ledger.loans, ledger.payments, today) }
+    val days = remember(today, ledger, month) {
         ledger.expenses.filter { it.month == month.value }.groupBy { it.spentEpochDay }.toSortedMap(compareByDescending { it })
     }
     // Spending control for the current month only (D24): today's fixed limit, month-end forecast, streak.
-    val control = remember(ledger, month, summary) {
+    val control = remember(today, ledger, month, summary) {
         if (month != MonthKey.of(today) || ledger.sources.isEmpty()) null else {
             val perDay = LongArray(today.dayOfMonth).also { a ->
                 ledger.expenses.filter { it.month == month.value && it.spentEpochDay <= today.toEpochDay() }
@@ -145,8 +146,8 @@ fun ExpensesScreen(
             Control(todayBudget(summary.left, perDay.last(), summary.daysLeft), spendForecast(perDay, len, budget), underLimitStreak(perDay, budget / len))
         }
     }
-    val categories = remember(ledger) { ledger.categories.associateBy { it.id } }
-    val incomes = remember(ledger) { ledger.sources.associateBy { it.id } }
+    val categories = remember(today, ledger) { ledger.categories.associateBy { it.id } }
+    val incomes = remember(today, ledger) { ledger.sources.associateBy { it.id } }
 
     var editing by remember { mutableStateOf<Expense?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
