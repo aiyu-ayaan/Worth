@@ -39,7 +39,6 @@
     <string name="money_spent">Spent</string>
     <string name="money_left">Left</string>
     <string name="money_safe_today">Safe to spend today</string>
-    <string name="money_safe_per_day">Safe to spend per day</string>
     <string name="money_left_this_month">%1$s left this month</string>
     <string name="money_over_by">Over by %1$s</string>
     <string name="money_over_hint">EMIs and spending are more than your income this month.</string>
@@ -294,6 +293,8 @@
 
     <!-- Spending control (D24) -->
     <string name="expense_left_today">Left for today</string>
+    <string name="income_cycle_left_today">Left for today from this salary</string>
+    <string name="income_cycle_over_today">Over today\'s limit for this salary</string>
     <string name="expense_over_today_title">Over today\'s limit</string>
     <string name="expense_today_limit">of %1$s today · %2$s spent</string>
     <string name="expense_over_today">Tomorrow\'s limit drops to %1$s to make up for it.</string>

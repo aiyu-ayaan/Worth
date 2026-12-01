@@ -1,5 +1,6 @@
 package com.aiyu.worth.ui.income
 
+import com.aiyu.worth.core.money.todayBudget
 import com.aiyu.worth.ui.components.LocalToday
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -166,9 +167,20 @@ fun IncomeDetailScreen(
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainerHigh), shape = MaterialTheme.shapes.extraLargeIncreased, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(Dimens.xl), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                        val safe = cycle.safeToSpendPerDay
-                        Text(stringResource(if (safe != null) R.string.money_safe_per_day else R.string.money_left), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
-                        MoneyText(safe ?: cycle.left, style = MaterialTheme.typography.displayMediumEmphasized, color = if (cycle.left < 0) c.error else c.primary)
+                        if (cycle.isCurrent && cycle.daysLeft > 0) {
+                            // Fixed daily limit for this salary's pay cycle (D24); differs from the calendar-month hero on Expenses.
+                            val spentToday = remember(today, ledger) {
+                                ledger.expenses.filter { it.incomeId == cycle.source.id && it.spentEpochDay == today.toEpochDay() }.sumOf { it.amountMinor }
+                            }
+                            val t = todayBudget(cycle.left, spentToday, cycle.daysLeft)
+                            Text(stringResource(if (t.isOver) R.string.income_cycle_over_today else R.string.income_cycle_left_today), style = MaterialTheme.typography.titleSmall, color = if (t.isOver) c.error else c.onSurfaceVariant)
+                            MoneyText(if (t.isOver) -t.leftToday else t.leftToday, style = MaterialTheme.typography.displayMediumEmphasized, color = if (t.isOver) c.error else c.primary)
+                            Text(stringResource(R.string.expense_today_limit, money.whole(t.allowance), money.whole(t.spentToday)), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                            if (t.isOver && t.tomorrowAllowance != null && cycle.left >= 0) Text(stringResource(R.string.expense_over_today, money.whole(t.tomorrowAllowance!!)), style = MaterialTheme.typography.bodyMedium, color = c.error)
+                        } else {
+                            Text(stringResource(R.string.money_left), style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                            MoneyText(cycle.left, style = MaterialTheme.typography.displayMediumEmphasized, color = if (cycle.left < 0) c.error else c.primary)
+                        }
                         if (cycle.left < 0) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Warning, null, tint = c.error)

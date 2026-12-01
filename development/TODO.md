@@ -95,7 +95,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [x] Insights burn-up chart with projection, budget line, run-out marker
 - [x] Income tab hero shows the same daily limit as Expenses
 - [x] "Today" refreshes when the app resumes on a new day
-- [ ] Same daily limit on Income detail (pay-cycle based)
+- [x] Same daily limit on Income detail (pay-cycle based)
 - [ ] Daily reminder notification at a chosen hour
 - [ ] "Can I afford ₹x?" check before buying
 
