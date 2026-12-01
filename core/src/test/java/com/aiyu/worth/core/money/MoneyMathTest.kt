@@ -1,5 +1,6 @@
 package com.aiyu.worth.core.money
 
+import com.aiyu.worth.core.db.Subscription
 import com.aiyu.worth.core.db.Expense
 import com.aiyu.worth.core.db.IncomeEntry
 import com.aiyu.worth.core.db.IncomeSource
@@ -240,5 +241,46 @@ class MoneyMathTest {
         assertEquals(4, EmiCalculator.tenureFor(1_000_00L, 0, 300_00L))
         assertNull(EmiCalculator.tenureFor(10_00_000_00L, 1200, 10_000_00L)) // exactly the first month's interest
         assertNull(EmiCalculator.tenureFor(10_00_000_00L, 0, 1_000_00L)) // 1000 months
+    }
+
+    @Test fun subscriptionChargesClampToShortMonthsAndStopWhenCancelled() {
+        val s = Subscription(id = 1, name = "Plan", amountMinor = 500_00, everyMonths = 1, startEpochDay = LocalDate.of(2026, 1, 31).toEpochDay(), toneKey = "BLUE")
+        assertEquals(
+            listOf(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 31)),
+            s.chargesBetween(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 3, 31)),
+        )
+        assertEquals(emptyList<LocalDate>(), s.chargesBetween(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 31)))
+        val cancelled = s.copy(cancelledEpochDay = LocalDate.of(2026, 2, 28).toEpochDay())
+        assertEquals(500_00L, subscriptionsDue(listOf(cancelled), LocalDate.of(2026, 2, 1), LocalDate.of(2026, 3, 31)))
+        assertNull(cancelled.nextCharge(LocalDate.of(2026, 2, 1)))
+        val yearly = s.copy(everyMonths = 12, amountMinor = 1_200_00)
+        assertEquals(LocalDate.of(2027, 1, 31), yearly.nextCharge(LocalDate.of(2026, 2, 1)))
+        assertEquals(100_00L, yearly.monthlyCost)
+    }
+
+    @Test fun subscriptionsReduceMonthCycleAndTakeHome() {
+        val salary = IncomeSource(id = 1, name = "Salary", type = IncomeType.SALARY, amountMinor = 10_000_00, recurrence = Recurrence.MONTHLY, payDay = 1,
+            startEpochDay = LocalDate.of(2026, 1, 1).toEpochDay(), toneKey = "GREEN")
+        val day = LocalDate.of(2026, 6, 10)
+        val linked = Subscription(id = 1, name = "A", amountMinor = 300_00, everyMonths = 1, startEpochDay = LocalDate.of(2026, 1, 5).toEpochDay(), linkedIncomeId = 1, toneKey = "BLUE")
+        val unlinked = linked.copy(id = 2, amountMinor = 200_00, linkedIncomeId = null)
+        val subs = listOf(linked, unlinked)
+        val month = monthSummary(MonthKey.of(day), day, listOf(salary), emptyList(), emptyList(), emptyList(), emptyList(), subscriptions = subs)
+        assertEquals(500_00L, month.subscriptions)
+        assertEquals(9_500_00L, month.left)
+        val cycle = incomeCycle(salary, day, day, emptyList(), emptyList(), emptyList(), emptyList(), subscriptions = subs)
+        assertEquals(9_700_00L, cycle.left)
+        assertEquals(9_700_00L, takeHome(salary, emptyList(), subs))
+    }
+
+    @Test fun onlyCountedLoansReduceNetWorth() {
+        val today = LocalDate.of(2026, 6, 10)
+        val follows = Loan(id = 1, name = "L", type = LoanType.HOME, principalMinor = 1_000_00, annualRateBps = 0, tenureMonths = 10,
+            firstEmiEpochDay = LocalDate.of(2027, 1, 5).toEpochDay(), emiDay = 5, emiMinor = 100_00, toneKey = "BLUE")
+        val loans = listOf(follows, follows.copy(id = 2, inVault = true), follows.copy(id = 3, inVault = false))
+        assertEquals(2_000_00L, netWorth(emptyList(), loans, emptyList(), today).debt)
+        val off = netWorth(emptyList(), loans, emptyList(), today, loansByDefault = false)
+        assertEquals(1_000_00L, off.debt)
+        assertEquals(2, off.excluded)
     }
 }

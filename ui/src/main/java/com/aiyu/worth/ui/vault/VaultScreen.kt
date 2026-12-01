@@ -204,8 +204,8 @@ fun VaultScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onOpen
             onDelete = { item ->
                 adding = false; editing = null
                 scope.launch {
-                    val log = vm.repo.deleteVaultItem(item)
-                    if (snackbar.showSnackbar(deletedLabel, undoLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.repo.restoreVaultItem(item, log)
+                    val gone = vm.repo.deleteVaultItem(item)
+                    if (snackbar.showSnackbar(deletedLabel, undoLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.repo.restoreVaultItem(gone)
                 }
             },
             onDismiss = { adding = false; editing = null },

@@ -61,6 +61,15 @@ interface LoanDao {
 }
 
 @Dao
+interface SubscriptionDao {
+    @Query("SELECT * FROM subscription ORDER BY cancelledEpochDay IS NOT NULL, createdAt")
+    fun observeAll(): Flow<List<Subscription>>
+
+    @Upsert suspend fun upsert(subscription: Subscription): Long
+    @Delete suspend fun delete(subscription: Subscription)
+}
+
+@Dao
 interface ExpenseDao {
     @Query("SELECT * FROM expense ORDER BY spentEpochDay DESC, createdAt DESC")
     fun observeAll(): Flow<List<Expense>>
@@ -108,11 +117,31 @@ interface VaultDao {
         return id
     }
 
-    /** Undo of a delete: the item and its value log come back under a new id (CASCADE removed the log). */
+    /** Undo of a delete: the item, its value log and its links come back under a new id (CASCADE removed the log). */
     @Transaction
-    suspend fun restore(item: VaultItem, values: List<VaultValue>) {
+    suspend fun restore(item: VaultItem, values: List<VaultValue>, loanIds: List<Long>, subscriptionIds: List<Long>) {
         val id = upsert(item.copy(id = 0))
         insertValues(values.map { it.copy(id = 0, itemId = id) })
+        linkLoans(id, loanIds)
+        linkSubscriptions(id, subscriptionIds)
+    }
+
+    // Links to loans and subscriptions (D31)
+    @Query("SELECT id FROM loan WHERE vaultItemId = :itemId") suspend fun loanIdsOf(itemId: Long): List<Long>
+    @Query("SELECT id FROM subscription WHERE vaultItemId = :itemId") suspend fun subscriptionIdsOf(itemId: Long): List<Long>
+    @Query("UPDATE loan SET inVault = :inVault, vaultItemId = :itemId WHERE id = :loanId") suspend fun setLoanLink(loanId: Long, inVault: Boolean, itemId: Long?)
+    @Query("UPDATE loan SET inVault = 1, vaultItemId = :itemId WHERE id IN (:ids)") suspend fun linkLoans(itemId: Long, ids: List<Long>)
+    @Query("UPDATE loan SET inVault = 0, vaultItemId = NULL WHERE vaultItemId = :itemId AND id NOT IN (:keep)") suspend fun unlinkLoans(itemId: Long, keep: List<Long>)
+    @Query("UPDATE subscription SET vaultItemId = :itemId WHERE id IN (:ids)") suspend fun linkSubscriptions(itemId: Long, ids: List<Long>)
+    @Query("UPDATE subscription SET vaultItemId = NULL WHERE vaultItemId = :itemId AND id NOT IN (:keep)") suspend fun unlinkSubscriptions(itemId: Long, keep: List<Long>)
+
+    /** Link exactly these to the item (moving them from other items) and unlink the rest, atomically. */
+    @Transaction
+    suspend fun replaceLinks(itemId: Long, loanIds: List<Long>, subscriptionIds: List<Long>) {
+        unlinkLoans(itemId, loanIds)
+        linkLoans(itemId, loanIds)
+        unlinkSubscriptions(itemId, subscriptionIds)
+        linkSubscriptions(itemId, subscriptionIds)
     }
 }
 

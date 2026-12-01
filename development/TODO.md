@@ -146,6 +146,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 
 ## Post-MVP
 - [ ] Loan prepayment / rate change
-- [ ] Recurring bills and subscriptions
+- [x] Recurring subscriptions (D32)
+- [ ] Recurring bills with variable amounts
 - [ ] Widget, shortcuts, QS tile
 - [ ] Translations

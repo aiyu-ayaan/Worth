@@ -10,6 +10,8 @@ import com.aiyu.worth.core.db.IncomeEntry
 import com.aiyu.worth.core.db.IncomeSource
 import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.LoanDao
+import com.aiyu.worth.core.db.Subscription
+import com.aiyu.worth.core.db.SubscriptionDao
 import com.aiyu.worth.core.db.IncomeOverride
 import com.aiyu.worth.core.db.IncomeOverrideDao
 import com.aiyu.worth.core.db.VaultDao
@@ -34,7 +36,11 @@ data class Ledger(
     val vault: List<VaultItem> = emptyList(),
     val vaultValues: List<VaultValue> = emptyList(),
     val incomeOverrides: List<IncomeOverride> = emptyList(),
+    val subscriptions: List<Subscription> = emptyList(),
 )
+
+/** What a vault delete removed, so an undo can bring it all back. */
+data class DeletedVaultItem(val item: VaultItem, val values: List<VaultValue>, val loanIds: List<Long>, val subscriptionIds: List<Long>)
 
 /**
  * Single repository over the three DAOs. shortcut: the whole ledger is loaded into memory and recomputed on change,
@@ -47,10 +53,11 @@ class WorthRepository @Inject constructor(
     private val expenses: ExpenseDao,
     private val vaultDao: VaultDao,
     private val overrides: IncomeOverrideDao,
+    private val subscriptions: SubscriptionDao,
 ) {
     val ledger: Flow<Ledger> = combine(
-        combine(income.observeSources(), income.observeEntries(), loans.observeLoans(), loans.observePayments()) { s, e, l, p ->
-            Ledger(sources = s, entries = e, loans = l, payments = p)
+        combine(income.observeSources(), income.observeEntries(), loans.observeLoans(), loans.observePayments(), subscriptions.observeAll()) { s, e, l, p, sub ->
+            Ledger(sources = s, entries = e, loans = l, payments = p, subscriptions = sub)
         },
         expenses.observeAll(),
         expenses.observeCategories(),
@@ -80,6 +87,12 @@ class WorthRepository @Inject constructor(
         loans.insertPayment(EmiPayment(loanId = loan.id, installmentNo = number, paidEpochDay = day.toEpochDay(), amountMinor = amount))
     suspend fun markUnpaid(loan: Loan, number: Int) = loans.deletePayment(loan.id, number)
 
+    // Subscriptions
+    suspend fun saveSubscription(subscription: Subscription) { subscriptions.upsert(subscription) }
+    suspend fun deleteSubscription(subscription: Subscription) = subscriptions.delete(subscription)
+    /** Undo of a delete, under a new id for the same reason as [restoreExpense]. */
+    suspend fun restoreSubscription(subscription: Subscription) = saveSubscription(subscription.copy(id = 0))
+
     // Expenses
     suspend fun saveExpense(expense: Expense): Long = expenses.upsert(expense)
     suspend fun deleteExpense(expense: Expense) = expenses.delete(expense)
@@ -91,10 +104,19 @@ class WorthRepository @Inject constructor(
 
     // Vault
     suspend fun saveVaultItem(item: VaultItem, today: LocalDate = LocalDate.now()) = vaultDao.save(item.copy(updatedAt = System.currentTimeMillis()), today.toEpochDay())
-    /** Deletes and returns the value log so an undo can bring it back. */
-    suspend fun deleteVaultItem(item: VaultItem): List<VaultValue> = vaultDao.valuesOf(item.id).also { vaultDao.delete(item) }
-    /** Undo of a delete, under a new id for the same reason as [restoreExpense], with its value log. */
-    suspend fun restoreVaultItem(item: VaultItem, values: List<VaultValue>) = vaultDao.restore(item, values)
+    /** Deletes and returns what went with it so an undo can bring it back. */
+    suspend fun deleteVaultItem(item: VaultItem): DeletedVaultItem {
+        val deleted = DeletedVaultItem(item, vaultDao.valuesOf(item.id), vaultDao.loanIdsOf(item.id), vaultDao.subscriptionIdsOf(item.id))
+        vaultDao.delete(item)
+        return deleted
+    }
+    /** Undo of a delete, under a new id for the same reason as [restoreExpense]. */
+    suspend fun restoreVaultItem(deleted: DeletedVaultItem) = vaultDao.restore(deleted.item, deleted.values, deleted.loanIds, deleted.subscriptionIds)
+
+    // Vault links (D31)
+    /** Count the loan against net worth (on its holding, if any) or leave it out, which also unties it. */
+    suspend fun setLoanInVault(loanId: Long, inVault: Boolean, itemId: Long? = null) = vaultDao.setLoanLink(loanId, inVault, itemId.takeIf { inVault })
+    suspend fun replaceVaultLinks(itemId: Long, loanIds: List<Long>, subscriptionIds: List<Long>) = vaultDao.replaceLinks(itemId, loanIds, subscriptionIds)
 
     // Variable income
     suspend fun setIncomeOverride(sourceId: Long, month: Int, amount: Long?) =

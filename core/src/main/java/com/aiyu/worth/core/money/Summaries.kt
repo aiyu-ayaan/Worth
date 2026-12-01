@@ -6,6 +6,7 @@ import com.aiyu.worth.core.db.IncomeEntry
 import com.aiyu.worth.core.db.IncomeSource
 import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.Recurrence
+import com.aiyu.worth.core.db.Subscription
 import com.aiyu.worth.core.db.Compounding
 import com.aiyu.worth.core.db.IncomeOverride
 import com.aiyu.worth.core.db.VaultItem
@@ -94,6 +95,32 @@ fun emisDueBetween(loans: List<Loan>, payments: List<EmiPayment>, from: LocalDat
             .map { DueEmi(loan, it, loan.stateOf(it, paid, today)) }
     }.sortedBy { it.installment.dueDate }
 
+/**
+ * Dates a subscription charges inside [from]..[to]: the start date, then every [Subscription.everyMonths] months
+ * (each counted from the start, so the 31st survives short months), nothing after it was cancelled (03 §4f).
+ */
+fun Subscription.chargesBetween(from: LocalDate, to: LocalDate): List<LocalDate> {
+    val start = LocalDate.ofEpochDay(startEpochDay)
+    val last = cancelledEpochDay?.let { minOf(to, LocalDate.ofEpochDay(it)) } ?: to
+    val step = everyMonths.coerceAtLeast(1).toLong()
+    return generateSequence(0L) { it + step }.map { start.plusMonths(it) }
+        .takeWhile { !it.isAfter(last) }.filter { !it.isBefore(from) }.toList()
+}
+
+/** The next charge on or after [today]; null once cancelled. */
+fun Subscription.nextCharge(today: LocalDate): LocalDate? {
+    if (cancelledEpochDay != null) return null
+    val start = LocalDate.ofEpochDay(startEpochDay)
+    val step = everyMonths.coerceAtLeast(1).toLong()
+    return generateSequence(0L) { it + step }.map { start.plusMonths(it) }.first { !it.isBefore(today) }
+}
+
+/** What it costs per month on average. */
+val Subscription.monthlyCost: Long get() = amountMinor / everyMonths.coerceAtLeast(1)
+
+fun subscriptionsDue(subscriptions: List<Subscription>, from: LocalDate, to: LocalDate): Long =
+    subscriptions.sumOf { it.amountMinor * it.chargesBetween(from, to).size }
+
 data class MonthSummary(
     val month: MonthKey,
     val incomeReceived: Long,
@@ -104,14 +131,18 @@ data class MonthSummary(
     val spent: Long,
     val byCategory: List<Pair<Long, Long>>,
     val daysLeft: Int,
+    /** Subscription charges falling in the month. */
+    val subscriptions: Long = 0,
 ) {
     val income: Long get() = if (incomeIsExpected) incomeExpected else incomeReceived
     val emiDue: Long get() = emis.sumOf { it.installment.amount }
     val emiPaid: Long get() = emis.filter { it.state == EmiState.PAID }.sumOf { it.installment.amount }
-    val left: Long get() = income - emiDue - spent
+    /** Money spoken for before any spending: EMIs and subscriptions. */
+    val committed: Long get() = emiDue + subscriptions
+    val left: Long get() = income - committed - spent
     /** Null for past months (nothing left to plan). */
     val safeToSpendPerDay: Long? get() = if (daysLeft > 0) left.coerceAtLeast(0) / daysLeft else null
-    val usedFraction: Float get() = if (income > 0) ((emiDue + spent).toFloat() / income).coerceAtLeast(0f) else 0f
+    val usedFraction: Float get() = if (income > 0) ((committed + spent).toFloat() / income).coerceAtLeast(0f) else 0f
 }
 
 /** Extra pay due in [month] (yyyymm): every [IncomeSource.extraEveryMonths] months from the start month (03 §4d). */
@@ -145,6 +176,7 @@ fun monthSummary(
     payments: List<EmiPayment>,
     expenses: List<Expense>,
     overrides: List<IncomeOverride> = emptyList(),
+    subscriptions: List<Subscription> = emptyList(),
 ): MonthSummary {
     val inMonth = expenses.filter { it.month == month.value }
     val received = entries.filter { it.month == month.value }
@@ -162,6 +194,7 @@ fun monthSummary(
         spent = inMonth.sumOf { it.amountMinor },
         byCategory = inMonth.groupBy { it.categoryId }.map { (k, v) -> k to v.sumOf { it.amountMinor } }.sortedByDescending { it.second },
         daysLeft = daysLeft,
+        subscriptions = subscriptionsDue(subscriptions, month.firstDay, month.lastDay),
     )
 }
 
@@ -189,14 +222,17 @@ data class IncomeCycle(
     val expected: Long = source.amountMinor,
     /** The hand-set amount is in use for this cycle. */
     val isOverridden: Boolean = false,
+    /** Subscription charges this income pays in the cycle. */
+    val subscriptions: Long = 0,
 ) {
     /** Extra pay included in [expected] this cycle (0 when overridden or none due). */
     val extra: Long get() = if (isOverridden) 0 else (expected - source.amountMinor).coerceAtLeast(0)
     val base: Long get() = credited ?: expected
     val emiTotal: Long get() = emis.sumOf { it.installment.amount }
-    val left: Long get() = base - emiTotal - spent
+    val committed: Long get() = emiTotal + subscriptions
+    val left: Long get() = base - committed - spent
     val safeToSpendPerDay: Long? get() = if (daysLeft > 0) left.coerceAtLeast(0) / daysLeft else null
-    val usedFraction: Float get() = if (base > 0) (emiTotal + spent).toFloat() / base else 0f
+    val usedFraction: Float get() = if (base > 0) (committed + spent).toFloat() / base else 0f
     /** Spending runs ahead of the calendar by more than 15 points. */
     val paceWarning: Boolean get() = isCurrent && usedFraction - timeFraction > 0.15f
 }
@@ -210,6 +246,7 @@ fun incomeCycle(
     payments: List<EmiPayment>,
     expenses: List<Expense>,
     overrides: List<IncomeOverride> = emptyList(),
+    subscriptions: List<Subscription> = emptyList(),
 ): IncomeCycle {
     val range = payCycle(source.payDay, anyDayInCycle)
     val from = range.start
@@ -237,24 +274,32 @@ fun incomeCycle(
         // A cycle belongs to the month its payday falls in.
         expected = source.expectedIn(MonthKey.of(from).value, overrides),
         isOverridden = overrides.any { it.sourceId == source.id && it.month == MonthKey.of(from).value },
+        subscriptions = subscriptionsDue(subscriptions.filter { it.linkedIncomeId == source.id }, from, to),
     )
 }
 
-/** Salary minus the EMIs of its active linked loans (03-DATA-MODEL.md §4). */
-fun takeHome(source: IncomeSource, loans: List<Loan>): Long =
-    source.amountMinor - loans.filter { it.linkedIncomeId == source.id && it.closedEpochDay == null }.sumOf { it.emiMinor }
+/** Salary minus the EMIs of its active linked loans and the monthly cost of its subscriptions (03-DATA-MODEL.md §4). */
+fun takeHome(source: IncomeSource, loans: List<Loan>, subscriptions: List<Subscription> = emptyList()): Long =
+    source.amountMinor - loans.filter { it.linkedIncomeId == source.id && it.closedEpochDay == null }.sumOf { it.emiMinor } -
+        subscriptions.filter { it.linkedIncomeId == source.id && it.cancelledEpochDay == null }.sumOf { it.monthlyCost }
 
-/** What the user owns ([assets], the vault) against what they still owe ([debt], outstanding on open loans). */
-data class NetWorth(val assets: Long, val debt: Long) {
+/** Whether a loan is subtracted from net worth: the user's choice for it, else the setting [byDefault]. */
+fun Loan.countsInVault(byDefault: Boolean): Boolean = inVault ?: byDefault
+
+/**
+ * What the user owns ([assets], the vault) against what they still owe ([debt], outstanding on the open loans that
+ * count). [excluded] = open loans left out.
+ */
+data class NetWorth(val assets: Long, val debt: Long, val excluded: Int = 0) {
     val net: Long get() = assets - debt
 }
 
-/** Vault total minus the outstanding principal of every loan that is not closed (03-DATA-MODEL.md §4b). */
-fun netWorth(vault: List<VaultItem>, loans: List<Loan>, payments: List<EmiPayment>, today: LocalDate): NetWorth =
-    NetWorth(
-        assets = vault.sumOf { vaultValueOn(it, today) },
-        debt = loans.map { loanStatus(it, payments, today) }.filterNot { it.isClosed }.sumOf { it.outstanding },
-    )
+/** Vault total minus the outstanding principal of every open loan counted in the vault (03-DATA-MODEL.md §4b). */
+fun netWorth(vault: List<VaultItem>, loans: List<Loan>, payments: List<EmiPayment>, today: LocalDate, loansByDefault: Boolean = true): NetWorth {
+    val (counted, excluded) = loans.map { loanStatus(it, payments, today) }.filterNot { it.isClosed }
+        .partition { it.loan.countsInVault(loansByDefault) }
+    return NetWorth(vault.sumOf { vaultValueOn(it, today) }, counted.sumOf { it.outstanding }, excluded.size)
+}
 
 /**
  * Today's spending limit for someone who struggles to stop (03-DATA-MODEL.md §4c). The [allowance] is fixed for the

@@ -27,6 +27,9 @@ erDiagram
     CATEGORY ||--o| BUDGET : "limited by"
     VAULT_ITEM ||--o{ VAULT_VALUE : "value log"
     INCOME_SOURCE ||--o{ INCOME_OVERRIDE : "amount for one month"
+    INCOME_SOURCE |o--o{ SUBSCRIPTION : "pays"
+    VAULT_ITEM |o--o{ LOAN : "tied to (vaultItemId)"
+    VAULT_ITEM |o--o{ SUBSCRIPTION : "listed on (vaultItemId)"
 ```
 
 | Table | Columns | Notes |
@@ -34,7 +37,8 @@ erDiagram
 | `income_source` | `id`, `name`, `type` (SALARY, FREELANCE, RENTAL, INTEREST, OTHER), `amountMinor`, `recurrence` (MONTHLY, ONE_TIME), `payDay` (1–31), `startEpochDay`, `endEpochDay?`, `toneKey`, `archived`, `createdAt`, `extraMinor` (0), `extraEveryMonths` (0 = none), `extraStartMonth?` (yyyymm) | Expected income. Extra columns (v3) model regular variable pay, e.g. ₹6,000 every 3 months. |
 | `income_override` | PK (`sourceId` → income_source CASCADE, `month` yyyymm), `amountMinor` | Hand-set expected amount for one month (v3); wins over amount + extra. |
 | `income_entry` | `id`, `sourceId?` → income_source (SET NULL), `amountMinor`, `receivedEpochDay`, `month` (yyyymm), `note` | Actual money received. One-off income has `sourceId = null` or a ONE_TIME source. |
-| `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `paidBefore` (installments paid before tracking; Add loan defaults it to the dues already past), `autoDebit` (default true: an installment counts as paid on its due date), `closedEpochDay?`, `toneKey`, `createdAt` | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. |
+| `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `paidBefore` (installments paid before tracking; Add loan defaults it to the dues already past), `autoDebit` (default true: an installment counts as paid on its due date), `closedEpochDay?`, `toneKey`, `createdAt`; v4: `inVault?`, `vaultItemId?` → vault_item (**SET NULL**) | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. `inVault` null = follow the `loansInVault` setting (D31). |
+| `subscription` | `id`, `name`, `amountMinor`, `everyMonths` (1, 3, 6, 12), `startEpochDay` (first charge), `linkedIncomeId?` → income_source (SET NULL), `vaultItemId?` → vault_item (SET NULL), `cancelledEpochDay?`, `toneKey`, `createdAt` | Recurring charges (D32), added in v4. Charges are computed, never stored. |
 | `emi_payment` | `id`, `loanId` → loan (**CASCADE**), `installmentNo` (1..n), `paidEpochDay`, `amountMinor`, unique(`loanId`, `installmentNo`) | Only paid installments are stored. The schedule itself is computed, never stored. |
 | `category` | `id`, `name`, `iconKey`, `toneKey`, `sortOrder`, `archived`, `isDefault` | Seeded on first launch from string resources passed in by `:ui`. |
 | `expense` | `id`, `amountMinor`, `categoryId` → category (**RESTRICT**; archive instead of delete), `spentEpochDay`, `month` (yyyymm), `method` (CASH, UPI, CARD, BANK, OTHER), `incomeId?` → income_source (**SET NULL**), `note`, `createdAt` | Index on (`month`, `spentEpochDay`), `categoryId`, `incomeId`. `incomeId` = "paid from"; default is the last used income, else the first salary. |
@@ -45,6 +49,7 @@ erDiagram
 Delete rules:
 - Delete an income source: its loans and expenses keep existing and lose the link (`linkedIncomeId` / `incomeId = null`). Its entries keep
   existing with `sourceId = null`. The UI warns how many EMIs will be unlinked. **(test)**
+- Delete a vault item: its loans and subscriptions lose the link; undo restores the links with the item.
 - Delete a loan: its `emi_payment` rows are deleted (cascade). The UI confirms with an undo snackbar.
 - Categories with expenses cannot be deleted, only archived. Archived categories still show in history.
 
@@ -100,13 +105,14 @@ For a month `M`:
 | `emiDue` | Sum of EMIs of every active loan with an installment due in `M`. |
 | `emiPaid` | Sum of `emi_payment.amountMinor` whose installment is due in `M`. |
 | `spent` | Sum of `expense` in `M`. |
-| `left` | `income − emiDue − spent`. Can be negative; shown with a minus sign, error tone and a warning icon (never color alone). **(test)** |
+| `subscriptions` | Sum of subscription charges falling in `M` (§4f). `committed = emiDue + subscriptions`. |
+| `left` | `income − committed − spent`. Can be negative; shown with a minus sign, error tone and a warning icon (never color alone). **(test)** |
 | `byCategory` | Spent per category, sorted descending; donut groups everything after the top 4 into "Other". |
 | `upcoming` | Unpaid installments due from today through today + 7 days, overdue first. |
 
-Per-salary take-home: `salary.amountMinor − Σ emiMinor of active loans with linkedIncomeId = salary.id`. **(test)**
+Per-salary take-home: `salary.amountMinor − Σ emiMinor of active loans with linkedIncomeId = salary.id − Σ (amountMinor / everyMonths) of its running subscriptions`. **(test)**
 
-Month flow order (stacked bar and labelled rows): `income` → `−emiDue` → `−spent` → `left`.
+Month flow order (stacked bar and labelled rows): `income` → `−committed` → `−spent` → `left`.
 
 `safeToSpendPerDay` (Expenses hero) = `max(left, 0) / daysLeftInMonth` where `daysLeftInMonth` counts today; for a
 past month it is not shown. **(test)**
@@ -124,16 +130,18 @@ The current cycle is the one containing today. **(test)** e.g. payDay 31: 31 Jan
 | `emis` | Linked active loans with an installment due inside the cycle: name, amount, due date, state. |
 | `emiTotal` | Sum of those installments. |
 | `spent` | Sum of expenses with `incomeId = source.id` inside the cycle. |
-| `left` | `base − emiTotal − spent`. **(test)** |
+| `subscriptions` | Charges in the cycle of subscriptions this income pays. |
+| `left` | `base − emiTotal − subscriptions − spent`. **(test)** |
 | `safeToSpendPerDay` | `max(left, 0) / daysLeftInCycle` (counts today). **(test)** |
-| `usedFraction` / `timeFraction` | `(emiTotal + spent) / base` and `daysElapsed / cycleLength`; the pace warning shows when used − time > 0.15. **(test)** |
+| `usedFraction` / `timeFraction` | `(emiTotal + subscriptions + spent) / base` and `daysElapsed / cycleLength`; the pace warning shows when used − time > 0.15. **(test)** |
 
 ## 4b. Net worth (`NetWorth`)
 
 | Field | Rule |
 |-------|------|
 | `assets` | Sum of `vault_item.amountMinor`. |
-| `debt` | Sum of `LoanStatus.outstanding` over loans that are not closed. |
+| `debt` | Sum of `LoanStatus.outstanding` over loans that are not closed **and counted**: `loan.inVault ?: settings.loansInVault`. **(test)** |
+| `excluded` | Open loans left out, shown under the figure. |
 | `net` | `assets − debt` (may be negative). **(test)** |
 
 ## 4c. Spending control (`TodayBudget`, `SpendForecast`, streak) — D24
@@ -162,10 +170,19 @@ The current cycle is the one containing today. **(test)** e.g. payDay 31: 31 Jan
 | Invested | Lump sum + deposits made so far; interest earned = value − invested. **(test)** |
 | Net worth | Uses value on today for every item. |
 
+## 4f. Subscriptions (D32)
+
+| Rule | Definition |
+|------|------------|
+| Charge dates | `start + k × everyMonths` months for `k ≥ 0`, each counted from the start (day 31 clamps to short months without drifting); none after `cancelledEpochDay`. **(test)** |
+| Next charge | First charge date on or after today; none once cancelled. **(test)** |
+| Monthly cost | `amountMinor / everyMonths` (list total and take-home). |
+| Money left | Each charge reduces the month and the paying income's cycle by its full amount, so it must not also be logged as an expense. **(test)** |
+
 ## 5. Settings (DataStore)
 
 `onboarded: Boolean`, `currencyCode: String`, `displayName: String`, `themeMode: SYSTEM|LIGHT|DARK`,
-`dynamicColor: Boolean`, `budgetStartDay: Int (1)`. Nothing else goes into DataStore.
+`dynamicColor: Boolean`, `budgetStartDay: Int (1)`, `loansInVault: Boolean (true)`. Nothing else goes into DataStore.
 
 ## 6. Backup and export
 

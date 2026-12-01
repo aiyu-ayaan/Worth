@@ -224,8 +224,8 @@ fun VaultItemScreen(vm: AppViewModel, ledger: Ledger, id: Long, onBack: () -> Un
                 val undo = context.getString(R.string.common_undo)
                 // Activity-scoped, so the undo survives this screen leaving composition.
                 vm.viewModelScope.launch {
-                    val values = vm.repo.deleteVaultItem(del)
-                    if (snackbar.showSnackbar(deleted, undo, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.repo.restoreVaultItem(del, values)
+                    val gone = vm.repo.deleteVaultItem(del)
+                    if (snackbar.showSnackbar(deleted, undo, withDismissAction = true) == SnackbarResult.ActionPerformed) vm.repo.restoreVaultItem(gone)
                 }
             },
             onDismiss = { editing = false },
