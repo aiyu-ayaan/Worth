@@ -6,6 +6,7 @@ import com.aiyu.worth.core.db.IncomeEntry
 import com.aiyu.worth.core.db.IncomeSource
 import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.Recurrence
+import com.aiyu.worth.core.db.VaultItem
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -213,3 +214,15 @@ fun incomeCycle(
 /** Salary minus the EMIs of its active linked loans (03-DATA-MODEL.md §4). */
 fun takeHome(source: IncomeSource, loans: List<Loan>): Long =
     source.amountMinor - loans.filter { it.linkedIncomeId == source.id && it.closedEpochDay == null }.sumOf { it.emiMinor }
+
+/** What the user owns ([assets], the vault) against what they still owe ([debt], outstanding on open loans). */
+data class NetWorth(val assets: Long, val debt: Long) {
+    val net: Long get() = assets - debt
+}
+
+/** Vault total minus the outstanding principal of every loan that is not closed (03-DATA-MODEL.md §4b). */
+fun netWorth(vault: List<VaultItem>, loans: List<Loan>, payments: List<EmiPayment>, today: LocalDate): NetWorth =
+    NetWorth(
+        assets = vault.sumOf { it.amountMinor },
+        debt = loans.map { loanStatus(it, payments, today) }.filterNot { it.isClosed }.sumOf { it.outstanding },
+    )

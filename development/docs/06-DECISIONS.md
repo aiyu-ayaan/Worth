@@ -26,6 +26,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D20 | Settings only from a gear on the **Insights** top bar | Owner request; other tabs keep their top bars clean. |
 | D21 | Expenses link to an income (`expense.incomeId`, SET NULL); **Paid from is mandatory in the UI** (default: last used income, user can pick another or add one inline); income detail works per **pay cycle** (payday to payday), the global summary per calendar month | Lets each salary show credited → EMIs → spent → left; a pay cycle matches how a salaried person actually runs out of money. |
 | D22 | Headline metric is **Safe to spend per day** | Designed for a user who loses track of money: one honest number beats totals. |
+| D23 | **Vault** tab (5th pill tab, after Loans): savings, deposits, investments, retirement, gold, cash, property and other holdings at their current value; shows vault total and **net worth** = vault − outstanding on open loans. Value is edited in place, no history or goals yet. Schema v2 via Room `AutoMigration` (never destructive) | Owner asked for a place to list savings and other holdings; pulls "savings and investments" forward from post-MVP. Net worth makes loans and savings readable as one number. |
 
 ## Open (need the owner's sign-off; defaults applied until answered)
 

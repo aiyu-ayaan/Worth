@@ -8,6 +8,8 @@ import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.LoanType
 import com.aiyu.worth.core.db.PayMethod
 import com.aiyu.worth.core.db.Recurrence
+import com.aiyu.worth.core.db.VaultItem
+import com.aiyu.worth.core.db.VaultType
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
@@ -63,6 +65,21 @@ class MoneyMathTest {
     }
 
     private val salary = IncomeSource(id = 1, name = "Salary", type = IncomeType.SALARY, amountMinor = 1_20_000_00, recurrence = Recurrence.MONTHLY, payDay = 1, startEpochDay = LocalDate.of(2026, 1, 1).toEpochDay(), toneKey = "GREEN")
+    @Test fun netWorthIsVaultMinusOpenLoanOutstanding() {
+        val today = LocalDate.of(2026, 12, 10)
+        val vault = listOf(
+            VaultItem(name = "FD", type = VaultType.DEPOSIT, amountMinor = 50_000_00, toneKey = "TEAL"),
+            VaultItem(name = "Savings", type = VaultType.SAVINGS, amountMinor = 20_000_00, toneKey = "GREEN"),
+        )
+        val open = loan(1, 1_000_00, null)          // Nov 5 and Dec 5 auto-debited: 8 of 10 left
+        val closed = loan(2, 5_000_00, null).copy(closedEpochDay = today.toEpochDay())
+        val w = netWorth(vault, listOf(open, closed), emptyList(), today)
+        assertEquals(70_000_00L, w.assets)
+        assertEquals(8_000_00L, w.debt)
+        assertEquals(62_000_00L, w.net)
+        assertEquals(-8_000_00L, netWorth(emptyList(), listOf(open), emptyList(), today).net)
+    }
+
     private fun loan(id: Long, emi: Long, linked: Long?, auto: Boolean = true) = Loan(id = id, name = "L$id", type = LoanType.PERSONAL, principalMinor = emi * 10, annualRateBps = 0, tenureMonths = 10, firstEmiEpochDay = LocalDate.of(2026, 11, 5).toEpochDay(), emiDay = 5, emiMinor = emi, linkedIncomeId = linked, autoDebit = auto, toneKey = "INDIGO")
     private fun spend(amount: Long, day: LocalDate, income: Long? = 1) = Expense(amountMinor = amount, categoryId = 1, spentEpochDay = day.toEpochDay(), month = MonthKey.of(day).value, method = PayMethod.UPI, incomeId = income)
 

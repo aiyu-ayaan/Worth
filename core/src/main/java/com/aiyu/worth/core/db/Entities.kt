@@ -9,6 +9,8 @@ enum class IncomeType { SALARY, FREELANCE, RENTAL, INTEREST, OTHER }
 enum class Recurrence { MONTHLY, ONE_TIME }
 enum class LoanType { HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER }
 enum class PayMethod { UPI, CARD, CASH, BANK, OTHER }
+/** Persisted by name: never rename an entry. */
+enum class VaultType { SAVINGS, DEPOSIT, INVESTMENT, RETIREMENT, GOLD, CASH, PROPERTY, OTHER }
 
 /** Expected income. ONE_TIME sources use [startEpochDay] as their date. */
 @Entity(tableName = "income_source")
@@ -122,4 +124,17 @@ data class Expense(
 data class Budget(
     @PrimaryKey val categoryId: Long,
     val monthlyLimitMinor: Long,
+)
+
+/** Something the user owns, at its current value (D23). Value is edited in place; no history (shortcut, add a value log if trends are wanted). */
+@Entity(tableName = "vault_item")
+data class VaultItem(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val type: VaultType,
+    val amountMinor: Long,
+    val note: String = "",
+    val toneKey: String,
+    val updatedAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = System.currentTimeMillis(),
 )

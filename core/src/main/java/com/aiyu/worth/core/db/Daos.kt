@@ -82,3 +82,12 @@ interface ExpenseDao {
     @Query("DELETE FROM budget WHERE categoryId = :categoryId") suspend fun deleteBudget(categoryId: Long)
     @Update suspend fun updateCategory(category: Category)
 }
+
+@Dao
+interface VaultDao {
+    @Query("SELECT * FROM vault_item ORDER BY type, createdAt")
+    fun observeAll(): Flow<List<VaultItem>>
+
+    @Upsert suspend fun upsert(item: VaultItem): Long
+    @Delete suspend fun delete(item: VaultItem)
+}

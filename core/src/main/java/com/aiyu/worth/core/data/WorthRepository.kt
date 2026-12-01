@@ -10,6 +10,8 @@ import com.aiyu.worth.core.db.IncomeEntry
 import com.aiyu.worth.core.db.IncomeSource
 import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.LoanDao
+import com.aiyu.worth.core.db.VaultDao
+import com.aiyu.worth.core.db.VaultItem
 import com.aiyu.worth.core.money.MonthKey
 import java.time.LocalDate
 import javax.inject.Inject
@@ -26,6 +28,7 @@ data class Ledger(
     val expenses: List<Expense> = emptyList(),
     val categories: List<Category> = emptyList(),
     val budgets: List<Budget> = emptyList(),
+    val vault: List<VaultItem> = emptyList(),
 )
 
 /**
@@ -37,6 +40,7 @@ class WorthRepository @Inject constructor(
     private val income: IncomeDao,
     private val loans: LoanDao,
     private val expenses: ExpenseDao,
+    private val vaultDao: VaultDao,
 ) {
     val ledger: Flow<Ledger> = combine(
         combine(income.observeSources(), income.observeEntries(), loans.observeLoans(), loans.observePayments()) { s, e, l, p ->
@@ -45,7 +49,8 @@ class WorthRepository @Inject constructor(
         expenses.observeAll(),
         expenses.observeCategories(),
         expenses.observeBudgets(),
-    ) { base, ex, cats, budgets -> base.copy(expenses = ex, categories = cats, budgets = budgets) }
+        vaultDao.observeAll(),
+    ) { base, ex, cats, budgets, vault -> base.copy(expenses = ex, categories = cats, budgets = budgets, vault = vault) }
 
     suspend fun seedCategoriesIfEmpty(defaults: List<Category>) {
         if (expenses.categoryCount() == 0) expenses.insertCategories(defaults)
@@ -75,4 +80,10 @@ class WorthRepository @Inject constructor(
     suspend fun saveCategory(category: Category) = expenses.upsertCategory(category)
     suspend fun setBudget(categoryId: Long, limit: Long?) =
         if (limit == null || limit <= 0) expenses.deleteBudget(categoryId) else expenses.upsertBudget(Budget(categoryId, limit))
+
+    // Vault
+    suspend fun saveVaultItem(item: VaultItem) = vaultDao.upsert(item.copy(updatedAt = System.currentTimeMillis()))
+    suspend fun deleteVaultItem(item: VaultItem) = vaultDao.delete(item)
+    /** Undo of a delete, under a new id for the same reason as [restoreExpense]. */
+    suspend fun restoreVaultItem(item: VaultItem) = vaultDao.upsert(item.copy(id = 0))
 }

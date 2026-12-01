@@ -25,6 +25,7 @@ erDiagram
     INCOME_SOURCE |o--o{ EXPENSE : "pays (incomeId)"
     CATEGORY ||--o{ EXPENSE : "groups"
     CATEGORY ||--o| BUDGET : "limited by"
+    VAULT_ITEM
 ```
 
 | Table | Columns | Notes |
@@ -36,6 +37,7 @@ erDiagram
 | `category` | `id`, `name`, `iconKey`, `toneKey`, `sortOrder`, `archived`, `isDefault` | Seeded on first launch from string resources passed in by `:ui`. |
 | `expense` | `id`, `amountMinor`, `categoryId` → category (**RESTRICT**; archive instead of delete), `spentEpochDay`, `month` (yyyymm), `method` (CASH, UPI, CARD, BANK, OTHER), `incomeId?` → income_source (**SET NULL**), `note`, `createdAt` | Index on (`month`, `spentEpochDay`), `categoryId`, `incomeId`. `incomeId` = "paid from"; default is the last used income, else the first salary. |
 | `budget` | `categoryId` (PK) → category (CASCADE), `monthlyLimitMinor` | Same limit every month (MVP). |
+| `vault_item` | `id`, `name`, `type` (SAVINGS, DEPOSIT, INVESTMENT, RETIREMENT, GOLD, CASH, PROPERTY, OTHER), `amountMinor` (current value), `note`, `toneKey`, `updatedAt`, `createdAt` | Things the user owns (D23). No relations; the value is edited in place, no history. Added in schema v2 by Room auto-migration. |
 
 Delete rules:
 - Delete an income source: its loans and expenses keep existing and lose the link (`linkedIncomeId` / `incomeId = null`). Its entries keep
@@ -113,6 +115,14 @@ The current cycle is the one containing today. **(test)** e.g. payDay 31: 31 Jan
 | `left` | `base − emiTotal − spent`. **(test)** |
 | `safeToSpendPerDay` | `max(left, 0) / daysLeftInCycle` (counts today). **(test)** |
 | `usedFraction` / `timeFraction` | `(emiTotal + spent) / base` and `daysElapsed / cycleLength`; the pace warning shows when used − time > 0.15. **(test)** |
+
+## 4b. Net worth (`NetWorth`)
+
+| Field | Rule |
+|-------|------|
+| `assets` | Sum of `vault_item.amountMinor`. |
+| `debt` | Sum of `LoanStatus.outstanding` over loans that are not closed. |
+| `net` | `assets − debt` (may be negative). **(test)** |
 
 ## 5. Settings (DataStore)
 
