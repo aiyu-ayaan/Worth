@@ -11,6 +11,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -242,23 +247,30 @@ private fun MonthHero(s: com.aiyu.worth.core.money.MonthSummary) {
             }
             LinearWavyProgressIndicator(progress = { s.usedFraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.xs))
             Text(stringResource(R.string.money_month_used, (s.usedFraction * 100).toInt()), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth().padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                val income = MoneyTones.income
-                val spend = MoneyTones.spend
-                val emi = MoneyTones.emi
-                Tile(stringResource(R.string.money_income) + if (s.incomeIsExpected) " (" + stringResource(R.string.common_expected) + ")" else "", "+" + money.whole(s.income), income.container, income.onContainer, Modifier.weight(1f))
-                Tile(stringResource(R.string.money_emis), money.negative(s.emiDue), emi.container, emi.onContainer, Modifier.weight(1f))
-                Tile(stringResource(R.string.money_spent), money.negative(s.spent), spend.container, spend.onContainer, Modifier.weight(1f))
+            // Equal-height tiles; meaning from icon + sign + label, the tone only accents (hard rule 3).
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                Tile(Icons.Rounded.Payments, MoneyTones.income, stringResource(R.string.money_income), "+" + money.whole(s.income),
+                    if (s.incomeIsExpected) stringResource(R.string.common_expected) else null, Modifier.weight(1f))
+                Tile(Icons.Rounded.AccountBalance, MoneyTones.emi, stringResource(R.string.money_emis), money.negative(s.emiDue), null, Modifier.weight(1f))
+                Tile(ReceiptIcon, MoneyTones.spend, stringResource(R.string.money_spent), money.negative(s.spent), null, Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun Tile(label: String, value: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, modifier: Modifier) {
-    Column(modifier.clip(MaterialTheme.shapes.large).background(bg).padding(Dimens.md)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 2)
-        Text(value, style = MaterialTheme.typography.titleSmall.tabular(), color = fg, maxLines = 1)
+private fun Tile(icon: androidx.compose.ui.graphics.vector.ImageVector, tone: com.aiyu.worth.ui.theme.Tone, label: String, value: String, note: String?, modifier: Modifier) {
+    val c = MaterialTheme.colorScheme
+    Column(
+        modifier.fillMaxHeight().clip(MaterialTheme.shapes.large).background(c.surfaceContainerHighest).padding(Dimens.md),
+        verticalArrangement = Arrangement.spacedBy(Dimens.xs),
+    ) {
+        Box(Modifier.size(28.dp).background(tone.container, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(16.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = c.onSurface, maxLines = 1)
+        if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, maxLines = 1)
     }
 }
 

@@ -3,6 +3,9 @@ package com.aiyu.worth.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +40,7 @@ import com.aiyu.worth.core.money.EmiState
 import com.aiyu.worth.core.money.MonthKey
 import com.aiyu.worth.ui.R
 import com.aiyu.worth.ui.theme.Dimens
+import com.aiyu.worth.ui.theme.Tone
 import com.aiyu.worth.ui.theme.ToneKey
 import com.aiyu.worth.ui.theme.rememberReducedMotion
 import com.aiyu.worth.ui.theme.tabular
@@ -147,6 +151,28 @@ fun LegendRow(color: Color, label: String, value: String, modifier: Modifier = M
         Spacer(Modifier.size(Dimens.sm))
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodyMedium.tabular())
+    }
+}
+
+/**
+ * One directly labelled part of a whole (04-DESIGN-SYSTEM.md §8): tone icon, label, signed amount and its share.
+ * The icon and the words carry the meaning; the tone only matches the bar segment above it.
+ */
+@Composable
+fun BreakdownRow(icon: ImageVector, tone: Tone, label: String, value: String, share: Float?, modifier: Modifier = Modifier, valueColor: Color = Color.Unspecified) {
+    Row(modifier.fillMaxWidth().heightIn(min = Dimens.minTouch).padding(vertical = Dimens.xs), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(36.dp).background(tone.container, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(Dimens.md))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = valueColor)
+            if (share != null) Text(
+                stringResource(R.string.common_percent, kotlin.math.round(share * 100).toInt()),
+                style = MaterialTheme.typography.labelMedium.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

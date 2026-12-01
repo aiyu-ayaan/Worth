@@ -84,7 +84,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 ## M8 — Insights (#10)
 - [x] Settings gear on the Insights top bar (only entry to Settings)
 - [ ] Month / 6M / 12M tabs
-- [x] Waterfall (income → EMIs → spent → left), 6-month income vs spend bars, category donut, EMI-to-income ratio
+- [x] Month flow (income → EMIs → spent → left) as stacked bar + labelled rows, 6-month income vs spend bars, category donut, EMI-to-income ratio
 - [x] Spending pace chart (cumulative spend vs safe pace) and EMI load gauge
 - [ ] Chart tap tooltips, semantics summaries, "View as table"
 

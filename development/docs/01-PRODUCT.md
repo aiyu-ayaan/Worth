@@ -65,7 +65,7 @@ Design principles that follow:
   - **EMIs reserved**: every linked EMI with due date and paid / due / overdue state, and the total.
   - **Spent from this salary**: expenses paid from this income this cycle, by category.
   - **Left** and **Safe to spend per day** until the next payday, plus a pace line ("70 % used, 15 days left").
-  - Mini waterfall: credited → EMIs → spent → left. History of past cycles.
+  - Salary flow: stacked bar + labelled rows (income → EMIs → spent → left, with % of income). History of past cycles.
 - Link / unlink EMIs through a bottom sheet (multi-select list of loans).
 - Linking works from both sides: from the income (Link EMIs sheet) and from the loan (Paid from sheet), with
   inline add of the missing side, a first-run prompt and an unlinked-EMIs chip. Full flow:

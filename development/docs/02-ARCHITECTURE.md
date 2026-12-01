@@ -26,7 +26,7 @@ graph TD
         Theme[WorthTheme<br/>MaterialExpressiveTheme]
         Shell[WorthApp<br/>FloatingNavBar pill + SharedTransitionLayout + NavHost]
         Screens[Landing · Onboarding · Income · Loans · Expenses · Insights · Settings]
-        Charts[charts/<br/>Waterfall · Donut · Bars · Line]
+        Charts[charts/<br/>Split bar · Donut · Bars · Line]
         VMs[ViewModels<br/>StateFlow UiState]
     end
 

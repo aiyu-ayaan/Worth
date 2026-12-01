@@ -68,7 +68,7 @@ Empty states: no income → hero card says "Add your salary to see what is left"
      ("70 % used, 15 days left" in tertiary when ahead of time).
   2. **Credited to account** card: actual credited vs expected, "Mark received" button (pre-filled, editable)
      when nothing is credited in this cycle.
-  3. Mini waterfall: credited → EMIs → spent → left.
+  3. Salary flow: stacked bar + labelled rows: income → EMIs → spent → left, with % of income.
   4. **EMIs reserved** grouped list: each linked loan with amount, due date, paid / due / overdue chip; tap → loan
      detail; "Link EMIs" tonal button → sheet.
   5. **Spent from this salary**: category bars with totals; tap → Expenses filtered to this income and category.

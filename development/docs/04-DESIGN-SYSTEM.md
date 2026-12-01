@@ -123,7 +123,7 @@ never ad-hoc `tween` durations (Findex rule), except chart draw-in which uses `d
 | Month switch | Content slides in the direction of the month (next = from right) + amounts count up |
 | Number change | `AnimatedContent` per digit roll, or count-up over the effects spec |
 | List first load | Staggered fade + rise, 30 ms per item, max 10 items |
-| Charts | Donut sweeps clockwise, bars grow from the baseline, line draws left to right, waterfall steps one bar at a time |
+| Charts | Donut sweeps clockwise, bars grow from the baseline, line draws left to right, stacked bars grow from the start |
 | FAB menu | `FloatingActionButtonMenu` (Clavis pattern), toggle icon morph `Add` → `Close` |
 | Loading | `LoadingIndicator` (expressive) only if > 200 ms |
 | Progress | `LinearWavyProgressIndicator` for month used and loan payoff |
@@ -160,7 +160,7 @@ Drawn with Compose `Canvas`; no chart library. Every chart:
 
 | Chart | Where | Type |
 |-------|-------|------|
-| Month flow | Insights | Waterfall: income → −EMIs → −spent → left |
+| Month / salary flow | Insights, income detail | 100 % stacked bar (EMIs · spent · left) with directly labelled rows: icon, signed amount, % of income. Replaced the vertical waterfall, which collapsed to hairlines when EMIs or spend were 0 |
 | Category split | Insights, category detail | Donut, top 4 + Other (no more than 5 slices) |
 | Income vs spend | Insights | Grouped bars per month (6 or 12) |
 | Spend trend | Insights | Line with a dashed average line |

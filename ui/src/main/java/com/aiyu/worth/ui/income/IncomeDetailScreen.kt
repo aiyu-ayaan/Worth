@@ -64,8 +64,13 @@ import com.aiyu.worth.core.data.Ledger
 import com.aiyu.worth.core.money.incomeCycle
 import com.aiyu.worth.ui.AppViewModel
 import com.aiyu.worth.ui.R
-import com.aiyu.worth.ui.charts.WaterfallChart
-import com.aiyu.worth.ui.charts.WaterfallStep
+import com.aiyu.worth.ui.charts.SplitBar
+import com.aiyu.worth.ui.components.BreakdownRow
+import com.aiyu.worth.ui.theme.Tone
+import com.aiyu.worth.ui.util.ReceiptIcon
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Payments
 import com.aiyu.worth.ui.components.EmiStateChip
 import com.aiyu.worth.ui.components.MoneyText
 import com.aiyu.worth.ui.components.SectionHeader
@@ -205,21 +210,29 @@ fun IncomeDetailScreen(
             }
             item {
                 SectionHeader(stringResource(R.string.income_flow))
-                val inc = MoneyTones.income.accent
-                val emi = MoneyTones.emi.accent
-                val spend = MoneyTones.spend.accent
-                WaterfallChart(
-                    listOf(
-                        WaterfallStep(cycle.base, inc, true),
-                        WaterfallStep(-cycle.emiTotal, emi, false),
-                        WaterfallStep(-cycle.spent, spend, false),
-                        WaterfallStep(cycle.left, if (cycle.left < 0) c.error else c.primary, true),
-                    ),
-                    summary = stringResource(R.string.insights_flow_summary, money.whole(cycle.base), money.whole(cycle.emiTotal), money.whole(cycle.spent), money.whole(cycle.left)),
-                )
-                Row(Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
-                    listOf(R.string.money_income, R.string.money_emis, R.string.money_spent, R.string.money_left).forEach {
-                        Text(stringResource(it), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                val emiT = MoneyTones.emi
+                val spendT = MoneyTones.spend
+                val over = cycle.left < 0
+                val leftT = if (over) Tone(c.errorContainer, c.onErrorContainer, c.error) else Tone(c.primaryContainer, c.onPrimaryContainer, c.primary)
+                val base = cycle.base
+                fun share(v: Long) = if (base > 0) v.toFloat() / base else null
+                // 100 % stacked bar with direct labels: reads at any mix, including EMIs and spend at zero.
+                Card(colors = CardDefaults.cardColors(containerColor = c.surfaceContainer), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(Dimens.lg)) {
+                        SplitBar(
+                            listOf(cycle.emiTotal to emiT.accent, cycle.spent to spendT.accent, cycle.left.coerceAtLeast(0) to leftT.accent),
+                            summary = stringResource(R.string.insights_flow_summary, money.whole(base), money.whole(cycle.emiTotal), money.whole(cycle.spent), money.whole(cycle.left)),
+                            height = 16.dp,
+                            modifier = Modifier.padding(bottom = Dimens.sm),
+                        )
+                        BreakdownRow(Icons.Rounded.Payments, MoneyTones.income, stringResource(R.string.money_income), "+" + money.whole(base), null)
+                        BreakdownRow(Icons.Rounded.AccountBalance, emiT, stringResource(R.string.money_emis), money.negative(cycle.emiTotal), share(cycle.emiTotal))
+                        BreakdownRow(ReceiptIcon, spendT, stringResource(R.string.money_spent), money.negative(cycle.spent), share(cycle.spent))
+                        BreakdownRow(
+                            if (over) Icons.Rounded.Warning else Icons.Rounded.AccountBalanceWallet, leftT,
+                            stringResource(R.string.money_left), money.whole(cycle.left), share(cycle.left.coerceAtLeast(0)),
+                            valueColor = if (over) c.error else c.primary,
+                        )
                     }
                 }
             }

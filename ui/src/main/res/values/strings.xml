@@ -15,6 +15,7 @@
     <string name="common_pick_date">Pick date</string>
     <string name="common_more">More options</string>
     <string name="common_expected">expected</string>
+    <string name="common_percent">%1$d%%</string>
     <string name="common_ok">OK</string>
     <string name="cd_back">Back</string>
     <string name="cd_previous_month">Previous month</string>

@@ -39,49 +39,6 @@ private fun rememberDrawIn(key: Any?): Float {
     return p.value.coerceIn(0f, 1f)
 }
 
-data class WaterfallStep(val value: Long, val color: Color, val isTotal: Boolean)
-
-/**
- * Income → −EMIs → −spent → left. Totals rise from the baseline, deltas float from the running total;
- * the bars step in one after another. [summary] is read by TalkBack.
- */
-@Composable
-fun WaterfallChart(steps: List<WaterfallStep>, summary: String, modifier: Modifier = Modifier, height: Dp = 160.dp) {
-    val progress = rememberDrawIn(steps)
-    val axis = MaterialTheme.colorScheme.outlineVariant
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = summary }) {
-        if (steps.isEmpty()) return@Canvas
-        var running = 0L
-        val tops = steps.map { s ->
-            val from = if (s.isTotal) 0L else running
-            val to = if (s.isTotal) s.value else running + s.value
-            running = to
-            from to to
-        }
-        val maxV = max(1L, tops.maxOf { max(abs(it.first), abs(it.second)) })
-        val minV = tops.minOf { minOf(it.first, it.second) }.coerceAtMost(0)
-        val range = (maxV - minV).toFloat()
-        val gap = 16.dp.toPx()
-        val w = (size.width - gap * (steps.size - 1)) / steps.size
-        fun y(v: Long) = size.height * (1f - (v - minV) / range)
-        drawLine(axis, Offset(0f, y(0)), Offset(size.width, y(0)), 1.dp.toPx())
-        steps.forEachIndexed { i, s ->
-            val local = ((progress * steps.size) - i).coerceIn(0f, 1f)
-            if (local <= 0f) return@forEachIndexed
-            val (a, b) = tops[i]
-            val top = y(maxOf(a, b))
-            val bottom = y(minOf(a, b))
-            val h = (bottom - top) * local
-            val x = i * (w + gap)
-            drawRoundRect(s.color, Offset(x, if (b >= a) bottom - h else top), Size(w, h.coerceAtLeast(2.dp.toPx())), CornerRadius(8.dp.toPx()))
-            if (i < steps.size - 1) {
-                val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-                drawLine(axis, Offset(x + w, y(b)), Offset(x + w + gap, y(b)), 1.dp.toPx(), pathEffect = dash)
-            }
-        }
-    }
-}
-
 /** Donut with rounded, gapped slices that sweep in clockwise; [center] draws inside the hole (total, label). */
 @Composable
 fun DonutChart(
