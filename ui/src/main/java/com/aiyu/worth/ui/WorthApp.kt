@@ -2,6 +2,7 @@ package com.aiyu.worth.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
@@ -16,6 +17,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -79,6 +83,7 @@ import com.aiyu.worth.ui.navigation.LoansRoute
 import com.aiyu.worth.ui.navigation.SettingsRoute
 import com.aiyu.worth.ui.navigation.Tab
 import com.aiyu.worth.ui.settings.SettingsScreen
+import com.aiyu.worth.ui.theme.Dimens
 import com.aiyu.worth.ui.theme.WorthTheme
 import com.aiyu.worth.ui.util.LocalMoney
 import com.aiyu.worth.ui.util.MoneyFormat
@@ -106,7 +111,10 @@ fun WorthApp(onReady: () -> Unit) {
         val navController = rememberNavController()
         val entry by navController.currentBackStackEntryAsState()
         val current = entry?.destination
-        val onTab = current.tab() != null
+        // The back stack is empty on the very first frame; treat it as the start tab so the pill and FAB do not
+        // start hidden and slide in on launch.
+        val tab = if (entry == null) Tab.Expenses else current.tab()
+        val onTab = tab != null
         // Expenses and Insights look at the same month.
         var monthValue by rememberSaveable { mutableIntStateOf(MonthKey.of(LocalDate.now()).value) }
         val month = MonthKey(monthValue)
@@ -124,7 +132,12 @@ fun WorthApp(onReady: () -> Unit) {
         }
         val snackbar = remember { SnackbarHostState() }
         val density = LocalDensity.current
-        var pill by remember { mutableStateOf(0.dp) }
+        // Seeded with the pill's real height (nav-bar inset + bottom margin + 6dp padding × 2 + touch row) so the FAB
+        // and list padding are right on the first frame; onSizeChanged refines it for large font scales.
+        val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        var pill by remember { mutableStateOf(navBar + Dimens.md + Dimens.minTouch + 12.dp) }
+        // Starts visible: the pill is part of the first frame, not an entrance.
+        val pillVisible = remember { MutableTransitionState(true) }
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
@@ -185,13 +198,13 @@ fun WorthApp(onReady: () -> Unit) {
                 }
             }
             AnimatedVisibility(
-                visible = onTab && !scrolledAway,
+                visibleState = pillVisible.apply { targetState = onTab && !scrolledAway },
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically(spatial) { it } + fadeIn(effects),
                 exit = slideOutVertically(spatial) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
             ) {
                 FloatingNavBar(
-                    tab = current.tab(),
+                    tab = tab,
                     onSelect = { navController.openTab(it) },
                     modifier = Modifier.onSizeChanged { pill = with(density) { it.height.toDp() } },
                 )
