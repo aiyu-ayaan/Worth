@@ -19,6 +19,7 @@ Plurals use `<plurals>`; amounts and dates are format arguments (`%1$s`), never 
 
 `HorizontalPager`, 4 pages (D29). Behind each scene a `MaterialShapes` backdrop morphs and turns as the page is
 dragged; the scene has parallax and replays when its page becomes current.
+Each scene is drawn at one 320dp design size and scaled to fit; in landscape it sits beside the text.
 
 | Page | Title | Scene |
 |------|-------|-------|

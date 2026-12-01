@@ -4,6 +4,8 @@ import com.aiyu.worth.ui.lock.rememberUnlocker
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
@@ -241,41 +243,65 @@ private fun StoryPage(page: Int, pager: PagerState, reduced: Boolean) {
     val story = STORIES[page]
     fun offset() = pager.currentPage - page + pager.currentPageOffsetFraction
 
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val art = min(min(maxWidth - Dimens.xxl, maxHeight * 0.6f), 320.dp)
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Dimens.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    val scene: @Composable (Dp) -> Unit = { side ->
+        Box(
+            Modifier
+                .size(side)
+                .graphicsLayer { translationX = offset() * size.width * 0.35f }
+                .clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
         ) {
+            // Drawn at one design size and scaled to fit, so its parts never run into each other on small screens.
             Box(
-                Modifier
-                    .size(art)
-                    .graphicsLayer { translationX = offset() * size.width * 0.35f }
-                    .clearAndSetSemantics {},
+                Modifier.requiredSize(SCENE_SIZE).graphicsLayer { scaleX = side / SCENE_SIZE; scaleY = scaleX },
                 contentAlignment = Alignment.Center,
             ) {
                 Backdrop(page, ::offset)
-                StoryArt(page, play.value, loop, art)
+                StoryArt(page, play.value, loop, SCENE_SIZE)
             }
-            Spacer(Modifier.height(Dimens.xl))
-            Text(
-                stringResource(story.title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(Dimens.md))
-            Text(
-                stringResource(story.body),
-                Modifier.widthIn(max = 480.dp),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+        }
+    }
+    val words: @Composable () -> Unit = {
+        Text(
+            stringResource(story.title),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(Dimens.md))
+        Text(
+            stringResource(story.body),
+            Modifier.widthIn(max = 480.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (maxWidth > maxHeight) {
+            // Landscape: scene beside the words.
+            val side = min(min(maxHeight, maxWidth * 0.45f), SCENE_SIZE)
+            Row(Modifier.padding(horizontal = Dimens.xl), horizontalArrangement = Arrangement.spacedBy(Dimens.xl), verticalAlignment = Alignment.CenterVertically) {
+                scene(side)
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) { words() }
+            }
+        } else {
+            val side = min(min(maxWidth - Dimens.xxl, maxHeight * 0.6f), SCENE_SIZE)
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Dimens.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                scene(side)
+                Spacer(Modifier.height(Dimens.xl))
+                words()
+            }
         }
     }
 }
+
+private val SCENE_SIZE = 320.dp
 
 /** The shape behind a scene: it morphs toward its neighbour's shape and turns as the page is dragged away. */
 @Composable

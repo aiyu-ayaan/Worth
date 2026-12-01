@@ -1,16 +1,16 @@
 package com.aiyu.worth
 
-import androidx.fragment.app.FragmentActivity
-import android.view.WindowManager
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.fragment.app.FragmentActivity
 import com.aiyu.worth.ui.WorthApp
 import dagger.hilt.android.AndroidEntryPoint
 
-@AndroidEntryPoint
 /** A [FragmentActivity] because BiometricPrompt needs one (D28). */
+@AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
