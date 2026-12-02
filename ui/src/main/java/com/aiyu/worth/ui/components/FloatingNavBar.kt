@@ -67,16 +67,16 @@ internal object FloatingNavBarSpec {
     val ExpandedIconSize = Dimens.xl              // 24.dp
     val ExpandedElevation = 6.dp
 
-    // 75% proportional scale of container, active pill, padding and icons; shifted 8dp closer to bottom.
+    // ~92% of the expanded size (44.dp tabs stay close to the 48.dp touch target); sits 4.dp from the bottom.
     val CompactBottomMargin = Dimens.xs           // 4.dp
-    val CompactContainerPadding = 3.dp
-    val CompactItemHeight = 36.dp
-    val CompactItemHorizontalPadding = 9.dp       // 9 + 18 + 9 = 36.dp circular highlight
-    val CompactIconSize = 18.dp
+    val CompactContainerPadding = 4.dp
+    val CompactItemHeight = 44.dp
+    val CompactItemHorizontalPadding = 11.dp      // 11 + 22 + 11 = 44.dp circular highlight
+    val CompactIconSize = 22.dp
     val CompactElevation = 4.dp
 
     val ExpandedTotalHeight = ExpandedBottomMargin + ExpandedContainerPadding * 2 + ExpandedItemHeight // 68.dp
-    val CompactTotalHeight = CompactBottomMargin + CompactContainerPadding * 2 + CompactItemHeight     // 46.dp
+    val CompactTotalHeight = CompactBottomMargin + CompactContainerPadding * 2 + CompactItemHeight     // 56.dp
 }
 
 /**
