@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
@@ -47,7 +48,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.aiyu.worth.core.settings.Settings
 import com.aiyu.worth.core.settings.ThemeMode
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import com.aiyu.worth.ui.AppViewModel
+import com.aiyu.worth.ui.components.LocalSnackbar
+import com.aiyu.worth.ui.export.ExportSheet
+import com.aiyu.worth.ui.export.ExportState
+import com.aiyu.worth.ui.export.ExportViewModel
 import com.aiyu.worth.ui.R
 import com.aiyu.worth.ui.components.LinkRow
 import com.aiyu.worth.ui.components.SectionHeader
@@ -66,6 +76,27 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     var pickingCurrency by rememberSaveable { mutableStateOf(false) }
+    var exporting by rememberSaveable { mutableStateOf(false) }
+    val export: ExportViewModel = hiltViewModel()
+    val exportState by export.state.collectAsState()
+    val snackbar = LocalSnackbar.current
+    val ctx = LocalContext.current
+    LaunchedEffect(exportState) {
+        when (val st = exportState) {
+            is ExportState.Done -> {
+                exporting = false
+                val r = snackbar.showSnackbar(ctx.getString(R.string.export_done), ctx.getString(R.string.export_open), duration = SnackbarDuration.Long)
+                export.consume()
+                if (r == SnackbarResult.ActionPerformed) {
+                    val view = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(st.uri, st.mime)
+                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    try { ctx.startActivity(view) } catch (_: android.content.ActivityNotFoundException) { snackbar.showSnackbar(ctx.getString(R.string.export_no_viewer)) }
+                }
+            }
+            is ExportState.Error -> { snackbar.showSnackbar(ctx.getString(R.string.export_error)); export.consume() }
+            else -> Unit
+        }
+    }
     val c = MaterialTheme.colorScheme
     val row = ListItemDefaults.colors(containerColor = c.surfaceContainerLow)
     Scaffold(
@@ -147,6 +178,14 @@ fun SettingsScreen(
                         android.text.format.DateFormat.is24HourFormat(context)))
                 },
             )
+            SectionHeader(stringResource(R.string.export_section))
+            LinkRow(
+                icon = Icons.Rounded.FileDownload,
+                title = stringResource(R.string.export_row_title),
+                subtitle = stringResource(R.string.export_row_desc),
+                modifier = Modifier.clip(groupedShape(0, 1)).background(c.surfaceContainerLow),
+                onClick = { exporting = true },
+            )
             SectionHeader(stringResource(R.string.settings_about))
             LinkRow(
                 icon = Icons.Rounded.SystemUpdate,
@@ -164,6 +203,7 @@ fun SettingsScreen(
             )
         }
     }
+    if (exporting) ExportSheet(export, working = exportState is ExportState.Working, onDismiss = { exporting = false })
     if (pickingCurrency) AlertDialog(
         onDismissRequest = { pickingCurrency = false },
         title = { Text(stringResource(R.string.settings_currency)) },

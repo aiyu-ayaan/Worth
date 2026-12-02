@@ -36,4 +36,5 @@ val englishLabels = ExportLabels(
     colValue = "Value", colGoal = "Goal", colProgress = "Progress", netWorthTitle = "Net worth", netAssets = "Assets", netDebt = "Debt", netWorth = "Net worth",
     payMethod = { it.name.lowercase() }, loanType = { it.name.lowercase() }, rateType = { it.name.lowercase() },
     subKind = { it.name.lowercase() }, vaultType = { it.name.lowercase() }, emiState = { it.name.lowercase() },
+    continued = "continued", pageOf = { p, t -> "$p / $t" }, sectionTrend = "Income, committed and spent", legendCommitted = "EMIs and subscriptions",
 )

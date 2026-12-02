@@ -134,4 +134,14 @@ data class ExportLabels(
     val subKind: (SubKind) -> String,
     val vaultType: (VaultType) -> String,
     val emiState: (EmiState) -> String,
+
+    // PDF only
+    /** Added to a table or list title that continues on the next page. */
+    val continued: String,
+    /** Page footer, right side: "2 / 9". */
+    val pageOf: (page: Int, total: Int) -> String,
+    /** Title of the income / committed / spent chart. */
+    val sectionTrend: String,
+    /** Legend of the chart bar for EMIs plus subscriptions. */
+    val legendCommitted: String,
 )
