@@ -39,6 +39,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D33 | **Loans and subscriptions are one list** with filter chips All · Loans & EMIs · Subscriptions, one summary card that follows the filter, and rows ordered by next due date | Owner asked to merge the two tabs and filter when needed. |
 | D34 | **The Loans tab is renamed Commitments** (icon `EventRepeat`); it lists EMIs, rents and subscriptions. Routes and code keep the `Loan` names | Owner: "Loans" no longer describes what the tab holds. |
 | D35 | **Rate type and rate solver.** A loan is REDUCING (default) or FLAT; the Add loan form can work out the rate from amount, EMI and tenure and shows the equivalent rate of the other method. Schema v5, additive `AutoMigration` 4 -> 5 | Owner: many banks show the EMI but not the rate, and some loans are flat-rate. |
+| D36 | **Rents and other fixed costs ride on `subscription`** with a `kind` (SUBSCRIPTION, RENT_HOME, RENT_SHOP, OTHER). Schema v6, additive `AutoMigration` 5 -> 6. Commitments filters become All · Loans & EMIs · Subscriptions · Rents · Other; a rent needs a "Paid from" income. Rent is money paid (house or shop), never income received | Owner asked for rents and an other section; one table keeps every month, take-home and Vault rule working unchanged. |
 
 
 ## Open (need the owner's sign-off; defaults applied until answered)

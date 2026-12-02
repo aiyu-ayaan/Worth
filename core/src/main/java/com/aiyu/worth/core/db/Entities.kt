@@ -11,6 +11,9 @@ enum class Recurrence { MONTHLY, ONE_TIME }
 /** How a loan's rate charges interest: on the balance still owed (REDUCING) or on the full amount for the whole term (FLAT). */
 enum class RateType { REDUCING, FLAT }
 
+/** What a recurring charge is: a subscription, rent paid on a house or a shop, or any other fixed cost (v6). */
+enum class SubKind { SUBSCRIPTION, RENT_HOME, RENT_SHOP, OTHER }
+
 enum class LoanType { HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER }
 enum class PayMethod { UPI, CARD, CASH, BANK, OTHER }
 /** Persisted by name: never rename an entry. */
@@ -126,6 +129,8 @@ data class Subscription(
     val cancelledEpochDay: Long? = null,
     val toneKey: String,
     val createdAt: Long = System.currentTimeMillis(),
+    /** v6: rows from before it are subscriptions. */
+    @ColumnInfo(defaultValue = "SUBSCRIPTION") val kind: SubKind = SubKind.SUBSCRIPTION,
 )
 
 @Entity(

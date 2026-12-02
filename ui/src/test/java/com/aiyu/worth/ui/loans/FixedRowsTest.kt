@@ -2,6 +2,7 @@ package com.aiyu.worth.ui.loans
 
 import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.LoanType
+import com.aiyu.worth.core.db.SubKind
 import com.aiyu.worth.core.db.Subscription
 import com.aiyu.worth.core.money.loanStatus
 import java.time.LocalDate
@@ -17,8 +18,8 @@ class FixedRowsTest {
         emptyList(), today,
     )
 
-    private fun sub(id: Long, start: LocalDate, cancelled: Long? = null) = Subscription(
-        id = id, name = "S$id", amountMinor = 100, everyMonths = 1, startEpochDay = start.toEpochDay(), cancelledEpochDay = cancelled, toneKey = "PURPLE",
+    private fun sub(id: Long, start: LocalDate, cancelled: Long? = null, kind: SubKind = SubKind.SUBSCRIPTION) = Subscription(
+        id = id, name = "S$id", amountMinor = 100, everyMonths = 1, startEpochDay = start.toEpochDay(), cancelledEpochDay = cancelled, toneKey = "PURPLE", kind = kind,
     )
 
     private val loans = listOf(loan(1, today.plusDays(20)), loan(2, today.plusDays(2), closed = today.toEpochDay()))
@@ -37,5 +38,13 @@ class FixedRowsTest {
         val (active, ended) = fixedRows(loans, subs, FixedFilter.SUBSCRIPTIONS, today)
         assertEquals(listOf("sub3"), ids(active))
         assertEquals(listOf("sub4"), ids(ended))
+    }
+
+    @Test fun rentsAndOtherHaveTheirOwnFilters() {
+        val costs = subs + sub(5, today.plusDays(3), kind = SubKind.RENT_HOME) + sub(6, today.plusDays(4), kind = SubKind.RENT_SHOP) + sub(7, today.plusDays(6), kind = SubKind.OTHER)
+        assertEquals(listOf("sub5", "sub6"), ids(fixedRows(loans, costs, FixedFilter.RENTS, today).first))
+        assertEquals(listOf("sub7"), ids(fixedRows(loans, costs, FixedFilter.OTHER, today).first))
+        assertEquals(listOf("sub3"), ids(fixedRows(loans, costs, FixedFilter.SUBSCRIPTIONS, today).first))
+        assertEquals(listOf("sub5", "sub6", "sub3", "sub7", "loan1"), ids(fixedRows(loans, costs, FixedFilter.ALL, today).first))
     }
 }

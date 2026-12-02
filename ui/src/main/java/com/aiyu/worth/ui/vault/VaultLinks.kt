@@ -73,7 +73,7 @@ fun VaultLinkSheet(item: VaultItem, ledger: Ledger, onSave: (loanIds: List<Long>
                     leading = { ToneIcon(loan.type.icon, toneOf(loan.toneKey), size = 40.dp) },
                 ) { pickedLoans = if (it) pickedLoans + loan.id else pickedLoans - loan.id }
             }
-            if (subs.isNotEmpty()) SectionHeader(stringResource(R.string.sub_tab))
+            if (subs.isNotEmpty()) SectionHeader(stringResource(R.string.vault_link_costs))
             subs.forEachIndexed { i, s ->
                 val checked = s.id in pickedSubs
                 val other = s.vaultItemId?.takeIf { it != item.id }?.let { names[it] }

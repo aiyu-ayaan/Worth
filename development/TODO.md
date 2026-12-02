@@ -158,3 +158,10 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 - [ ] Recurring bills with variable amounts
 - [ ] Widget, shortcuts, QS tile
 - [ ] Translations
+
+## Commitments, rate solver, rents (#27)
+
+- [x] Debug-only lock skip; debug builds allow screenshots
+- [x] Loans tab renamed Commitments (D34); collapsed pill enlarged
+- [x] Rate solver and Reducing / Flat method, schema v5 (D35)
+- [x] Rents (house, shop) and Other, schema v6 (D36)

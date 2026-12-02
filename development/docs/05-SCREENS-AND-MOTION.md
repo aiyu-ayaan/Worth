@@ -152,13 +152,14 @@ animation). Undo snackbar after unlink and move.
 ## 6. Loans
 
 - **One list** (D33) of loans, EMIs and subscriptions. Filter chips under the title: **All · Loans & EMIs ·
-  Subscriptions**; they scroll sideways on narrow screens.
+  Subscriptions · Rents · Other** (D36); they scroll sideways on narrow screens.
 - **Summary card** (`primaryContainer`) follows the filter. All: fixed cost each month, split into loans and
   subscriptions, plus total outstanding. Loans & EMIs: outstanding, monthly EMIs, active count. Subscriptions: cost
   per month, per year, active count. A figure drops under its label when both do not fit one line.
 - **Rows**: running ones under **Active**, ordered by next due date; closed loans and cancelled subscriptions under
   **Ended**.
-- **Add**: with All, a FAB menu (Add loan or EMI, Add subscription); with a filter, an extended FAB for that kind.
+- **Add**: with All, a FAB menu (Add loan or EMI, Add subscription, Add rent, Add other cost); with a filter, an extended FAB for that kind.
+- **Rent and other rows** use the subscription row with their own icon (key for a house, storefront for a shop, receipt for other). Rent sheet: House / Shop chips and a required "Paid from".
 - **Subscription row**: name, cycle, next charge, paying income, amount. Add / edit is a form sheet: name, amount,
   cycle chips, first charge date, Paid from and Vault holding chips, Cancel / Start again, Delete with undo. Start
   again after a missed charge creates a new entry, so the months it was off stay uncharged.

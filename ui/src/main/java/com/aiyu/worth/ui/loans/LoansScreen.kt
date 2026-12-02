@@ -27,6 +27,7 @@ import com.aiyu.worth.ui.components.mediumDate
 import com.aiyu.worth.ui.theme.tabular
 import com.aiyu.worth.ui.components.LocalSnackbar
 import com.aiyu.worth.ui.AppViewModel
+import com.aiyu.worth.core.db.SubKind
 import com.aiyu.worth.core.db.Subscription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,7 +107,7 @@ fun LoansScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onAdd:
     val unlinked = active.count { it.loan.linkedIncomeId == null }
 
     var filter by rememberSaveable { mutableStateOf(FixedFilter.ALL) }
-    var addingSub by rememberSaveable { mutableStateOf(false) }
+    var addKind by rememberSaveable { mutableStateOf<SubKind?>(null) }
     var editingSub by remember { mutableStateOf<Subscription?>(null) }
     var fabOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = LocalSnackbar.current
@@ -135,7 +136,7 @@ fun LoansScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onAdd:
             }
         },
         floatingActionButton = {
-            AddButton(filter, fabOpen, onToggle = { fabOpen = it }, onLoan = onAdd, onSubscription = { addingSub = true }, modifier = Modifier.padding(bottom = fabBottom))
+            AddButton(filter, fabOpen, onToggle = { fabOpen = it }, onLoan = onAdd, onCost = { addKind = it }, modifier = Modifier.padding(bottom = fabBottom))
         },
     ) { padding ->
         LazyColumn(
@@ -149,7 +150,9 @@ fun LoansScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onAdd:
                     when (filter) {
                         FixedFilter.ALL -> EmptyState(LoanType.HOME.icon, ToneKey.INDIGO, stringResource(R.string.fixed_empty_title), stringResource(R.string.fixed_empty_body), stringResource(R.string.loan_add), onAdd)
                         FixedFilter.LOANS -> EmptyState(LoanType.HOME.icon, ToneKey.INDIGO, stringResource(R.string.loan_empty_title), stringResource(R.string.loan_empty_body), stringResource(R.string.loan_add), onAdd)
-                        FixedFilter.SUBSCRIPTIONS -> EmptyState(Icons.Rounded.Autorenew, ToneKey.PURPLE, stringResource(R.string.sub_empty_title), stringResource(R.string.sub_empty_body), stringResource(R.string.sub_add), onAction = { addingSub = true })
+                        FixedFilter.SUBSCRIPTIONS -> EmptyState(SubKind.SUBSCRIPTION.icon, ToneKey.PURPLE, stringResource(R.string.sub_empty_title), stringResource(R.string.sub_empty_body), stringResource(R.string.sub_add), onAction = { addKind = SubKind.SUBSCRIPTION })
+                        FixedFilter.RENTS -> EmptyState(SubKind.RENT_HOME.icon, ToneKey.TEAL, stringResource(R.string.rent_empty_title), stringResource(R.string.rent_empty_body), stringResource(R.string.sub_add_rent), onAction = { addKind = SubKind.RENT_HOME })
+                        FixedFilter.OTHER -> EmptyState(SubKind.OTHER.icon, ToneKey.SLATE, stringResource(R.string.other_empty_title), stringResource(R.string.other_empty_body), stringResource(R.string.sub_add_other), onAction = { addKind = SubKind.OTHER })
                     }
                 }
                 return@LazyColumn
@@ -172,10 +175,11 @@ fun LoansScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onAdd:
             }
         }
     }
-    if (addingSub || editingSub != null) {
-        fun close() { addingSub = false; editingSub = null }
+    if (addKind != null || editingSub != null) {
+        fun close() { addKind = null; editingSub = null }
         SubscriptionSheet(
             initial = editingSub,
+            newKind = addKind ?: SubKind.SUBSCRIPTION,
             ledger = ledger,
             onSave = { vm.act { saveSubscription(it) }; close() },
             onDelete = { gone ->
@@ -191,14 +195,14 @@ fun LoansScreen(vm: AppViewModel, ledger: Ledger, onOpen: (Long) -> Unit, onAdd:
     }
 }
 
-/** All, loans or subscriptions. The chips scroll sideways, so every label stays whole on narrow screens. */
+/** All, loans, subscriptions, rents or other. The chips scroll sideways, so every label stays whole on narrow screens. */
 @Composable
 private fun FilterRow(selected: FixedFilter, onPick: (FixedFilter) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = Dimens.gutter),
         horizontalArrangement = Arrangement.spacedBy(Dimens.sm),
     ) {
-        listOf(FixedFilter.ALL to R.string.fixed_all, FixedFilter.LOANS to R.string.section_loans, FixedFilter.SUBSCRIPTIONS to R.string.sub_tab).forEach { (filter, label) ->
+        listOf(FixedFilter.ALL to R.string.fixed_all, FixedFilter.LOANS to R.string.section_loans, FixedFilter.SUBSCRIPTIONS to R.string.sub_tab, FixedFilter.RENTS to R.string.fixed_rents, FixedFilter.OTHER to R.string.fixed_other).forEach { (filter, label) ->
             FilterChip(
                 selected == filter, onClick = { onPick(filter) }, label = { Text(stringResource(label)) },
                 leadingIcon = if (selected == filter) ({ Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }) else null,
@@ -213,19 +217,27 @@ private fun SummaryCard(filter: FixedFilter, active: List<LoanStatus>, subscript
     val money = LocalMoney.current
     val c = MaterialTheme.colorScheme
     val running = subscriptions.filter { it.cancelledEpochDay == null }
+    val shown = running.filter { filter.shows(it.kind) }
     val emis = active.sumOf { it.loan.emiMinor }
-    val subs = running.sumOf { it.monthlyCost }
+    val subs = running.filter { it.kind == SubKind.SUBSCRIPTION }.sumOf { it.monthlyCost }
+    val rents = running.filter { FixedFilter.RENTS.shows(it.kind) }.sumOf { it.monthlyCost }
+    val others = running.filter { it.kind == SubKind.OTHER }.sumOf { it.monthlyCost }
     val outstanding = active.sumOf { it.outstanding }
-    val perYear = money.whole(running.sumOf { it.amountMinor * 12 / it.everyMonths.coerceAtLeast(1) })
+    val perYear = money.whole(shown.sumOf { it.amountMinor * 12 / it.everyMonths.coerceAtLeast(1) })
     val (label, amount) = when (filter) {
-        FixedFilter.ALL -> R.string.fixed_per_month to emis + subs
+        FixedFilter.ALL -> R.string.fixed_per_month to emis + subs + rents + others
         FixedFilter.LOANS -> R.string.loan_total_outstanding to outstanding
-        FixedFilter.SUBSCRIPTIONS -> R.string.sub_per_month to subs
+        else -> R.string.sub_per_month to shown.sumOf { it.monthlyCost }
     }
     val stats = when (filter) {
-        FixedFilter.ALL -> listOf(stringResource(R.string.section_loans) to money.whole(emis), stringResource(R.string.sub_tab) to money.whole(subs))
+        FixedFilter.ALL -> listOfNotNull(
+            stringResource(R.string.section_loans) to money.whole(emis),
+            stringResource(R.string.sub_tab) to money.whole(subs),
+            (stringResource(R.string.fixed_rents) to money.whole(rents)).takeIf { rents > 0 },
+            (stringResource(R.string.fixed_other) to money.whole(others)).takeIf { others > 0 },
+        )
         FixedFilter.LOANS -> listOf(stringResource(R.string.loan_total_emi) to money.whole(emis), stringResource(R.string.loan_active) to active.size.toString())
-        FixedFilter.SUBSCRIPTIONS -> listOf(stringResource(R.string.fixed_per_year) to perYear, stringResource(R.string.loan_active) to running.size.toString())
+        else -> listOf(stringResource(R.string.fixed_per_year) to perYear, stringResource(R.string.loan_active) to shown.size.toString())
     }
     val footer = if (filter == FixedFilter.ALL && active.isNotEmpty()) stringResource(R.string.fixed_outstanding, money.whole(outstanding)) else null
     Card(colors = CardDefaults.cardColors(containerColor = c.primaryContainer, contentColor = c.onPrimaryContainer), shape = MaterialTheme.shapes.extraLargeIncreased, modifier = Modifier.fillMaxWidth()) {
@@ -272,9 +284,9 @@ private fun LoanRow(st: LoanStatus, income: String?, modifier: Modifier, onClick
     )
 }
 
-/** One tap adds when a filter picks the kind; with All, the button opens a menu of both. */
+/** One tap adds when a filter picks the kind; with All, the button opens a menu of every kind. */
 @Composable
-private fun AddButton(filter: FixedFilter, open: Boolean, onToggle: (Boolean) -> Unit, onLoan: () -> Unit, onSubscription: () -> Unit, modifier: Modifier) {
+private fun AddButton(filter: FixedFilter, open: Boolean, onToggle: (Boolean) -> Unit, onLoan: () -> Unit, onCost: (SubKind) -> Unit, modifier: Modifier) {
     val shared = Modifier.sharedBoundsOrSelf(SharedKeys.ADD_LOAN, MaterialTheme.shapes.large)
     if (filter == FixedFilter.ALL) {
         FloatingActionButtonMenu(
@@ -288,17 +300,19 @@ private fun AddButton(filter: FixedFilter, open: Boolean, onToggle: (Boolean) ->
                 }
             },
         ) {
-            FloatingActionButtonMenuItem(onClick = { onToggle(false); onSubscription() }, text = { Text(stringResource(R.string.sub_add)) }, icon = { Icon(Icons.Rounded.Autorenew, null) })
+            listOf(SubKind.OTHER to R.string.sub_add_other, SubKind.RENT_HOME to R.string.sub_add_rent, SubKind.SUBSCRIPTION to R.string.sub_add).forEach { (kind, text) ->
+                FloatingActionButtonMenuItem(onClick = { onToggle(false); onCost(kind) }, text = { Text(stringResource(text)) }, icon = { Icon(kind.icon, null) })
+            }
             FloatingActionButtonMenuItem(onClick = { onToggle(false); onLoan() }, text = { Text(stringResource(R.string.loan_add)) }, icon = { Icon(LoanType.HOME.icon, null) })
         }
     } else {
+        val kind = when (filter) { FixedFilter.RENTS -> SubKind.RENT_HOME; FixedFilter.OTHER -> SubKind.OTHER; else -> SubKind.SUBSCRIPTION }
         val loans = filter == FixedFilter.LOANS
-        val label = stringResource(if (loans) R.string.loan_add else R.string.sub_add)
+        val label = stringResource(if (loans) R.string.loan_add else when (kind) { SubKind.RENT_HOME -> R.string.sub_add_rent; SubKind.OTHER -> R.string.sub_add_other; else -> R.string.sub_add })
         ExtendedFloatingActionButton(
-            onClick = { if (loans) onLoan() else onSubscription() },
+            onClick = { if (loans) onLoan() else onCost(kind) },
             icon = { Icon(Icons.Rounded.Add, null) }, text = { Text(label) },
             modifier = modifier.then(if (loans) shared else Modifier).semantics { contentDescription = label },
         )
     }
 }
-
