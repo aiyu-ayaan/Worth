@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.0.1-alpha.3](https://github.com/aiyu-ayaan/Worth/compare/v0.0.1-alpha.2...v0.0.1-alpha.3) (2026-12-02)
+
+### Other changes
+
+* Month-wise Excel and PDF export
+* Hold the app lock while the save picker is open, light PDF palette; docs
+* Add PDF renderer, export sheet and Settings Data section
+* Add month-wise export model and XLSX writer
+* Add rents and other costs with kind icons
+* Work out the rate from amount, EMI and tenure with reducing or flat method
+* Enlarge the collapsed pill
+* Solve the rate from amount, EMI and tenure; add flat rate
+* Rename Loans tab to Commitments
+* Add debug-only skip button and allow screenshots in debug builds
+
 ## [0.0.1-alpha.2](https://github.com/aiyu-ayaan/Worth/compare/v0.0.1-alpha.1...v0.0.1-alpha.2) (2026-12-01)
 
 ### Features
