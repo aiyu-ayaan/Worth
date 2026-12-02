@@ -554,6 +554,7 @@
     <string name="lock_setup_title">Set a screen lock first</string>
     <string name="lock_setup_body">Worth needs a pattern, PIN or password on this phone to keep your money private.</string>
     <string name="lock_open_settings">Open security settings</string>
+    <string name="lock_dev_skip">Skip lock (debug build)</string>
     <string name="lock_prompt_title">Unlock Worth</string>
     <string name="lock_prompt_subtitle">Confirm it is you</string>
 </resources>

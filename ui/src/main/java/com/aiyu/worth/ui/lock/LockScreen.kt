@@ -23,6 +23,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import android.content.pm.ApplicationInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -95,6 +98,13 @@ fun LockScreen(onUnlocked: () -> Unit) {
             Icon(if (unlocker.deviceSecure) Icons.Rounded.Fingerprint else Icons.Rounded.Settings, null, Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(stringResource(if (unlocker.deviceSecure) R.string.lock_unlock else R.string.lock_open_settings), style = MaterialTheme.typography.titleMedium)
+        }
+        // Dev aid: only a debuggable build shows it, so a release APK can never skip the lock.
+        val debuggable = LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable) {
+            TextButton(onClick = onUnlocked, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.lock_dev_skip))
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.aiyu.worth
 
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -16,7 +17,8 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         // Money never appears in screenshots, screen recordings or the Recents preview (D28).
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Debug builds skip it so the emulator can be screenshotted; release always has it.
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         setContent { WorthApp() }
     }
