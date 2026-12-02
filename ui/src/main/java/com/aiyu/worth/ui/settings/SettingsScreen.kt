@@ -203,7 +203,7 @@ fun SettingsScreen(
             )
         }
     }
-    if (exporting) ExportSheet(export, working = exportState is ExportState.Working, onDismiss = { exporting = false })
+    if (exporting) ExportSheet(export, working = exportState is ExportState.Working, holdLock = { vm.holdLock = it }, onDismiss = { exporting = false })
     if (pickingCurrency) AlertDialog(
         onDismissRequest = { pickingCurrency = false },
         title = { Text(stringResource(R.string.settings_currency)) },

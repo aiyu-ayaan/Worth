@@ -41,6 +41,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D35 | **Rate type and rate solver.** A loan is REDUCING (default) or FLAT; the Add loan form can work out the rate from amount, EMI and tenure and shows the equivalent rate of the other method. Schema v5, additive `AutoMigration` 4 -> 5 | Owner: many banks show the EMI but not the rate, and some loans are flat-rate. |
 | D36 | **Rents and other fixed costs ride on `subscription`** with a `kind` (SUBSCRIPTION, RENT_HOME, RENT_SHOP, OTHER). Schema v6, additive `AutoMigration` 5 -> 6. Commitments filters become All · Loans & EMIs · Subscriptions · Rents · Other; a rent needs a "Paid from" income. Rent is money paid (house or shop), never income received | Owner asked for rents and an other section; one table keeps every month, take-home and Vault rule working unchanged. |
 
+| D37 | **Excel and PDF export without libraries.** `:core` builds an `ExportReport` and writes `.xlsx` by hand (zip + SpreadsheetML, inline strings, formulas with `fullCalcOnLoad`); `:ui` draws the PDF with `android.graphics.pdf.PdfDocument` on a light palette. Labels come from `strings.xml` through `ExportLabels`. While the save-file picker is open the app lock is held (`AppViewModel.holdLock`), else the lock removes the screen and the result is lost | Apache POI is heavy and uses `java.awt` paths on Android; the owner asked for month-wise reports with analysis. |
 
 ## Open (need the owner's sign-off; defaults applied until answered)
 

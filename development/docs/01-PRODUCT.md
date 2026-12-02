@@ -106,7 +106,7 @@ Design principles that follow:
 
 ### Settings
 - Theme (system / light / dark), dynamic color toggle, currency, first day of month for budgets (default 1).
-- Export CSV (expenses, income, loans) and JSON backup / restore through the system file picker.
+- Export a month-wise Excel (.xlsx) or PDF report of all data (done, D37). Export CSV (expenses, income, loans) and JSON backup / restore through the system file picker.
 - About, version, licenses.
 
 ## 4. Post-MVP (not now)

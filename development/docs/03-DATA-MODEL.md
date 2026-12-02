@@ -193,6 +193,8 @@ The current cycle is the one containing today. **(test)** e.g. payDay 31: 31 Jan
 
 ## 6. Backup and export
 
+- Excel / PDF report (D37): `buildExportReport(ledger, from, to, ...)` in `core/export/` reuses `monthSummary`, `loanStatus` and the vault functions; no new math. Sheets: Summary (formulas, best/weakest month), Categories (category x month), Loans, Subscriptions, Vault, then one sheet per month. The PDF has a cover with charts, then one section per month. Money is written as numbers from minor units, never `Double`.
+
 - CSV: one file per table type, UTF-8, ISO dates, amounts in major units with `.` decimal point.
 - JSON backup: `{ "schema": 1, "exportedAt": ..., "incomeSources": [...], ... }`. Restore replaces all data after a
   confirmation dialog, inside one Room transaction. Restore validates the schema version and every foreign key

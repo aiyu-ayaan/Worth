@@ -39,7 +39,10 @@ class AppViewModel @Inject constructor(
 
     fun unlock() { unlocked = true }
 
-    fun lock() { unlocked = false }
+    /** Set while a system picker (save-file) is open: leaving for it must not lock the app, or the result is lost with the shell. */
+    var holdLock = false
+
+    fun lock() { if (!holdLock) unlocked = false }
 
     init {
         viewModelScope.launch { repo.seedCategoriesIfEmpty(DefaultCategories.seed(context)) }

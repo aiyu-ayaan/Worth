@@ -35,13 +35,15 @@ import androidx.compose.ui.res.stringResource
 import com.aiyu.worth.ui.R
 import com.aiyu.worth.ui.theme.Dimens
 import com.aiyu.worth.ui.theme.MoneyTones
+import com.aiyu.worth.ui.theme.WorthLightColorScheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /** The PDF palette from the app theme, so the report follows the user's colors. */
 @Composable
 fun rememberPdfPalette(): PdfPalette {
-    val c = MaterialTheme.colorScheme
+    // Always the light scheme: a dark-theme page prints badly.
+    val c = WorthLightColorScheme
     val income = MoneyTones.income
     val spend = MoneyTones.spend
     val emi = MoneyTones.emi
@@ -62,7 +64,7 @@ private val ExportRange.label: Int get() = when (this) {
 
 /** Bottom sheet (04-DESIGN-SYSTEM.md §7): pick format and period, then choose where to save the file. */
 @Composable
-fun ExportSheet(vm: ExportViewModel, working: Boolean, onDismiss: () -> Unit) {
+fun ExportSheet(vm: ExportViewModel, working: Boolean, holdLock: (Boolean) -> Unit, onDismiss: () -> Unit) {
     var format by rememberSaveable { mutableStateOf(ExportFormat.XLSX) }
     var range by rememberSaveable { mutableStateOf(ExportRange.THIS_MONTH) }
     val labels = rememberExportLabels()
@@ -70,9 +72,11 @@ fun ExportSheet(vm: ExportViewModel, working: Boolean, onDismiss: () -> Unit) {
     // CreateDocument's mime comes from the contract instance, so the launch input carries the name and the type is
     // fixed per format below.
     val xlsx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.XLSX.mime)) { uri: Uri? ->
+        holdLock(false)
         if (uri != null) vm.export(ExportFormat.XLSX, range, uri, labels, palette)
     }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.PDF.mime)) { uri: Uri? ->
+        holdLock(false)
         if (uri != null) vm.export(ExportFormat.PDF, range, uri, labels, palette)
     }
 
@@ -111,6 +115,7 @@ fun ExportSheet(vm: ExportViewModel, working: Boolean, onDismiss: () -> Unit) {
             Button(
                 onClick = {
                     val name = "Worth-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM")) + "." + format.extension
+                    holdLock(true)
                     if (format == ExportFormat.XLSX) xlsx.launch(name) else pdf.launch(name)
                 },
                 enabled = !working,

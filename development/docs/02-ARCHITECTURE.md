@@ -36,7 +36,7 @@ graph TD
         Money[money/<br/>EmiCalculator · MonthKey · Summaries<br/>MonthSummary · IncomeCycle · LoanStatus · NetWorth]
         DB[(Room: worth.db<br/>income_source · income_entry · loan · emi_payment<br/>category · expense · budget)]
         Prefs[(DataStore<br/>settings only)]
-        Port[backup/<br/>CsvExporter · JsonBackup]
+        Port[backup/<br/>CsvExporter · JsonBackup<br/>export/ ExportReport · XlsxWriter]
     end
 
     App --> Main --> Theme --> Shell --> Screens

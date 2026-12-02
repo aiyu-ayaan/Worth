@@ -120,6 +120,7 @@ Board: GitHub project "Aiyu Dev Board" (#4). Tracking issue: #1 `[tracking] Wort
 
 ## M9 — Settings and data (#11)
 - [x] Theme, dynamic color, currency (budget start day not yet)
+- [x] Month-wise Excel and PDF export (Settings > Data > Export, SAF) (#28)
 - [ ] CSV export, JSON backup and validated restore (SAF)
 - [ ] Erase all data with typed confirmation
 - [x] About
