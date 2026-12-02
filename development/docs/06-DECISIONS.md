@@ -37,6 +37,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D31 | **Vault ↔ loans is a choice.** A loan can be tied to a holding or left out of net worth. `loansInVault` (default on) decides for loans without their own choice; it is asked on the welcome flow and changeable in Settings. Subscriptions can be listed on a holding but have no balance, so they never change net worth | Owner: someone with loans and no savings sees a negative Vault. Default on keeps the figure honest and unchanged for existing installs. |
 | D32 | **Subscriptions are tracked and reserved like EMIs** (moves "recurring bills and subscriptions" out of post-MVP). Schema v4, additive `AutoMigration` 3 → 4. The Loans tab had two tabs (**amended by D33**) | Owner asked for a subscriptions tab; money left would mislead if known recurring charges were ignored. |
 | D33 | **Loans and subscriptions are one list** with filter chips All · Loans & EMIs · Subscriptions, one summary card that follows the filter, and rows ordered by next due date | Owner asked to merge the two tabs and filter when needed. |
+| D34 | **The Loans tab is renamed Commitments** (icon `EventRepeat`); it lists EMIs, rents and subscriptions. Routes and code keep the `Loan` names | Owner: "Loans" no longer describes what the tab holds. |
 
 
 ## Open (need the owner's sign-off; defaults applied until answered)

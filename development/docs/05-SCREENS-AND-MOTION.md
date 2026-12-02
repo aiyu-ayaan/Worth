@@ -51,7 +51,7 @@ toggled.
 
 ## 4. Navigation and month summary
 
-There is no Home screen (D19). The floating pill has five tabs: **Income · Loans · Vault · Expenses · Insights** (D23). The app
+There is no Home screen (D19). The floating pill has five tabs: **Income · Commitments · Vault · Expenses · Insights** (D23). The app
 opens on **Expenses**. Settings is reached only from the gear on the **Insights** top bar (D20).
 
 The top of the **Expenses** tab is the month summary:
@@ -122,13 +122,13 @@ flowchart TD
     end
     subgraph FromLoan["From a loan"]
         AL[Add / edit loan] -->|Paid from| S2[Paid from sheet<br/>single choice + None]
-        L1[Loans tab] --> L2[Loan detail] -->|Paid from row| S2
+        L1[Commitments tab] --> L2[Loan detail] -->|Paid from row| S2
         S2 -->|+ Add income| AI[Add income sheet] -->|created| S2
         S2 -->|pick| SAVE
     end
     subgraph Prompts["Guided prompts"]
         O1[Setup: first salary saved] -->|Have EMIs?| AL
-        U1[Unlinked chip on Income tab<br/>and Loans tab header] --> S1
+        U1[Unlinked chip on Income tab<br/>and Commitments tab header] --> S1
     end
     SAVE --> R[Take-home and month summary<br/>update live]
 ```
@@ -140,7 +140,7 @@ flowchart TD
 | Change later from the loan | Loan detail → **Paid from** row | Same sheet. Shows the income's name and take-home; tap the income name → income detail (`income-{id}`). |
 | Add the missing side inline | Either sheet | **+ Add loan** / **+ Add income** opens its form and returns to the sheet with the new item selected, so the user never loses their place. |
 | First run | Setup, after the first salary | "Do you pay any EMIs from this salary?" → Add loan with **Paid from** pre-filled; "Not now" skips. |
-| Catch unlinked EMIs | Income tab and Loans tab headers | When active loans have no income: chip "2 EMIs not linked" → Link EMIs sheet of the main salary (or a picker if several incomes exist). |
+| Catch unlinked EMIs | Income tab and Commitments tab headers | When active loans have no income: chip "2 EMIs not linked" → Link EMIs sheet of the main salary (or a picker if several incomes exist). |
 | Delete an income | Income detail overflow | Dialog: "3 EMIs will be unlinked. The loans stay." Loans keep their schedule and payments; links become empty and show in the unlinked chip. |
 | Close a loan | Loan detail | Link stays for history; closed loans stop counting in take-home. |
 | Expense paid from | Quick-add sheet → **Paid from** chips | Links the expense to an income; it then counts in that income's "Spent from this salary" and left. Editable later. |

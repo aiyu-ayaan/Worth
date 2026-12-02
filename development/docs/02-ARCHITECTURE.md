@@ -107,7 +107,7 @@ graph TD
     Insights -. gear .-> Settings
 ```
 
-- Top-level destinations are the five tabs of the floating pill (D19, D23, Rewire `FloatingNavBar`): Income, Loans,
+- Top-level destinations are the five tabs of the floating pill (D19, D23, Rewire `FloatingNavBar`): Income, Commitments,
   Vault, Expenses (start), Insights. Each tab keeps its own back stack (`saveState` / `restoreState`); Back from another
   tab returns to Expenses, Back on Expenses leaves the app. Tab switches use fade-through.
 - The pill floats over content and compacts on scroll down (keeping all five icons visible, hiding the active label,
@@ -142,7 +142,7 @@ motion or in previews). Keys live in `SharedKeys`:
 | `worth-mark` | Landing hero → walkthrough header (welcome flow only) |
 | `month-hero` | Expenses month hero card → Insights header |
 | `income-{id}` | Income row (Income tab, "Paid from" row on loan detail) → Income detail (container transform) |
-| `loan-{id}` | Loan row (Loans tab, upcoming EMI strip, linked EMIs on income detail) → Loan detail |
+| `loan-{id}` | Loan row (Commitments tab, upcoming EMI strip, linked EMIs on income detail) → Loan detail |
 | `vault-{id}` | Vault row → Vault item detail |
 | `add-loan` | FAB menu item → Add loan screen |
 | `category-{id}` | Category row / donut legend → Category detail |
