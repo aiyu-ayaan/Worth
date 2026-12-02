@@ -37,7 +37,7 @@ erDiagram
 | `income_source` | `id`, `name`, `type` (SALARY, FREELANCE, RENTAL, INTEREST, OTHER), `amountMinor`, `recurrence` (MONTHLY, ONE_TIME), `payDay` (1–31), `startEpochDay`, `endEpochDay?`, `toneKey`, `archived`, `createdAt`, `extraMinor` (0), `extraEveryMonths` (0 = none), `extraStartMonth?` (yyyymm) | Expected income. Extra columns (v3) model regular variable pay, e.g. ₹6,000 every 3 months. |
 | `income_override` | PK (`sourceId` → income_source CASCADE, `month` yyyymm), `amountMinor` | Hand-set expected amount for one month (v3); wins over amount + extra. |
 | `income_entry` | `id`, `sourceId?` → income_source (SET NULL), `amountMinor`, `receivedEpochDay`, `month` (yyyymm), `note` | Actual money received. One-off income has `sourceId = null` or a ONE_TIME source. |
-| `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `paidBefore` (installments paid before tracking; Add loan defaults it to the dues already past), `autoDebit` (default true: an installment counts as paid on its due date), `closedEpochDay?`, `toneKey`, `createdAt`; v4: `inVault?`, `vaultItemId?` → vault_item (**SET NULL**) | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. `inVault` null = follow the `loansInVault` setting (D31). |
+| `loan` | `id`, `name`, `lender`, `type` (HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER), `principalMinor`, `annualRateBps`, `rateType` (REDUCING default, or FLAT; v5), `tenureMonths`, `firstEmiEpochDay`, `emiDay` (1–31), `emiMinor`, `emiOverridden`, `linkedIncomeId?` → income_source (**SET NULL**), `paidBefore` (installments paid before tracking; Add loan defaults it to the dues already past), `autoDebit` (default true: an installment counts as paid on its due date), `closedEpochDay?`, `toneKey`, `createdAt`; v4: `inVault?`, `vaultItemId?` → vault_item (**SET NULL**) | **Linking:** many loans may point to one salary. That is the "salary with multiple EMIs" feature. `inVault` null = follow the `loansInVault` setting (D31). |
 | `subscription` | `id`, `name`, `amountMinor`, `everyMonths` (1, 3, 6, 12), `startEpochDay` (first charge), `linkedIncomeId?` → income_source (SET NULL), `vaultItemId?` → vault_item (SET NULL), `cancelledEpochDay?`, `toneKey`, `createdAt` | Recurring charges (D32), added in v4. Charges are computed, never stored. |
 | `emi_payment` | `id`, `loanId` → loan (**CASCADE**), `installmentNo` (1..n), `paidEpochDay`, `amountMinor`, unique(`loanId`, `installmentNo`) | Only paid installments are stored. The schedule itself is computed, never stored. |
 | `category` | `id`, `name`, `iconKey`, `toneKey`, `sortOrder`, `archived`, `isDefault` | Seeded on first launch from string resources passed in by `:ui`. |
@@ -68,6 +68,13 @@ Computed in `BigDecimal` with `MathContext.DECIMAL128`, rounded once at the end.
   interest (the loan would never close). **(test)**
 
 ### Working out the amount or the tenure
+**Flat rate (v5).** `rateType = FLAT` charges interest on the full amount for the whole term: `EMI = (P + P·rate·n/12) / n`,
+rounded HALF_UP to the whole unit; the schedule books the same interest every month (total interest / n) and the last row
+absorbs the remainder. **(test)** Banks such as Axis quote only the EMI, so the form also works the **rate** out of
+amount, EMI and tenure (`EmiCalculator.rateFor`, bisection over 0-60 %, closest basis point; no answer when EMI × n is
+below the amount or the rate would pass 60 %). **(test)** Both methods are shown side by side
+(`EmiCalculator.equivalentRate`): 12 % flat over 12 months is about 21.5 % reducing. **(test)**
+
 The form takes any two of EMI, loan amount and tenure (the rate is always entered).
 - Amount from EMI: `P = EMI · ((1+r)^n − 1) / (r · (1+r)^n)`, rounded HALF_UP to the whole unit; `r = 0` gives
   `EMI · n`. **(test)**

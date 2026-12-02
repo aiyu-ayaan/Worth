@@ -38,6 +38,7 @@ Each decision has an id. Change a decision by adding a new entry that supersedes
 | D32 | **Subscriptions are tracked and reserved like EMIs** (moves "recurring bills and subscriptions" out of post-MVP). Schema v4, additive `AutoMigration` 3 → 4. The Loans tab had two tabs (**amended by D33**) | Owner asked for a subscriptions tab; money left would mislead if known recurring charges were ignored. |
 | D33 | **Loans and subscriptions are one list** with filter chips All · Loans & EMIs · Subscriptions, one summary card that follows the filter, and rows ordered by next due date | Owner asked to merge the two tabs and filter when needed. |
 | D34 | **The Loans tab is renamed Commitments** (icon `EventRepeat`); it lists EMIs, rents and subscriptions. Routes and code keep the `Loan` names | Owner: "Loans" no longer describes what the tab holds. |
+| D35 | **Rate type and rate solver.** A loan is REDUCING (default) or FLAT; the Add loan form can work out the rate from amount, EMI and tenure and shows the equivalent rate of the other method. Schema v5, additive `AutoMigration` 4 -> 5 | Owner: many banks show the EMI but not the rate, and some loans are flat-rate. |
 
 
 ## Open (need the owner's sign-off; defaults applied until answered)

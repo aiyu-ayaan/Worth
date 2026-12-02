@@ -255,6 +255,17 @@
     <string name="loan_calc_emi">EMI</string>
     <string name="loan_calc_amount">Amount</string>
     <string name="loan_calc_tenure">Tenure</string>
+    <string name="loan_calc_rate">Rate</string>
+    <string name="loan_rate_type">Interest method</string>
+    <string name="loan_rate_reducing">Reducing</string>
+    <string name="loan_rate_flat">Flat</string>
+    <string name="loan_rate_reducing_body">Interest on what you still owe. Most banks and cards work this way.</string>
+    <string name="loan_rate_flat_body">Interest on the full amount for the whole term. Common on vehicle and consumer loans.</string>
+    <string name="loan_rate_unsolvable">No rate fits. EMI times months must be more than the amount, and the rate under 60%.</string>
+    <string name="loan_preview_rate">Interest rate</string>
+    <string name="loan_rate_figure">%1$s%% a year</string>
+    <string name="loan_equiv_flat">Same as flat rate</string>
+    <string name="loan_equiv_reducing">Same as reducing rate</string>
     <string name="loan_emi_too_long">This EMI would take more than %1$d months</string>
     <plurals name="loan_month_count">
         <item quantity="one">%1$d month</item>
