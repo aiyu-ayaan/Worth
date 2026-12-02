@@ -23,7 +23,7 @@ enum class EmiState { PAID, DUE, OVERDUE, UPCOMING }
 data class DueEmi(val loan: Loan, val installment: Installment, val state: EmiState)
 
 fun Loan.schedule(): List<Installment> =
-    EmiCalculator.schedule(principalMinor, annualRateBps, tenureMonths, emiMinor, LocalDate.ofEpochDay(firstEmiEpochDay), emiDay)
+    EmiCalculator.schedule(principalMinor, annualRateBps, tenureMonths, emiMinor, LocalDate.ofEpochDay(firstEmiEpochDay), emiDay, rateType)
 
 /** Paid if before tracking, recorded, or auto-debited on/after its due date (Loan.autoDebit). */
 fun Loan.isPaid(i: Installment, paidNumbers: Set<Int>, today: LocalDate): Boolean =

@@ -16,9 +16,9 @@ import javax.inject.Singleton
 
 @Database(
     entities = [IncomeSource::class, IncomeEntry::class, Loan::class, EmiPayment::class, Category::class, Expense::class, Budget::class, VaultItem::class, VaultValue::class, IncomeOverride::class, Subscription::class],
-    version = 4,
+    version = 5,
     // Additive changes only; never fallbackToDestructiveMigration (records are the user's money history).
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = Migration2To3::class), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = Migration2To3::class), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
     exportSchema = true,
 )
 abstract class WorthDatabase : RoomDatabase() {

@@ -8,6 +8,9 @@ import androidx.room.PrimaryKey
 
 enum class IncomeType { SALARY, FREELANCE, RENTAL, INTEREST, OTHER }
 enum class Recurrence { MONTHLY, ONE_TIME }
+/** How a loan's rate charges interest: on the balance still owed (REDUCING) or on the full amount for the whole term (FLAT). */
+enum class RateType { REDUCING, FLAT }
+
 enum class LoanType { HOME, VEHICLE, PERSONAL, EDUCATION, CONSUMER, GOLD, CREDIT_CARD, OTHER }
 enum class PayMethod { UPI, CARD, CASH, BANK, OTHER }
 /** Persisted by name: never rename an entry. */
@@ -96,6 +99,8 @@ data class Loan(
     val inVault: Boolean? = null,
     /** The holding this loan is tied to (a house for a home loan); set only while [inVault] is true. */
     val vaultItemId: Long? = null,
+    /** v5: how [annualRateBps] charges interest. Loans from before v5 are reducing. */
+    @ColumnInfo(defaultValue = "REDUCING") val rateType: RateType = RateType.REDUCING,
 )
 
 /**

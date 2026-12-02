@@ -7,6 +7,7 @@ import com.aiyu.worth.core.db.IncomeSource
 import com.aiyu.worth.core.db.IncomeType
 import com.aiyu.worth.core.db.Loan
 import com.aiyu.worth.core.db.LoanType
+import com.aiyu.worth.core.db.RateType
 import com.aiyu.worth.core.db.PayMethod
 import com.aiyu.worth.core.db.Recurrence
 import com.aiyu.worth.core.db.Compounding
@@ -28,6 +29,44 @@ class MoneyMathTest {
     @Test fun emiStandard() {
         assertEquals(9_650_00L, EmiCalculator.emi(10 * lakh, 1000, 240))
         assertEquals(26_035_00L, EmiCalculator.emi(30 * lakh, 850, 240))
+    }
+
+    @Test fun flatEmiChargesInterestOnTheFullAmount() {
+        // 1,00,000 at 12% flat for 12 months: interest 12,000, EMI (1,12,000 / 12) = 9,333.33 -> 9,333.
+        assertEquals(9_333_00L, EmiCalculator.emi(1_00_000_00, 1200, 12, type = RateType.FLAT))
+    }
+
+    @Test fun flatScheduleSpreadsInterestEvenlyAndCloses() {
+        val rows = EmiCalculator.schedule(1_00_000_00, 1200, 12, 9_333_00, LocalDate.of(2026, 1, 5), 5, RateType.FLAT)
+        assertEquals(12, rows.size)
+        assertTrue(rows.all { it.interest == 1_000_00L })
+        assertEquals(12_000_00L, rows.sumOf { it.interest })
+        assertEquals(0L, rows.last().balanceAfter)
+    }
+
+    @Test fun rateIsSolvedFromAmountEmiAndTenure() {
+        val reducing = EmiCalculator.rateFor(10 * lakh, 9_650_00, 240)!!
+        assertTrue(reducing in 999..1001)
+        val flat = EmiCalculator.rateFor(1_00_000_00, 9_333_00, 12, RateType.FLAT)!!
+        assertTrue(flat in 1199..1201)
+        assertEquals(0, EmiCalculator.rateFor(1_20_000_00, 10_000_00, 12))
+    }
+
+    @Test fun rateHasNoAnswerWhenEmiCannotRepayOrIsAbsurd() {
+        assertNull(EmiCalculator.rateFor(1_00_000_00, 5_000_00, 12)) // pays back less than borrowed
+        assertNull(EmiCalculator.rateFor(1_00_000_00, 99_000_00, 2)) // would need over 60%
+    }
+
+    @Test fun flatRateConvertsToItsReducingEquivalent() {
+        val reducing = EmiCalculator.equivalentRate(1_00_000_00, 1200, 12, RateType.FLAT, RateType.REDUCING)!!
+        assertTrue(reducing in 2100..2200) // 12% flat over a year is about 21.5% reducing
+        val back = EmiCalculator.equivalentRate(1_00_000_00, reducing, 12, RateType.REDUCING, RateType.FLAT)!!
+        assertTrue(back in 1195..1205)
+    }
+
+    @Test fun flatAmountAndTenureRoundTrip() {
+        assertTrue(kotlin.math.abs(EmiCalculator.principalFor(9_333_00, 1200, 12, type = RateType.FLAT) - 1_00_000_00L) <= 100_00)
+        assertEquals(12, EmiCalculator.tenureFor(1_00_000_00, 1200, 9_333_00, type = RateType.FLAT))
     }
 
     @Test fun noCostEmiSplitsRemainderIntoLastInstallment() {
